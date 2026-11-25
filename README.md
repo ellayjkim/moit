@@ -22,11 +22,16 @@ http://localhost:3000 에서 확인.
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript 검사 |
 
-## 협업 규칙
+## 문서
 
-개발 규칙·폴더 소유권·브랜치 전략은 [AGENTS.md](AGENTS.md)에 있다 (Claude Code는 `CLAUDE.md`를 통해 같은 파일을 읽는다).
+`main`에서 직접 개발하지 않는다. 브랜치: `feature/participant`(Claude Code), `feature/organizer`(ChatGPT Codex).
 
-- 최종 PRD: [docs/MOIT_PRD.pdf](docs/MOIT_PRD.pdf)
-- 공통 데이터 규격: [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md)
-- 디자인 가이드: [docs/DESIGN.md](docs/DESIGN.md)
-- Codex 담당자 인수 문서: [docs/HANDOFF_TO_CODEX.md](docs/HANDOFF_TO_CODEX.md)
+| 문서 | 내용 |
+|---|---|
+| [docs/DEVELOPMENT_RULES.md](docs/DEVELOPMENT_RULES.md) | 공통 개발·협업 규칙 (역할, 폴더 소유권, 브랜치) |
+| [CLAUDE.md](CLAUDE.md) | Claude Code 지침 (개인 사용자 영역) |
+| [AGENTS.md](AGENTS.md) | ChatGPT Codex 지침 (주최자·운영자 영역, 공통 DB) |
+| [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) | 공통 DB·데이터 규격 |
+| [docs/UI_GUIDE.md](docs/UI_GUIDE.md) | 공통 디자인 가이드라인 |
+| [docs/MOIT_PRD.pdf](docs/MOIT_PRD.pdf) | 최종 PRD |
+| [docs/HANDOFF_TO_CODEX.md](docs/HANDOFF_TO_CODEX.md) | Codex 담당자 인수 문서 |
