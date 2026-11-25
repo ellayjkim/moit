@@ -42,12 +42,13 @@
 | 6 | Supabase 클라이언트, 로그인·회원 인증 | `src/lib/supabase/*` |
 | 7 | Gemini API 발급 | `.env.local` |
 
+F1 걸러내기 로직은 Claude 담당(`src/lib/participant/filters/`)이다. AI 추출 참여 조건은 `DATA_CONTRACT.md`에 정한 컬럼·열거값 그대로 저장해 주면 된다.
+
 `docs/DATA_CONTRACT.md` 4~5장에 개인 사용자 영역이 필요로 하는 데이터와 요청 사항이 있다.
 
 ## 5. 함께 정할 것
 
 - Supabase 패키지(`@supabase/supabase-js`, `@supabase/ssr`) 설치 — `package.json` 변경이므로 사전 협의
 - `.env.example` 변수 이름 확정
-- F1 걸러내기 규칙 로직의 담당·위치
 - 로그인 수단, 운영자 권한 판별, 모드 전환 조건
 - `docs/UI_GUIDE.md` 전 항목
