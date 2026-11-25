@@ -1,1 +1,1 @@
-# lib/supabase — Supabase 클라이언트 · 담당: ChatGPT Codex (공통으로 사용)
+# lib/supabase — Supabase 클라이언트 · 공통 관리 영역 — 수정 전 상대 담당자와 협의 (작성: Codex)

@@ -1,5 +1,5 @@
-// 0단계 임시 페이지 (공통 파일).
-// 1단계 규격 확정 후 홈 화면은 src/app/(user)/page.tsx 로 옮기고 이 파일은 삭제한다.
+// 임시 홈 페이지 (공통 파일).
+// 데이터 규격·UI_GUIDE 확정 후 홈 화면은 src/app/(participant)/page.tsx 로 옮기고 이 파일은 삭제한다.
 export default function Page() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
