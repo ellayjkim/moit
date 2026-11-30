@@ -27,6 +27,19 @@
 
 로고 보정판은 이전 공식 원본을 기반으로 벡터의 거친 윤곽을 보정한 파일. 모바일/PC 별도 렌더링 미리보기를 기획자가 긍정 평가했다. 최초 이미지 시안과의 픽셀 단위 동일성 및 실제 모잇 앱 적용은 아직 미검증. 원본의 형태/색상을 임의로 다시 생성·재작성하지 말고 비율 보존, 확대 윤곽·투명 배경·16/32px 가독성·실제 서비스 적용을 검수한다. ZIP을 받은 후 경로는 공동 승인하여 `public/brand/` 등에 배치. Next.js favicon 경로는 실제 앱 설정 확인. 별도 검수 PNG는 실제 서비스 자산으로 사용하지 않는다.
 
+**실제 앱 적용 검증 (2026-12-01, PR #4 Vercel 미리보기)**
+
+| 항목 | 결과 |
+|---|---|
+| 모바일 375px / PC 1280px | 임시 홈 로고가 비율을 유지한 채 가운데 정상 표시 |
+| 파비콘 | `src/app/favicon.ico`(16/32/48/64), `icon.svg` 응답 200, `<head>` 연결 확인 |
+| 홈 화면 아이콘 | `src/app/apple-icon.png` 180px 응답 200, `<head>` 연결 확인 |
+| 로고 자산 | `public/brand/moit-logo-full.svg` 등 응답 200 |
+| 폰트 | Wanted Sans 적용 확인. Space Grotesk는 임시 홈에 디스플레이 문구가 없어 기능 화면에서 확인 |
+| viewport | `width=device-width`, `viewport-fit=cover` 포함 |
+
+실제 iPhone Safari·Android Chrome의 홈 화면 추가 아이콘과 safe area는 기능 화면 개발 중 실기기로 확인한다.
+
 ## 2. 컬러 및 타이포그래피
 
 | 역할 | 값 | 사용 원칙 |

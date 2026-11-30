@@ -123,7 +123,7 @@ src/
   lib/
     participant/        [Claude]
     shared/eligibility/ [공통]    F1 판정 모듈 — 작성 Claude, 수정 시 양측 리뷰
-    shared/event-state/ [공통]    KST 날짜·행사 시간·접수 상태 순수 유틸 — 작성 Claude, 양측 리뷰 (위치 확정 대기)
+    shared/event-state/ [공통]    KST 날짜·행사 시간·접수 상태 순수 유틸 — 작성 Claude, 양측 리뷰 (위치 확정)
     organizer/          [Codex]   홍보 사용 시간 계산(getPromotionUsage) 포함, Claude 리뷰
     gemini/             [Codex]   서버 전용
     supabase/           [공통]    작성: Codex
