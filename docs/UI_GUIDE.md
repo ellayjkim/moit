@@ -217,7 +217,7 @@ A가 공통 헤더·내비게이션·모드 전환·배지·카드·달력·공�
    - 상태 글자·배경 조합은 4.5:1 이상 대비를 확인했다.
 7. **글꼴:**
    - Space Grotesk는 `next/font/google`으로 적용했다.
-   - Wanted Sans는 공식 배포 파일의 라이선스와 동봉 조건을 확인한 뒤 `next/font/local`로 추가한다. 그 전까지는 시스템 한글 글꼴로 대체한다.
+   - Wanted Sans는 공식 저장소 v1.0.3의 가변 글꼴 `WantedSansVariable.woff2` 하나(400~700)를 `src/app/fonts/`에 두고 `next/font/local`로 적용했다. SIL OFL 1.1이며 라이선스 파일 `OFL.txt`를 함께 둔다.
 8. **브랜드 자산 배치:**
    - 아이콘: `src/app/favicon.ico`, `src/app/icon.svg`, `src/app/apple-icon.png`
    - 로고·워드마크: `public/brand/moit-logo-full.{svg,png}`, `public/brand/moit-wordmark.{svg,png}`, `public/brand/moit-app-icon.png`

@@ -90,7 +90,7 @@ Claude는 홍보 신청·광고 관리 시스템을 만들지 않는다.
 |---|---|
 | 프레임워크 | Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript |
 | 스타일 | Tailwind CSS v4 (`src/app/globals.css`의 `@theme` 토큰), 라이트 모드만 |
-| 글꼴 | Wanted Sans(한글·본문, `next/font/local`), Space Grotesk(영문·숫자, `next/font/google`) |
+| 글꼴 | Wanted Sans(한글·본문, `src/app/fonts/` 가변 글꼴, `next/font/local`, SIL OFL 1.1), Space Grotesk(영문·숫자, `next/font/google`) |
 | 아이콘 | `lucide-react` (선 굵기 1.75~2) |
 | DB·회원·이미지·실시간 | Supabase (PostgreSQL, Auth, Storage, Realtime) — `@supabase/supabase-js`, `@supabase/ssr` |
 | 지도 | NAVER Maps API, Geocoding API |
@@ -243,5 +243,4 @@ eslint.config.mjs, .env.example, .gitignore, .nvmrc, README.md   [공통]
 - [ ] DATA_CONTRACT v1.0 확정본, 마이그레이션·RLS·생성 타입 (Codex)
 - [ ] F1 명세 8장 '남은 확인' 3건 (공통 유틸 위치, 필드명, 연령 기준일)
 - [ ] 대학·지역 표준 코드 목록 (Claude 초안 → Codex 저장 표현)
-- [ ] Wanted Sans 폰트 파일 반영 (라이선스 확인 후)
 - [ ] 홍보 가격·판매 형태(시연), 포스터 추출 정확도 목표치, 최종 발표일
