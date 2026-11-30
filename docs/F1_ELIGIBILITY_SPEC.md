@@ -2,12 +2,17 @@
 
 **문서 정보**
 
-- 작성: 개인 사용자 영역 담당(Claude Code). v0.3은 2026-11-28, v0.4·v0.5는 2026-11-30.
+- 작성: 개인 사용자 영역 담당(Claude Code). v0.3은 2026-11-28, v0.4·v0.5는 2026-11-30, v0.5 보완은 2026-12-01.
 - 상태: **양측 합의본(문서)**. 코드 작성은 공통 설정 PR 병합 후 시작한다. 이 문서의 표를 그대로 단위 테스트로 옮긴다.
 - 담당: 판정 모듈은 Claude가 작성하고, 수정할 때는 양측이 리뷰한다.
 - 사용처:
   - 개인 사용자 화면의 목록·지도·상세(Claude)
   - F4 참가 신청 서버의 재검증(Codex)
+
+**v0.5 보완** (Codex 병합 전 검토 12.01 반영)
+
+- `advance` + 채널 `none`은 유효하지 않은 조합이다. `open`이 되지 않고 `unknown`으로 막는다(3-4 순서 2b, E27c).
+- 특정 지역을 고른 상태에서 지역 코드가 없으면, 필터 OFF + `ineligible`이어도 '참여할 수 없는 행사' 묶음과 회색 핀에 넣지 않는다. 직접 조건 `unknown` 분기를 OFF 참여 불가 분기보다 앞에 둔다(5장 순서 4·5, L14b).
 
 **v0.5 변경 내용** (Codex 교차 검토 회신 11.30 반영)
 
@@ -224,6 +229,7 @@ interface PreferenceOutput {
 |---|---|---|---|---|
 | 1 | `walk_in`, `inquiry` | `not_required` | 통과 | — |
 | 2 | 방식 `unknown` | `unknown` | unknown | `APPLICATION_METHOD_UNKNOWN` |
+| 2b | `advance` + 채널 `none` (유효하지 않은 조합) | `unknown` | unknown | `APPLICATION_METHOD_UNKNOWN` (신청 차단, 이후 계산 안 함) |
 | 3 | `advance` + 채널 `unknown` | (4 이하로 계속 계산) | unknown | `APPLICATION_METHOD_UNKNOWN` |
 | 4 | `advance` + 마감 없음 (시작 유무 무관) | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` |
 | 4b | `advance` + `application_start_at >= application_deadline` (잘못된 기간) | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` (신청 차단) |
@@ -323,8 +329,8 @@ interface PreferenceOutput {
 | 1 | ON/OFF | `hidden` (주류 기준 미충족) | **숨김** | 없음 |
 | 2 | ON/OFF | 직접 조건 `mismatch` | **숨김** | 없음 |
 | 3 | ON | 판정 `ineligible` 또는 저장 조건 `mismatch` | **숨김** | 없음 |
-| 4 | OFF | 판정 `ineligible` | **참여할 수 없는 행사** (맨 아래 접힘, D6) | 회색 |
-| 5 | ON/OFF | 직접 조건 `unknown` (예: 지역 코드 없음) | **선택 조건 확인 필요** (접힘, 일치 목록에서 제외) | **없음** (v0.5) |
+| 4 | ON/OFF | 직접 조건 `unknown` (예: 지역 코드 없음) | **선택 조건 확인 필요** (접힘, 일치 목록에서 제외) | **없음** (v0.5) |
+| 5 | OFF | 판정 `ineligible` | **참여할 수 없는 행사** (맨 아래 접힘, D6) | 회색 |
 | 6 | ON | 판정 `unknown` 또는 저장 조건 `unknown` | **확인 필요** (접힘) | 흰 배경 + ? |
 | 7 | ON | 판정 `needs_verification` | **인증 시 참여 가능** (접힘) | 흰 배경 + 방패 |
 | 8 | ON | 판정 `eligible` | **참여 가능** (본 목록) | 퍼플 |
@@ -340,11 +346,11 @@ interface PreferenceOutput {
 **홈 지역 선택**
 
 - '전체 지역'은 지역 조건을 설정하지 않은 상태다. 지역 코드가 없는 행사도 본 목록에 나온다.
-- 특정 지역을 고르면 지역 코드가 없는 행사는 5번 묶음으로 간다(회신 2-4).
+- 특정 지역을 고르면 지역 코드가 없는 행사는 4번 묶음으로 간다(회신 2-4). 판정이 `ineligible`이어도 같다. 필터 OFF여도 '참여할 수 없는 행사' 묶음과 회색 핀에 넣지 않는다(v0.5 보완, L14b).
 
 **지도 핀**
 
-- 1~5번(숨김, 선택 조건 확인 필요)을 뺀 행사는 묶음이 접혀 있어도 판정 핀을 보인다.
+- 1~4번(숨김, 선택 조건 확인 필요)을 뺀 행사는 묶음이 접혀 있어도 판정 핀을 보인다. 5번은 회색 핀이다.
 - 좌표가 없는 행사는 핀을 만들지 않는다.
 - 선택된 핀은 라임 + 차콜 외곽선이다. 홍보는 핀에 우대가 없다.
 
@@ -522,6 +528,7 @@ interface PreferenceOutput {
 | E26 | 주최자 문의 | U | eligible | — | not_required |
 | E27 | 참여 방식 unknown | U | unknown | APPLICATION_METHOD_UNKNOWN | unknown |
 | E27b | 채널 unknown | U | unknown | APPLICATION_METHOD_UNKNOWN | open |
+| E27c | 채널 none (사전 신청인데 신청 수단 없음) | U | unknown | APPLICATION_METHOD_UNKNOWN | unknown |
 | E34 | 정원 30, 현재 29 | U | eligible | — | open |
 | E35 | 정원 30, 현재 30 | U | eligible | — | full |
 | E36 | 수동 마감 11.30 | U | eligible | — | manually_closed |
@@ -588,6 +595,8 @@ interface PreferenceOutput {
 | L12 | ON / OFF | ineligible, hidden (주류) | match | — | **숨김** (둘 다), 핀 없음 |
 | L13 | OFF | ineligible (AGE_MISMATCH) | match | — | 참여할 수 없는 행사 (접힘) |
 | L14 | ON / OFF | eligible, 지역 코드 없음 | unknown (지역 sinchon 선택) | match | 선택 조건 확인 필요 (접힘), 지도 핀 없음 |
+| L14b | OFF | ineligible (AGE_MISMATCH), 지역 코드 없음 | unknown (지역 sinchon 선택) | — | 선택 조건 확인 필요 (접힘), **참여할 수 없는 행사 묶음·회색 핀 아님** |
+| L14c | ON | ineligible (AGE_MISMATCH), 지역 코드 없음 | unknown (지역 sinchon 선택) | match | 숨김 (순서 3이 먼저) |
 | L15 | OFF | eligible | mismatch (카테고리 칩) | — | 숨김 |
 | L16 | ON | eligible, `full`, 홍보 active | match | match | 참여 가능, 일반 순서 (우대 없음) |
 | L17 | ON | eligible, `not_open_yet`, 홍보 active | match | match | 참여 가능 맨 위 (우대 + "신청 예정" 라벨) |
@@ -609,7 +618,7 @@ interface PreferenceOutput {
 | D7 | 홍보 우대 범위 | 확정: eligible + 접수 가능·예정·현장 + 활성 홍보만 (5-1) |
 | D8 | 선호 판단 불가 | 확정: ON에서 숨기지 않고 확인 필요로 묶는다. 신청 버튼은 막지 않음 (L03) |
 | D9 | 직접 조건과 맞춤 필터 | 확정: 직접 조건(카테고리·지역·검색·날짜)은 항상, 저장 조건은 ON에서만 |
-| D10 | 직접 지역 + 코드 없음 | 확정: 본 목록 제외, '선택 조건 확인 필요' 묶음 (L14) |
+| D10 | 직접 지역 + 코드 없음 | 확정: 본 목록 제외, '선택 조건 확인 필요' 묶음 (L14). 필터 OFF + ineligible도 같은 묶음, 회색 핀 없음 (L14b, v0.5 보완) |
 
 ### v0.5 확정 (Codex 회신 11.30)
 
