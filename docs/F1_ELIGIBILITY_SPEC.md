@@ -1,13 +1,22 @@
-# F1 참여 가능 행사 판정 규칙 명세 (v0.4)
+# F1 참여 가능 행사 판정 규칙 명세 (v0.5)
 
 **문서 정보**
 
-- 작성: 개인 사용자 영역 담당(Claude Code). v0.3은 2026-11-28, v0.4는 2026-11-30.
+- 작성: 개인 사용자 영역 담당(Claude Code). v0.3은 2026-11-28, v0.4·v0.5는 2026-11-30.
 - 상태: **양측 합의본(문서)**. 코드 작성은 공통 설정 PR 병합 후 시작한다. 이 문서의 표를 그대로 단위 테스트로 옮긴다.
 - 담당: 판정 모듈은 Claude가 작성하고, 수정할 때는 양측이 리뷰한다.
 - 사용처:
   - 개인 사용자 화면의 목록·지도·상세(Claude)
   - F4 참가 신청 서버의 재검증(Codex)
+
+**v0.5 변경 내용** (Codex 교차 검토 회신 11.30 반영)
+
+- 8장 '남은 확인' 3건을 확정했다: 공통 유틸 위치, 필드명, 연령 기준일.
+- 목록·공개 DTO에는 생년월일 원문을 넣지 않는다. 서버가 행사별 판정 결과와 현장 확인 여부를 계산해 내려준다(1-2).
+- 신청 시작 ≥ 마감이면 `APPLICATION_PERIOD_UNKNOWN`으로 처리한다(3-4).
+- 신청 버튼은 서버 공개·신청 가능 여부를 먼저 확인한다(3-5).
+- 특정 지역을 선택했을 때 지역 코드가 없는 행사는 일치 목록과 지도 핀에서 뺀다(5장).
+- 활성 홍보의 `active_until`(우대 종료·재조회 시각)은 필수다(2장, 5-1).
 
 **v0.4 변경 내용**
 
@@ -30,7 +39,7 @@ DATA_CONTRACT v1.0 초안, `docs/CONTRACT_REVIEW_v1.0.md`, `docs/CONTRACT_REVIEW
 | 위치 | 함수 | 작성 / 리뷰 |
 |---|---|---|
 | `src/lib/shared/eligibility/` | `evaluateEligibility`, `evaluateAgeRequirement`, `matchesPreferences`, `classifyForList`, `sortWithinGroup`, `getApplyAction` | Claude / Codex |
-| 공통 순수 유틸 (위치 제안: `src/lib/shared/event-state/`) | KST 날짜 변환, `getEventTimingState`, `getApplicationAvailability` | Claude / Codex. 회신 2-2에 따라 F1 모듈과 분리. **위치는 공통 설정 PR에서 확정** |
+| `src/lib/shared/event-state/` (확정) | KST 날짜 변환, `getEventTimingState`, `getApplicationAvailability` | Claude / Codex. F1 모듈과 분리 |
 | Codex 홍보 로직 | `getPromotionUsage`, 활성 구간 계산·검증 | Codex / Claude |
 
 ### 1-2. 원칙
@@ -39,6 +48,13 @@ DATA_CONTRACT v1.0 초안, `docs/CONTRACT_REVIEW_v1.0.md`, `docs/CONTRACT_REVIEW
 - 공개 조건은 이 모듈이 아니라 Codex의 공개 조건 단일 함수·뷰가 걸러낸다. 공개 조건이란 승인, 공개, 정지, `data_scope`다. 이 모듈은 방어적으로 `status`만 한 번 더 본다.
 - 서버에서 신청이 불가능한 상태는 서버 응답 `unavailable`로만 표현한다. 비공개, 정지, 취소, 종료 등이 여기에 해당한다. F1의 접수 상태 enum에는 넣지 않는다.
 - 클라이언트 계산은 화면용이다. 권한의 근거는 F4 서버가 같은 함수로 다시 계산한 결과다.
+- **판정은 서버에서 계산해 내려준다** (v0.5).
+  - 목록·상세 API(Codex)가 세션의 이용자 정보로 `evaluateEligibility`를 실행한다.
+  - 응답은 행사별 `result`, `reasons`, `application`, `age_check`만 담는다.
+  - `hidden = true` 행사(주류 기준 미충족)는 응답에서 아예 뺀다.
+  - **생년월일 원문은 목록·공개 DTO에 넣지 않는다.**
+  - 클라이언트는 받은 판정 결과로 `matchesPreferences`, `classifyForList`, `sortWithinGroup`, `getApplyAction`만 실행한다.
+  - 같은 모듈을 쓰므로 서버와 화면의 판정은 같다.
 - 저장된 맞춤 조건과 화면에서 직접 고른 조건에는 같은 `matchesPreferences`를 **따로** 호출한다. 저장 조건은 필터 ON일 때만, 직접 조건은 항상 쓴다.
 
 ---
@@ -72,6 +88,7 @@ interface EligibilityEvent {               // 공개 DTO에서 필요한 필드�
   application_channel: 'internal' | 'external' | 'none' | 'unknown';
   application_start_at: string | null;
   application_deadline: string | null;     // 배타적 마감 시각
+  application_deadline_is_date_only: boolean; // 날짜만 있는 마감 — 표시용 ("12.05까지")
   application_open_confirmed: boolean;     // 시작일 없이 '현재 접수 중' 주최자 확인 (필드명 v1.0 확정 시 맞춤)
   applications_manually_closed_at: string | null;
   capacity_limit: number | null;           // null = 제한 없음
@@ -82,7 +99,7 @@ interface EligibilityEvent {               // 공개 DTO에서 필요한 필드�
   promotion: {                             // 서버 계산값. 홍보 없음이면 null
     active: boolean;
     promoted_at: string;                   // 최초 홍보 신청 시각 (재개 시 갱신 안 함)
-    active_until: string | null;           // 지금 활성일 때 예상 소진 시각
+    active_until: string;                  // 필수: 예상 우대 종료 시각 또는 강제 재조회 시각 (v0.5)
   } | null;
 }
 
@@ -90,7 +107,7 @@ interface Viewer {                         // 비로그인이면 null
   student_status: 'student' | 'non_student' | 'unknown';   // 자기 신고
   student_verified: boolean;                               // 서버 검증값
   verified_university: string | null;                      // 표준 대학 코드
-  birth_date: string | null;               // 'YYYY-MM-DD'. 본인 세션의 본인 값만. 공개 DTO에 넣지 않음
+  birth_date: string | null;               // 'YYYY-MM-DD'. 서버가 보호된 회원 정보에서 읽어 넣음. 응답·공개 DTO에 넣지 않음
 }
 
 interface EligibilityOutput {
@@ -209,6 +226,7 @@ interface PreferenceOutput {
 | 2 | 방식 `unknown` | `unknown` | unknown | `APPLICATION_METHOD_UNKNOWN` |
 | 3 | `advance` + 채널 `unknown` | (4 이하로 계속 계산) | unknown | `APPLICATION_METHOD_UNKNOWN` |
 | 4 | `advance` + 마감 없음 (시작 유무 무관) | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` |
+| 4b | `advance` + `application_start_at >= application_deadline` (잘못된 기간) | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` (신청 차단) |
 | 5 | `advance` + `application_deadline <= now` | `deadline_passed` | ineligible | `APPLICATION_CLOSED` |
 | 6 | `advance` + 시작 없음 + `application_open_confirmed = false` | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` |
 | 7 | `applications_manually_closed_at` 있음 | `manually_closed` | 통과 | — |
@@ -230,6 +248,13 @@ interface PreferenceOutput {
 ### 3-5. 신청 버튼 (`getApplyAction`)과 F4 서버
 
 신청 버튼은 **판정 결과, 접수 상태, 채널**로만 정한다. 목록에서 어느 묶음에 들어갔는지나 탐색 선호와는 관계없다(회신 1-5).
+
+**맨 먼저 확인하는 것 (v0.5)**
+
+- 서버가 내려준 공개·신청 가능 여부(`availability`)를 확인한다.
+- `unavailable`이면 다른 조건과 관계없이 버튼을 비활성화하고 "지금은 신청할 수 없어요"라고 표시한다.
+  - 해당하는 경우: 비공개 전환, 정지, 재검수 중, 서버 오류 등
+- 화면을 오래 열어 두어 상태가 바뀐 경우에는 서버 응답으로 갱신한다.
 
 | 상황 | 버튼 |
 |---|---|
@@ -299,7 +324,7 @@ interface PreferenceOutput {
 | 2 | ON/OFF | 직접 조건 `mismatch` | **숨김** | 없음 |
 | 3 | ON | 판정 `ineligible` 또는 저장 조건 `mismatch` | **숨김** | 없음 |
 | 4 | OFF | 판정 `ineligible` | **참여할 수 없는 행사** (맨 아래 접힘, D6) | 회색 |
-| 5 | ON/OFF | 직접 조건 `unknown` (예: 지역 코드 없음) | **선택 조건 확인 필요** (접힘) | 판정 핀 |
+| 5 | ON/OFF | 직접 조건 `unknown` (예: 지역 코드 없음) | **선택 조건 확인 필요** (접힘, 일치 목록에서 제외) | **없음** (v0.5) |
 | 6 | ON | 판정 `unknown` 또는 저장 조건 `unknown` | **확인 필요** (접힘) | 흰 배경 + ? |
 | 7 | ON | 판정 `needs_verification` | **인증 시 참여 가능** (접힘) | 흰 배경 + 방패 |
 | 8 | ON | 판정 `eligible` | **참여 가능** (본 목록) | 퍼플 |
@@ -319,7 +344,8 @@ interface PreferenceOutput {
 
 **지도 핀**
 
-- 숨김이 아닌 행사는 묶음이 접혀 있어도 판정 핀을 보인다.
+- 1~5번(숨김, 선택 조건 확인 필요)을 뺀 행사는 묶음이 접혀 있어도 판정 핀을 보인다.
+- 좌표가 없는 행사는 핀을 만들지 않는다.
 - 선택된 핀은 라임 + 차콜 외곽선이다. 홍보는 핀에 우대가 없다.
 
 ### 5-1. 정렬과 홍보 우대 (`sortWithinGroup`)
@@ -328,7 +354,7 @@ interface PreferenceOutput {
    - 묶음: 본 목록(8번), 또는 OFF 전체 목록(9번) 안의 eligible 행사.
    - 판정: `result = eligible`.
    - 접수 상태: `application ∈ {open, not_open_yet, not_required}`.
-   - 홍보 상태: `promotion.active = true` AND (`active_until`이 없거나 `now < active_until`).
+   - 홍보 상태: `promotion.active = true` AND `now < active_until`.
    - 위치: 홈 카테고리 목록과 지도 하단 목록에서만 적용한다.
 2. 우대 행사는 `promoted_at` 최신순으로 먼저 놓는다. 일시정지 후 재개해도 `promoted_at`은 바뀌지 않는다.
 3. 그다음은 일반 행사를 `start_at` 오름차순으로 놓는다. `start_at`이 없으면 맨 뒤다.
@@ -491,6 +517,7 @@ interface PreferenceOutput {
 | E24 | 시작 없음, 마감 12.06, 접수 중 확인 true | U | eligible | — | open |
 | E24a | 시작 없음, 마감 12.06, 접수 중 확인 false | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
 | E24b | 시작 11.25, 마감 없음 | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
+| E24c | 시작 12.06 00:00 = 마감 12.06 00:00 (잘못된 기간) | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
 | E25 | 현장 방문, 신청 기간 없음 | U | eligible | — | not_required |
 | E26 | 주최자 문의 | U | eligible | — | not_required |
 | E27 | 참여 방식 unknown | U | unknown | APPLICATION_METHOD_UNKNOWN | unknown |
@@ -560,7 +587,7 @@ interface PreferenceOutput {
 | L11 | ON | eligible, 홍보 active, `active_until` = now | match | match | 참여 가능, 일반 순서 |
 | L12 | ON / OFF | ineligible, hidden (주류) | match | — | **숨김** (둘 다), 핀 없음 |
 | L13 | OFF | ineligible (AGE_MISMATCH) | match | — | 참여할 수 없는 행사 (접힘) |
-| L14 | ON / OFF | eligible, 지역 코드 없음 | unknown (지역 sinchon 선택) | match | 선택 조건 확인 필요 (접힘) |
+| L14 | ON / OFF | eligible, 지역 코드 없음 | unknown (지역 sinchon 선택) | match | 선택 조건 확인 필요 (접힘), 지도 핀 없음 |
 | L15 | OFF | eligible | mismatch (카테고리 칩) | — | 숨김 |
 | L16 | ON | eligible, `full`, 홍보 active | match | match | 참여 가능, 일반 순서 (우대 없음) |
 | L17 | ON | eligible, `not_open_yet`, 홍보 active | match | match | 참여 가능 맨 위 (우대 + "신청 예정" 라벨) |
@@ -584,12 +611,11 @@ interface PreferenceOutput {
 | D9 | 직접 조건과 맞춤 필터 | 확정: 직접 조건(카테고리·지역·검색·날짜)은 항상, 저장 조건은 ON에서만 |
 | D10 | 직접 지역 + 코드 없음 | 확정: 본 목록 제외, '선택 조건 확인 필요' 묶음 (L14) |
 
-### 남은 확인 (구현 전 공통 설정 PR에서)
+### v0.5 확정 (Codex 회신 11.30)
 
-- 공통 순수 유틸의 위치와 소유권(1-1 제안: `src/lib/shared/event-state/`).
-- DATA_CONTRACT v1.0 확정 필드명 대조:
-  - `application_open_confirmed`
-  - 날짜만 있는 마감의 표시 필드
-  - `preferred_regions`·`preferred_max_fee`
-  - 이유 코드 목록
-- 연령 기준일을 "첫 참여 가능일"로 보는 규칙(3-3)을 Codex F4에서 같게 쓰는지.
+- 공통 유틸 위치는 `src/lib/shared/event-state/`다.
+- 필드명은 `application_open_confirmed`, `application_deadline_is_date_only`, `preferred_regions`, `preferred_max_fee`를 쓴다. 이유 코드는 6장 목록을 그대로 DATA_CONTRACT v1.0 최종본에 반영한다.
+- 연령 기준일은 `max(KST 행사 시작일, KST 판정일)`이다.
+- 예정 종료 `end_at`과 실제 종료 `ended_at`은 분리한다(Codex).
+  - F1 탐색은 `end_at` 기준을 유지한다.
+  - 예정 종료가 지났지만 실제 종료가 확인되지 않은 경우의 번개팟 작성 제한은 Codex 채팅 정책을 따른다.
