@@ -9,6 +9,7 @@
 - 상태: **v0.2 — Codex 회신(11.30) 반영.**
   - 저장 방식은 DB 참조 테이블(`universities`, `regions`)과 FK로 정했다. 대학·캠퍼스 상하위 관계와 검증 규칙은 Codex가 DB 규격에 반영한다.
   - 정식 캠퍼스 명칭과 법정동 매핑은 Codex가 행정표준코드와 대조해 확정한다.
+  - **병합 기준(12.01 합의):** 이 초안 상태로 `main`에 병합한다. 캠퍼스·법정동 코드 검증은 Codex의 DB 구축(참조 테이블 시드) 과정에서 마무리하고, 바뀐 내용은 이 문서에 반영한다.
 - 사용처:
   - 대학 코드: `profiles.university`(자기 신고), `profiles.verified_university`(검증), `events.eligible_university`, F1 대학 비교(D2).
   - 지역 코드: `events.region_code`, `profiles.preferred_regions`, 홈·지도 지역 칩, F1 지역 선호(4장).
