@@ -1,25 +1,45 @@
-# F1 참여 가능 행사 판정 규칙 명세 (초안 v0.3)
+# F1 참여 가능 행사 판정 규칙 명세 (v0.4)
 
-- 작성: 개인 사용자 영역 담당(Claude Code), 2026-11-28
-- v0.3: 기획 결정 반영 — D3 연령 미확인·제한 = 확인 필요, D4 신청 기간 해석, D6 필터 OFF 시 참여 불가 행사는 맨 아래 접기, D9 직접 선택 조건과 맞춤 필터 관계 (8장)
-- 근거: PRD F1, DATA_CONTRACT v0.3 5.1·8.5, 「교차 검증 및 추가 협의 사항」 2-①·②, `docs/CONTRACT_REVIEW_round2.md` 2-①·②, 3-⑤
-- 상태: **제안**. 합의 전 명세이며 코드 작성 승인이 아니다. 합의되면 이 문서의 표를 그대로 단위 테스트로 옮긴다.
-- 담당: 판정 모듈 작성 Claude, 수정 시 양측 리뷰. 위치(제안) `src/lib/shared/eligibility/`
-- 사용처: 개인 사용자 화면 목록·지도·상세(Claude), F4 참가 신청 서버 재검증(Codex)
+**문서 정보**
+
+- 작성: 개인 사용자 영역 담당(Claude Code). v0.3은 2026-11-28, v0.4는 2026-11-30.
+- 상태: **양측 합의본(문서)**. 코드 작성은 공통 설정 PR 병합 후 시작한다. 이 문서의 표를 그대로 단위 테스트로 옮긴다.
+- 담당: 판정 모듈은 Claude가 작성하고, 수정할 때는 양측이 리뷰한다.
+- 사용처:
+  - 개인 사용자 화면의 목록·지도·상세(Claude)
+  - F4 참가 신청 서버의 재검증(Codex)
+
+**v0.4 변경 내용**
+
+DATA_CONTRACT v1.0 초안, `docs/CONTRACT_REVIEW_v1.0.md`, `docs/CONTRACT_REVIEW_v1.0_REPLY.md`(PM 최종 회신)를 반영했다.
+
+- 연령: 생년월일로 판정한다. 주류 기준과 주최자 최소 나이를 나눠서 본다. D3·D3-1을 대체한다.
+- 종료 일정: `end_schedule_type`을 쓴다. D5를 대체한다.
+- 접수 상태: 6종으로 나누고 정원 기준을 반영한다.
+- 마감일만 있는 경우: 주최자가 접수 중이라고 확인해야 열린다. D4를 보완한다.
+- 신청 버튼: 판정과 채널로 결정하며, 선호와는 분리한다.
+- 홍보 우대: 누적 활성 시간 기준으로 바꾼다.
+- 직접 선택한 지역과 코드 누락 처리, 저장 선호 구조를 정했다.
 
 ---
 
-## 1. 구조 — 함수 3개, 역할 분리
+## 1. 구조
 
-| 함수 | 판단하는 것 | 쓰는 곳 |
+### 1-1. 모듈과 위치
+
+| 위치 | 함수 | 작성 / 리뷰 |
 |---|---|---|
-| `evaluateEligibility(event, viewer, now)` | **실제 참여 자격**: 대학생·학교 조건, 연령, 행사 시간, 신청 기간 | 화면 + F4 서버 |
-| `matchesPreferences(event, prefs)` | **개인 탐색 선호**: 날짜 범위, 예산, 카테고리, 지역 | 화면만. 신청 권한에 영향 없음 |
-| `classifyForList(eligibility, preference, filterOn)` | 목록·지도에서 어느 묶음에 보여 줄지 | 화면만 |
+| `src/lib/shared/eligibility/` | `evaluateEligibility`, `evaluateAgeRequirement`, `matchesPreferences`, `classifyForList`, `sortWithinGroup`, `getApplyAction` | Claude / Codex |
+| 공통 순수 유틸 (위치 제안: `src/lib/shared/event-state/`) | KST 날짜 변환, `getEventTimingState`, `getApplicationAvailability` | Claude / Codex. 회신 2-2에 따라 F1 모듈과 분리. **위치는 공통 설정 PR에서 확정** |
+| Codex 홍보 로직 | `getPromotionUsage`, 활성 구간 계산·검증 | Codex / Claude |
 
-- 세 함수 모두 DB·네트워크를 쓰지 않는 **순수 함수**다. 같은 입력이면 항상 같은 결과.
-- 현재 시각은 함수 안에서 읽지 않고 `now`로 **주입**한다(테스트와 서버·브라우저 결과 일치를 위해).
-- 공개 여부(승인·공개·취소·data_scope)는 이 모듈이 아니라 **공개 조건 단일 함수/뷰**(Codex, 2차 회신 3-①)가 걸러낸다. 이 모듈은 방어적으로 `status`만 한 번 더 확인한다.
+### 1-2. 원칙
+
+- 모든 함수는 DB·네트워크를 쓰지 않는 **순수 함수**다. 현재 시각은 `now`로 주입한다.
+- 공개 조건은 이 모듈이 아니라 Codex의 공개 조건 단일 함수·뷰가 걸러낸다. 공개 조건이란 승인, 공개, 정지, `data_scope`다. 이 모듈은 방어적으로 `status`만 한 번 더 본다.
+- 서버에서 신청이 불가능한 상태는 서버 응답 `unavailable`로만 표현한다. 비공개, 정지, 취소, 종료 등이 여기에 해당한다. F1의 접수 상태 enum에는 넣지 않는다.
+- 클라이언트 계산은 화면용이다. 권한의 근거는 F4 서버가 같은 함수로 다시 계산한 결과다.
+- 저장된 맞춤 조건과 화면에서 직접 고른 조건에는 같은 `matchesPreferences`를 **따로** 호출한다. 저장 조건은 필터 ON일 때만, 직접 조건은 항상 쓴다.
 
 ---
 
@@ -30,42 +50,64 @@ type EligibilityResult = 'eligible' | 'needs_verification' | 'unknown' | 'inelig
 // 화면 라벨: 참여 가능 / 인증 시 참여 가능 / 확인 필요 / 참여 불가
 
 type ApplicationState =
-  | 'open'            // 지금 신청 가능 기간
-  | 'not_open_yet'    // 신청 시작 전
-  | 'closed'          // 마감
-  | 'unknown'         // 기간 정보 부족
-  | 'not_required';   // 현장 방문·주최자 문의 (사전 신청 없음)
+  | 'open'             // 지금 신청 가능
+  | 'not_open_yet'     // 신청 시작 전
+  | 'deadline_passed'  // 마감 시각 도달
+  | 'manually_closed'  // 주최자 조기 마감 (재개 가능)
+  | 'full'             // 내부 신청 정원 도달 (자리 나면 자동 재개)
+  | 'not_required'     // 현장 방문·주최자 문의
+  | 'unknown';         // 방식·기간 미확인
 
-interface EligibilityInput {        // events에서 필요한 필드만
+interface EligibilityEvent {               // 공개 DTO에서 필요한 필드만
   status: 'active' | 'changed' | 'canceled' | 'ended';
-  eligibility: 'public' | 'students_only' | 'specific_university' | 'unknown';
-  eligible_university: string | null;
-  age_policy: 'unrestricted' | 'restricted' | 'unknown';
-  application_method: 'walk_in' | 'advance' | 'inquiry' | 'unknown';
-  application_start_at: string | null;   // ISO 8601
-  application_deadline: string | null;
-  start_at: string | null;
+  start_at: string | null;                 // ISO 8601
   end_at: string | null;
+  end_schedule_type: 'scheduled' | 'undecided' | 'ongoing';
+  eligibility: 'public' | 'students_only' | 'specific_university' | 'unknown';
+  eligible_university: string | null;      // 표준 대학 코드
+  age_policy: 'unrestricted' | 'restricted' | 'unknown';
+  alcohol_age_rule_applies: boolean;
+  organizer_min_age: number | null;        // 만 나이
+  application_method: 'walk_in' | 'advance' | 'inquiry' | 'unknown';
+  application_channel: 'internal' | 'external' | 'none' | 'unknown';
+  application_start_at: string | null;
+  application_deadline: string | null;     // 배타적 마감 시각
+  application_open_confirmed: boolean;     // 시작일 없이 '현재 접수 중' 주최자 확인 (필드명 v1.0 확정 시 맞춤)
+  applications_manually_closed_at: string | null;
+  capacity_limit: number | null;           // null = 제한 없음
+  current_count: number | null;            // 내부 신청 submitted+accepted. 외부·현장은 null
+  fee: number | null;
+  category: string;
+  region_code: string | null;
+  promotion: {                             // 서버 계산값. 홍보 없음이면 null
+    active: boolean;
+    promoted_at: string;                   // 최초 홍보 신청 시각 (재개 시 갱신 안 함)
+    active_until: string | null;           // 지금 활성일 때 예상 소진 시각
+  } | null;
 }
 
-interface Viewer {                  // 비로그인이면 null
+interface Viewer {                         // 비로그인이면 null
   student_status: 'student' | 'non_student' | 'unknown';   // 자기 신고
   student_verified: boolean;                               // 서버 검증값
-  verified_university: string | null;                      // 서버 검증값
+  verified_university: string | null;                      // 표준 대학 코드
+  birth_date: string | null;               // 'YYYY-MM-DD'. 본인 세션의 본인 값만. 공개 DTO에 넣지 않음
 }
 
 interface EligibilityOutput {
   result: EligibilityResult;
-  reasons: ReasonCode[];        // 결과를 만든 이유 전부 (eligible이면 빈 배열)
-  application: ApplicationState;
+  reasons: ReasonCode[];                   // 결과를 만든 이유 전부
+  application: ApplicationState | null;    // 취소·종료 행사는 null
+  age_check: 'none' | 'onsite_id_required';
+  hidden: boolean;                         // true = 어떤 목록·지도에도 표시하지 않음 (주류 기준 미충족)
 }
 
-interface Preferences {           // 모두 선택 사항. 비어 있으면 그 조건은 검사하지 않음
-  dateFrom?: string;              // 'YYYY-MM-DD' (한국 날짜)
+interface Preferences {                    // 비어 있는 조건은 검사하지 않음
+  dateFrom?: string;                       // 'YYYY-MM-DD' KST — 직접 필터에서만 사용
   dateTo?: string;
-  maxFee?: number;                // 원
+  maxFee?: number;                         // 0 = 무료만
   categories?: string[];
-  regions?: string[];             // region_code 도입 시
+  regions?: string[];                      // region_code
+  query?: string;                          // 검색어 — 직접 필터에서만 사용
 }
 
 interface PreferenceOutput {
@@ -74,28 +116,40 @@ interface PreferenceOutput {
 }
 ```
 
+**저장 선호** (회신 2-3)
+
+- `profiles`에 `interests`(카테고리 배열), `preferred_regions`(지역 코드 배열), `preferred_max_fee`(int, nullable)를 둔다. **날짜는 저장하지 않는다.**
+- 빈 배열이나 `null`은 조건을 설정하지 않은 것이다.
+- `preferred_max_fee = 0`은 무료 행사만 보겠다는 뜻이다.
+
 ---
 
 ## 3. `evaluateEligibility` 판정 규칙
 
-모든 규칙을 끝까지 검사해 이유를 **모두** 모은 뒤, 결과는 우선순위가 가장 높은 것으로 정한다. `reasons`는 3-1 → 3-4 검사 순서대로 담는다.
+모든 규칙을 끝까지 검사해 이유를 모두 모은다. 결과는 그중 우선순위가 가장 높은 것으로 정한다. `reasons`는 3-1 → 3-4 순서로 담는다.
 
 > **우선순위: `ineligible` > `unknown` > `needs_verification` > `eligible`**
 
-### 3-1. 행사 상태·시간
+### 3-1. 행사 상태·시간 (`getEventTimingState`)
 
 | 조건 | 결과 | 이유 코드 |
 |---|---|---|
 | `status = canceled` | ineligible | `EVENT_CANCELED` |
-| `status = ended` 또는 `end_at <= now` | ineligible | `EVENT_ENDED` |
+| `status = ended` | ineligible | `EVENT_ENDED` |
 | `start_at` 없음 | unknown | `TIME_UNKNOWN` |
-| `end_at` 없음, `start_at > now` | unknown | `TIME_UNKNOWN` |
-| `end_at` 없음, `start_at <= now` | ineligible | `EVENT_ENDED` (보수적으로 종료 처리 — 결정 D5) |
-| 진행 중 (`start_at <= now < end_at`) | 통과 | — |
+| `scheduled` + `end_at` 없음 또는 `end_at <= start_at` (잘못된 데이터) | unknown | `TIME_UNKNOWN` |
+| `scheduled` + `end_at <= now` | ineligible | `EVENT_ENDED` |
+| `undecided` + `start_at <= now` | unknown | `END_TIME_UNCONFIRMED` |
+| `undecided` + `start_at > now` | 통과 | — |
+| `ongoing` | 통과 | — |
+| `scheduled` + 그 외 (예정·진행 중) | 통과 | — |
+
+- 시간 구간은 KST 반열림 `[start, end)`이다. 시작이 지났다는 것만으로 종료 처리하지 않는다.
+- 종료·취소 행사는 `application = null`을 돌려준다.
 
 ### 3-2. 참여 대상 (대학생·학교)
 
-자기 신고(`student_status`)만으로는 인증으로 보지 않는다. 검증값과 자기 신고가 충돌하면 **검증값 우선**(화면에서 프로필 정정 안내).
+자기 신고만으로는 인증으로 보지 않는다. 검증값과 자기 신고가 충돌하면 검증값이 우선이고, 화면에서 정정을 안내한다.
 
 | eligibility | 이용자 상태 | 결과 | 이유 코드 |
 |---|---|---|---|
@@ -104,115 +158,238 @@ interface PreferenceOutput {
 | `students_only` | 미인증 + 자기 신고 `non_student` | ineligible | `STUDENT_REQUIRED` |
 | `students_only` | 미인증 + `student`/`unknown`, 또는 비로그인 | needs_verification | `VERIFICATION_REQUIRED` |
 | `specific_university` | `eligible_university` 없음 | unknown | `ELIGIBILITY_UNKNOWN` |
-| `specific_university` | 인증 + 소속 일치 | 통과 | — |
-| `specific_university` | 인증 + 소속 불일치 | ineligible | `SCHOOL_MISMATCH` |
+| `specific_university` | 인증 + 검증 대학 코드 없음 | unknown | `UNIVERSITY_UNCONFIRMED` |
+| `specific_university` | 인증 + 코드 일치 | 통과 | — |
+| `specific_university` | 인증 + 코드 불일치 | ineligible | `SCHOOL_MISMATCH` |
 | `specific_university` | 미인증 + 자기 신고 `non_student` | ineligible | `STUDENT_REQUIRED` |
 | `specific_university` | 미인증 + 그 외, 또는 비로그인 | needs_verification | `VERIFICATION_REQUIRED` |
 | `unknown` | 누구나 | unknown | `ELIGIBILITY_UNKNOWN` |
 
-- 대학명 비교는 표준 대학 코드로 한다(결정 D2). 자기 신고 대학이 같아도 인증 전에는 통과시키지 않는다.
-- 대학생 인증(F11)이 아직 없으면 `needs_verification` 행사는 "인증 시 참여 가능(인증 기능 제공 예정)"으로 표시하고 내부 신청은 막는다.
+- 대학 비교는 표준 대학 코드로 한다(D2). '기타' 코드끼리는 같은 학교로 보지 않는다. 비교할 때 '기타'는 코드 없음과 같이 처리한다.
+- 대학생 인증(F11)이 없는 동안 `needs_verification`은 "인증 시 참여 가능(인증 기능 제공 예정)"으로 표시하고 내부 신청을 막는다.
+- 시연용 인증은 운영자가 지정한 테스트 계정에서만 한다.
 
-### 3-3. 연령 (확정 D3: 확인 필요)
+### 3-3. 연령 (`evaluateAgeRequirement`)
 
-| age_policy | 결과 | 이유 코드 |
-|---|---|---|
-| `unrestricted` | 통과 | — |
-| `restricted` (19세 이상 등) | unknown | `AGE_RESTRICTED` — 연령 확인 기능이 없으므로 확인 필요 |
-| `unknown` | unknown | `AGE_UNCONFIRMED` |
+**기준일** = `max(start_at의 KST 날짜, now의 KST 날짜)`. 아직 시작하지 않은 행사는 시작일이고, 진행 중이거나 지속 운영 중인 행사는 오늘이다. 즉 첫 참여 가능일이다.
 
-- 교차 검증 2-②의 "연령 등 필수 조건이 확인되지 않은 행사는 확인 필요" 원칙과 같다.
-- 결과: 연령 제한·미확인 행사는 `eligible`이 될 수 없으므로 **모잇 내부 신청도 할 수 없다**(3-5). 이 영향은 D3-1에서 정한다.
+| 조건 | 결과 | 이유 코드 | hidden |
+|---|---|---|---|
+| `unrestricted` | 통과 | — | |
+| `unknown` | unknown | `AGE_UNCONFIRMED` | |
+| `restricted` + 주류 기준 없음 + 최소 나이 없음 | unknown | `AGE_UNCONFIRMED` | |
+| `restricted` + 비로그인 또는 생년월일 없음 | unknown | `BIRTH_DATE_REQUIRED` | |
+| `restricted` + `start_at` 없음 | unknown | `TIME_UNKNOWN` (3-1에서 이미 담김) | |
+| `restricted` + 주류 기준 적용 + 미충족 | ineligible | `ALCOHOL_AGE_MISMATCH` | **true** |
+| `restricted` + 주최자 최소 나이 미충족 | ineligible | `AGE_MISMATCH` | |
+| `restricted` + 적용되는 기준 모두 충족 | 통과 | — | |
 
-### 3-4. 신청 기간 (`application` 값도 함께 정함)
+- **주류 기준:** `기준일의 연도 − 출생 연도 ≥ 19`. 19세가 되는 해의 1월 1일부터 충족한다.
+- **주최자 최소 나이:** 기준일의 만 나이(생일 기준)가 `organizer_min_age` 이상이어야 한다.
+- 두 기준이 모두 적용되면 **둘 다** 충족해야 한다. 미충족 기준이 둘이면 이유도 둘 다 담는다.
+- `age_check`:
+  - `restricted`이고 연령 판정이 통과하면 `onsite_id_required`다.
+  - 그 외에는 `none`이다.
+  - 다른 조건 때문에 최종 결과가 eligible이 아니어도 값은 그대로 둔다.
+- **목록 예외(D6 예외, 회신 1-1):** `ALCOHOL_AGE_MISMATCH`이면 `hidden = true`다.
+  - 필터 ON/OFF와 관계없이 홈·지도·목록 어디에도 나오지 않는다. 회색 핀, 접힌 묶음, 홍보 노출도 없다.
+  - 주최자 최소 나이만 미충족(`AGE_MISMATCH`)인 경우는 일반 참여 불가와 같다(OFF에서 하단 접힌 묶음).
+- 생년월일이 없거나 비로그인인 경우를 미충족으로 추측하지 않는다.
+- 자기 입력 생년월일은 본인 확인이나 성인 인증이 아니다. 실제 확인은 현장 신분증으로 한다.
 
-| application_method | 기간 상태 | application | 결과 | 이유 코드 |
+### 3-4. 신청 방식·기간·정원 (`getApplicationAvailability`)
+
+먼저 방식과 기간이 유효한지 본다. 유효한 사전 신청에만 아래 우선순위를 적용한다.
+
+> **`deadline_passed` → `manually_closed` → `not_open_yet` → `full` → `open`**
+
+| 순서 | 조건 | application | 결과 | 이유 코드 |
 |---|---|---|---|---|
-| `walk_in`, `inquiry` | (검사 안 함) | `not_required` | 통과 | — |
-| `unknown` | — | `unknown` | unknown | `APPLICATION_METHOD_UNKNOWN` |
-| `advance` | 마감 없음 | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` |
-| `advance` | `application_deadline <= now` | `closed` | ineligible | `APPLICATION_CLOSED` |
-| `advance` | `application_start_at > now` | `not_open_yet` | 통과 (화면에 "신청 예정" 안내) | — |
-| `advance` | 시작 없음 + 마감 전 | `open` | 통과 (확정 D4) | — |
-| `advance` | `start <= now < deadline` | `open` | 통과 | — |
+| 1 | `walk_in`, `inquiry` | `not_required` | 통과 | — |
+| 2 | 방식 `unknown` | `unknown` | unknown | `APPLICATION_METHOD_UNKNOWN` |
+| 3 | `advance` + 채널 `unknown` | (4 이하로 계속 계산) | unknown | `APPLICATION_METHOD_UNKNOWN` |
+| 4 | `advance` + 마감 없음 (시작 유무 무관) | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` |
+| 5 | `advance` + `application_deadline <= now` | `deadline_passed` | ineligible | `APPLICATION_CLOSED` |
+| 6 | `advance` + 시작 없음 + `application_open_confirmed = false` | `unknown` | unknown | `APPLICATION_PERIOD_UNKNOWN` |
+| 7 | `applications_manually_closed_at` 있음 | `manually_closed` | 통과 | — |
+| 8 | `application_start_at > now` | `not_open_yet` | 통과 | — |
+| 9 | 채널 `internal` + `capacity_limit` 있음 + `current_count >= capacity_limit` | `full` | 통과 | — |
+| 10 | 그 외 | `open` | 통과 | — |
 
-마감은 **마감 시각에 도달하면 마감**(`deadline <= now`)이다.
+**마감 시각**
 
-신청 기간 해석 (확정 D4): 포스터에 신청 기간(시작~마감)이 있으면 **그 기간을 그대로** 쓴다. 마감일만 있으면 `application_start_at`을 비워 두고 **마감 전까지 접수 중**으로 본다. 시작일만 있고 마감일이 없으면 `APPLICATION_PERIOD_UNKNOWN`(확인 필요).
+- 마감은 마감 시각에 도달하면 적용된다(`deadline <= now`).
+- 날짜만 있는 마감은 다음 날 00:00 KST로 저장한다. 표시 방법은 DATA_CONTRACT 확정 필드를 따른다.
+- 명시된 24:00도 다음 날 00:00이다.
 
-### 3-5. F4 신청 서버에서 쓰는 방법 (Codex)
+**결과에 영향을 주지 않는 상태**
 
-내부 신청 허용 조건 = `result === 'eligible'` AND `application === 'open'` AND `application_method = 'advance'` AND `application_channel = 'internal'`
-+ 서버 전용 검사: 공개 조건, 중복 신청, 본인 행사 신청 금지, 세션 확인. 이용자의 탐색 선호(예산·날짜·카테고리)는 **보지 않는다**.
+- `manually_closed`, `full`, `not_open_yet`은 결과를 바꾸지 않는다. 다시 열리거나 곧 열리기 때문이다. 신청 버튼만 바뀐다(3-5).
+- 정원 검사는 **내부 신청**에만 한다. 외부·현장의 모르는 인원은 0명이나 만석으로 바꾸지 않는다.
+
+### 3-5. 신청 버튼 (`getApplyAction`)과 F4 서버
+
+신청 버튼은 **판정 결과, 접수 상태, 채널**로만 정한다. 목록에서 어느 묶음에 들어갔는지나 탐색 선호와는 관계없다(회신 1-5).
+
+| 상황 | 버튼 |
+|---|---|
+| 결과 `ineligible` | 비활성 + 이유 문구 |
+| 결과 `needs_verification` | 비로그인 → "로그인하기". 로그인 → "대학생 인증 후 신청 가능(제공 예정)" 비활성 |
+| 결과 `unknown` | 비활성 "참여 조건 확인 필요". 외부 링크·SNS가 있으면 "공식 안내 보기" |
+| eligible + `not_required` | `walk_in` "현장 방문 행사예요" 안내, `inquiry` "주최자에게 문의하기"(SNS 링크) |
+| eligible + `not_open_yet` | 비활성 "MM.DD HH:mm 신청 시작" |
+| eligible + `manually_closed` | 비활성 "신청이 마감되었어요" |
+| eligible + `full` | 비활성 "정원 마감" |
+| eligible + `open` + `external` | "공식 신청 링크로 이동"(`application_url`) |
+| eligible + `open` + `internal` | "참가 신청하기". `age_check = onsite_id_required`이면 연령 안내 동의 후 "조건부 참가 신청하기" |
+
+**F4 내부 신청 허용 조건 (Codex)**
+
+- 판정 조건: `result = eligible` AND `application = open` AND `application_method = advance` AND `application_channel = internal`.
+- 서버 전용 검사:
+  - 공개 조건과 세션
+  - 중복 신청, 본인 행사 신청 금지
+  - 정원(행사 단위 잠금)
+  - 연령 안내 동의(`age_notice_acknowledged_at`)
+- 탐색 선호는 **보지 않는다.**
+- 서버 결과가 화면과 다르면 화면을 서버 결과로 갱신한다.
 
 ---
 
 ## 4. `matchesPreferences` 규칙
 
-설정하지 않은 조건은 검사하지 않는다. 하나라도 `mismatch`면 `mismatch`, 아니면 하나라도 `unknown`이면 `unknown`. `reasons`는 날짜 → 예산 → 카테고리 → 지역 순서로 담는다.
+설정하지 않은 조건은 검사하지 않는다. 결과는 다음 순서로 정한다.
+
+- 하나라도 `mismatch`면 `mismatch`.
+- 아니면 하나라도 `unknown`이면 `unknown`.
+- `reasons`는 날짜 → 예산 → 카테고리 → 지역 → 검색어 순서로 담는다.
 
 | 조건 | 규칙 | 결과 |
 |---|---|---|
-| 날짜 범위 | 한국 시간 `[dateFrom 00:00, dateTo 다음 날 00:00)`와 행사 기간 `[start_at, end_at ?? start_at]`이 **겹치면** match. 겹침 = `start_at < 범위끝` AND `행사끝 > 범위시작` | match / `DATE_MISMATCH` |
-| 날짜 범위 + `start_at` 없음 | 판단 불가 | unknown `TIME_UNKNOWN` |
+| 날짜 (공통) | 범위 = KST `[dateFrom 00:00, dateTo 다음 날 00:00)` | |
+| 날짜 + `start_at` 없음 | 판단 불가 | unknown `TIME_UNKNOWN` |
+| 날짜 + `scheduled` | 행사 `[start_at, end_at)`과 범위가 겹치면 match | match / `DATE_MISMATCH` |
+| 날짜 + `undecided`·`ongoing` (회신 1-2) | 범위 끝 ≤ `start_at` → mismatch. `start_at`이 범위 안 → match. 범위 시작 > `start_at` → unknown | match / `DATE_MISMATCH` / unknown `END_TIME_UNCONFIRMED` |
 | 예산 | `fee <= maxFee` (무료 0 포함) | match / `OVER_BUDGET` |
-| 예산 + `fee` 없음 | 판단 불가 | unknown `FEE_UNKNOWN` |
+| 예산 + `fee` 없음 | 판단 불가 (모름은 무료가 아님) | unknown `FEE_UNKNOWN` |
 | 카테고리 | 목록에 포함 | match / `CATEGORY_MISMATCH` |
-| 지역 | `region_code` 포함 (도입 시) / 없음이면 unknown `REGION_UNKNOWN` | |
+| 지역 | `region_code`가 목록에 포함 | match / `REGION_MISMATCH` |
+| 지역 + `region_code` 없음 | 판단 불가 | unknown `REGION_UNKNOWN` |
+| 검색어 | 제목·주최·장소에 포함 (공백 무시, 대소문자 무시) | match / `QUERY_MISMATCH` |
 
-`end_at`이 없으면 시작 시각 한 점으로 겹침을 판단한다.
+- 지도는 뷰포트 좌표로 조회한다. 좌표가 없는 행사는 지도에 핀을 만들지 않는다.
+- 지도에서도 지역 칩을 직접 고르면 위 지역 규칙을 같게 적용한다.
 
 ---
 
 ## 5. `classifyForList` — 목록·지도 묶음
 
-| 개인 맞춤 필터 | 판정 + 선호 | 표시 위치 |
-|---|---|---|
-| ON | `ineligible` 또는 선호 `mismatch` | **숨김** |
-| ON | 판정 `unknown` 또는 선호 `unknown` | **확인 필요** 묶음 |
-| ON | 판정 `needs_verification` + 선호 match | **인증 시 참여 가능** 묶음 |
-| ON | 판정 `eligible` + 선호 match | **참여 가능** 목록 |
-| OFF | `eligible` / `unknown` / `needs_verification` (선호 무관) | 전체 목록에 판정 배지와 함께 표시 |
-| OFF | `ineligible` | 목록 **맨 아래 접힌 묶음** "참여할 수 없는 행사 N개 보기" — 펼치면 이유와 함께 표시, 지도는 회색 핀 (확정 D6) |
+입력:
 
-- 접힌 묶음의 행사는 신청 버튼을 비활성화하고 이유를 보여 준다. 홍보 중이어도 우대하지 않는다(D7).
-- 지도 하단 목록과 홈 목록 모두 같은 규칙. 묶음 안 정렬은 `start_at` 오름차순.
+- `EligibilityOutput`
+- 직접 조건 결과 `direct: PreferenceOutput`
+- 저장 조건 결과 `saved: PreferenceOutput`
+- `filterOn`
 
-- 카테고리 칩·지역 선택·검색어처럼 **화면에서 직접 고른 조건은 필터 ON/OFF와 관계없이 항상 적용**한다. 개인 맞춤 필터는 프로필에 저장한 조건(자격 + 날짜·예산 등)만 켜고 끈다(확정 D9).
+위에서부터 처음 맞는 줄을 적용한다.
 
-### 5-1. 정렬과 홍보 우대
+| 순서 | 필터 | 조건 | 묶음 | 지도 핀 |
+|---|---|---|---|---|
+| 1 | ON/OFF | `hidden` (주류 기준 미충족) | **숨김** | 없음 |
+| 2 | ON/OFF | 직접 조건 `mismatch` | **숨김** | 없음 |
+| 3 | ON | 판정 `ineligible` 또는 저장 조건 `mismatch` | **숨김** | 없음 |
+| 4 | OFF | 판정 `ineligible` | **참여할 수 없는 행사** (맨 아래 접힘, D6) | 회색 |
+| 5 | ON/OFF | 직접 조건 `unknown` (예: 지역 코드 없음) | **선택 조건 확인 필요** (접힘) | 판정 핀 |
+| 6 | ON | 판정 `unknown` 또는 저장 조건 `unknown` | **확인 필요** (접힘) | 흰 배경 + ? |
+| 7 | ON | 판정 `needs_verification` | **인증 시 참여 가능** (접힘) | 흰 배경 + 방패 |
+| 8 | ON | 판정 `eligible` | **참여 가능** (본 목록) | 퍼플 |
+| 9 | OFF | 그 외 | **전체 목록** (판정 배지 표시) | 판정 핀 |
 
-1. 같은 묶음 안에서 **유효한 홍보**(`promoted_at <= now < promotion_expires_at`) 행사가 먼저, `promoted_at` 최신순
-2. 그다음 일반 행사 `start_at` 오름차순
-3. 동률은 `id`로 고정
-- 홍보 우대는 판정이 **`eligible`일 때만** 적용(결정 D7). 그 외 판정이면 일반 순서. 비로그인은 `public` 행사만 우대.
-- 만료 시각과 같으면(`promotion_expires_at = now`) 우대 없음.
+**묶음 안 표시**
+
+- **확인 필요** 묶음에서는 이유 문구로 두 경우를 구분한다(회신 1-5).
+  - 참여 조건 미확인: "참여 조건 확인 필요"
+  - 내 조건 미확인: "내 조건과 맞는지 확인 필요(참가비 미정 등)"
+- 신청 버튼은 묶음과 관계없이 3-5를 따른다.
+
+**홈 지역 선택**
+
+- '전체 지역'은 지역 조건을 설정하지 않은 상태다. 지역 코드가 없는 행사도 본 목록에 나온다.
+- 특정 지역을 고르면 지역 코드가 없는 행사는 5번 묶음으로 간다(회신 2-4).
+
+**지도 핀**
+
+- 숨김이 아닌 행사는 묶음이 접혀 있어도 판정 핀을 보인다.
+- 선택된 핀은 라임 + 차콜 외곽선이다. 홍보는 핀에 우대가 없다.
+
+### 5-1. 정렬과 홍보 우대 (`sortWithinGroup`)
+
+1. **홍보 우대**는 다음 조건을 모두 만족할 때만 적용한다.
+   - 묶음: 본 목록(8번), 또는 OFF 전체 목록(9번) 안의 eligible 행사.
+   - 판정: `result = eligible`.
+   - 접수 상태: `application ∈ {open, not_open_yet, not_required}`.
+   - 홍보 상태: `promotion.active = true` AND (`active_until`이 없거나 `now < active_until`).
+   - 위치: 홈 카테고리 목록과 지도 하단 목록에서만 적용한다.
+2. 우대 행사는 `promoted_at` 최신순으로 먼저 놓는다. 일시정지 후 재개해도 `promoted_at`은 바뀌지 않는다.
+3. 그다음은 일반 행사를 `start_at` 오름차순으로 놓는다. `start_at`이 없으면 맨 뒤다.
+4. 동률은 `id`로 고정한다.
+
+**우대하지 않는 경우**
+
+- `unknown`·`needs_verification`·`ineligible` 판정, `full`·`manually_closed`·`deadline_passed` 상태.
+- 만석과 수동 마감 중에는 서버도 홍보를 일시정지한다(회신 2-1). 화면은 방어적으로 한 번 더 제외한다.
+
+**만료 갱신**
+
+- 화면은 목록에 있는 `active_until` 중 가장 이른 시각에 목록을 다시 정렬하거나 다시 조회한다.
+- 이렇게 해서 오래 열어 둔 화면에서도 만료된 홍보를 우대하지 않는다.
 
 ---
 
-## 6. 이유 코드와 화면 문구 (제안)
+## 6. 이유 코드와 화면 문구
 
 | 코드 | 화면 문구 |
 |---|---|
 | `EVENT_CANCELED` | 취소된 행사예요 |
 | `EVENT_ENDED` | 종료된 행사예요 |
 | `TIME_UNKNOWN` | 행사 일시가 확인되지 않았어요 |
+| `END_TIME_UNCONFIRMED` | 종료 일정이 아직 정해지지 않았어요 |
 | `STUDENT_REQUIRED` | 대학생만 참여할 수 있어요 |
 | `VERIFICATION_REQUIRED` | 대학생 인증 후 참여할 수 있어요 |
 | `SCHOOL_MISMATCH` | ○○대학교 학생만 참여할 수 있어요 |
+| `UNIVERSITY_UNCONFIRMED` | 인증된 학교 정보가 확인되지 않았어요 |
 | `ELIGIBILITY_UNKNOWN` | 참여 대상이 확인되지 않았어요 |
+| `AGE_UNCONFIRMED` | 연령 기준이 확인되지 않았어요 |
+| `BIRTH_DATE_REQUIRED` | 생년월일을 입력하면 참여 가능 여부를 알려 드려요 |
+| `AGE_MISMATCH` | 주최자가 정한 연령 기준(만 N세 이상)에 맞지 않아요 |
+| `ALCOHOL_AGE_MISMATCH` | (화면에 표시하지 않음 — 행사 자체를 숨김) |
 | `APPLICATION_METHOD_UNKNOWN` | 참여 방법이 확인되지 않았어요 |
 | `APPLICATION_PERIOD_UNKNOWN` | 신청 기간이 확인되지 않았어요 |
 | `APPLICATION_CLOSED` | 신청이 마감되었어요 |
 | `DATE_MISMATCH` | 선택한 날짜와 맞지 않아요 |
 | `OVER_BUDGET` | 설정한 예산보다 참가비가 높아요 |
 | `FEE_UNKNOWN` | 참가비가 확인되지 않았어요 |
-| `AGE_RESTRICTED` | 연령 제한이 있는 행사예요 (주최자 안내 확인) |
-| `AGE_UNCONFIRMED` | 연령 제한 여부가 확인되지 않았어요 |
 | `CATEGORY_MISMATCH` | 선택한 카테고리가 아니에요 |
+| `REGION_MISMATCH` | 선택한 지역이 아니에요 |
 | `REGION_UNKNOWN` | 행사 지역이 확인되지 않았어요 |
+| `QUERY_MISMATCH` | (화면에 표시하지 않음) |
 
-DATA_CONTRACT v0.3 대비 추가 코드: `EVENT_CANCELED`, `EVENT_ENDED`, `AGE_RESTRICTED`, `APPLICATION_METHOD_UNKNOWN`, `REGION_UNKNOWN`. v0.3의 `APPLICATION_NOT_OPEN`은 결과를 바꾸지 않으므로 이유 코드 대신 `application = 'not_open_yet'`으로 표현한다.
+접수 상태 라벨은 이유 코드와 섞지 않는다.
+
+| 접수 상태 | 라벨 |
+|---|---|
+| `not_open_yet` | 신청 예정 (MM.DD 시작) |
+| `open` | 신청 중 |
+| `deadline_passed` | 신청 마감 |
+| `manually_closed` | 신청 마감 |
+| `full` | 정원 마감 |
+| `not_required` | 현장 방문 / 주최자 문의 |
+
+**코드 변경 내역**
+
+- v0.3 대비 삭제: `AGE_RESTRICTED`.
+- v0.3 대비 추가: `END_TIME_UNCONFIRMED`, `UNIVERSITY_UNCONFIRMED`, `BIRTH_DATE_REQUIRED`, `AGE_MISMATCH`, `ALCOHOL_AGE_MISMATCH`, `REGION_MISMATCH`, `QUERY_MISMATCH`.
+- DATA_CONTRACT v1.0 이유 코드 목록에 위 이름으로 반영을 요청한다.
 
 ---
 
@@ -220,22 +397,41 @@ DATA_CONTRACT v0.3 대비 추가 코드: `EVENT_CANCELED`, `EVENT_ENDED`, `AGE_R
 
 ### 공통 기준값
 
-- **기준 시각 `now` = 2026-12-01 12:00 (KST)** = `2026-12-01T03:00:00Z`
-- **기본 행사 B**: `status=active`, `eligibility=public`, `age_policy=unrestricted`, `application_method=advance`, 신청 11.20 00:00 ~ 12.05 23:59, 행사 12.06 18:00 ~ 21:00, 참가비 5,000원, 카테고리 `performance` (모두 KST)
-- **이용자**
+**기준 시각**
+
+- `now` = 2026-12-01 12:00 (KST) = `2026-12-01T03:00:00Z`.
+
+**기본 행사 B** (모두 KST)
+
+| 항목 | 값 |
+|---|---|
+| 상태·일정 | `status=active`, `end_schedule_type=scheduled`, 행사 12.06 18:00 ~ 21:00 |
+| 참여 대상·연령 | `eligibility=public`, `age_policy=unrestricted`, `alcohol_age_rule_applies=false`, `organizer_min_age=null` |
+| 신청 방식 | `application_method=advance`, `application_channel=internal`, `application_open_confirmed=false` |
+| 신청 기간 | 신청 11.20 00:00 ~ 12.06 00:00(배타), 수동 마감 없음 |
+| 정원 | `capacity_limit=null`, `current_count=0` |
+| 기타 | 참가비 5,000원, 카테고리 `performance`, 지역 `sinchon`, 홍보 없음 |
+
+**이용자**
+
+생년월일을 따로 적지 않은 이용자는 모두 2000-03-01생이다.
 
 | 기호 | 상태 |
 |---|---|
 | `ANON` | 비로그인 (`null`) |
-| `V연세` | 인증된 대학생, 검증 소속 연세대학교 |
+| `V연세` | 인증된 대학생, 검증 대학 `yonsei` |
+| `V?` | 인증된 대학생, 검증 대학 코드 없음 |
 | `S` | 자기 신고 대학생, 미인증 |
 | `N` | 자기 신고 비대학생, 미인증 |
 | `U` | 자기 신고 모름, 미인증 |
+| `U-NB` | U와 같고 생년월일 없음 |
 | `V연세·N` | 인증된 연세대 학생인데 자기 신고는 비대학생(충돌) |
 
 ### 7-1. `evaluateEligibility`
 
-표에 적힌 항목만 기본 행사 B에서 바꾼다.
+표에 적힌 항목만 기본 행사 B에서 바꾼다. `age_check`는 적지 않으면 `none`, `hidden`은 적지 않으면 false다.
+
+**참여 대상**
 
 | ID | 바꾼 항목 | 이용자 | result | reasons | application |
 |---|---|---|---|---|---|
@@ -245,47 +441,88 @@ DATA_CONTRACT v0.3 대비 추가 코드: `EVENT_CANCELED`, `EVENT_ENDED`, `AGE_R
 | E04 | 대학생만 | N | ineligible | STUDENT_REQUIRED | open |
 | E05 | 대학생만 | ANON | needs_verification | VERIFICATION_REQUIRED | open |
 | E06 | 대학생만 | V연세·N | eligible (프로필 정정 안내) | — | open |
-| E07 | 특정 학교 = 연세대학교 | V연세 | eligible | — | open |
-| E08 | 특정 학교 = 서강대학교 | V연세 | ineligible | SCHOOL_MISMATCH | open |
-| E09 | 특정 학교 = 연세대학교 | S (자기 신고 소속 연세) | needs_verification | VERIFICATION_REQUIRED | open |
-| E10 | 특정 학교 = 연세대학교 | N | ineligible | STUDENT_REQUIRED | open |
-| E11 | 특정 학교, 학교명 없음 | V연세 | unknown | ELIGIBILITY_UNKNOWN | open |
+| E07 | 특정 학교 = yonsei | V연세 | eligible | — | open |
+| E08 | 특정 학교 = sogang | V연세 | ineligible | SCHOOL_MISMATCH | open |
+| E09 | 특정 학교 = yonsei | S (자기 신고 연세) | needs_verification | VERIFICATION_REQUIRED | open |
+| E10 | 특정 학교 = yonsei | N | ineligible | STUDENT_REQUIRED | open |
+| E11 | 특정 학교, 학교 코드 없음 | V연세 | unknown | ELIGIBILITY_UNKNOWN | open |
 | E12 | 참여 대상 unknown | V연세 | unknown | ELIGIBILITY_UNKNOWN | open |
-| E13 | 연령 restricted (19세 이상) | V연세 | unknown | AGE_RESTRICTED | open |
-| E14 | 연령 unknown | U | unknown | AGE_UNCONFIRMED | open |
-| E15 | 행사 11.30 18:00 ~ **12.01 12:00** (종료 = now) | U | ineligible | EVENT_ENDED | — |
-| E16 | 현장 방문, 행사 12.01 10:00 ~ 12:01 (진행 중) | U | eligible | — | not_required |
-| E17 | 종료 없음, 시작 12.06 18:00 | U | unknown | TIME_UNKNOWN | open |
-| E18 | 현장 방문, 종료 없음, 시작 12.01 11:00 | U | ineligible | EVENT_ENDED | not_required |
+| E41 | 특정 학교 = yonsei | V? | unknown | UNIVERSITY_UNCONFIRMED | open |
+
+**연령** (기준일 12.06)
+
+| ID | 바꾼 항목 | 이용자 | result | reasons | 비고 |
+|---|---|---|---|---|---|
+| E13 | restricted, 주류 | U | eligible | — | age_check onsite_id_required |
+| E13a | restricted, 주류 | U (2008-01-01생) | ineligible | ALCOHOL_AGE_MISMATCH | **hidden** (2026−2008=18) |
+| E13b | restricted, 주류 | U (2007-12-31생) | eligible | — | onsite_id_required (2026−2007=19) |
+| E13c | restricted, 최소 만 19 | U (2007-12-31생) | ineligible | AGE_MISMATCH | 만 18세, hidden 아님 |
+| E13d | restricted, 최소 만 19 | U (2007-12-06생) | eligible | — | 생일 당일 만 19, onsite_id_required |
+| E13e | restricted, 최소 만 19 | U (2007-12-07생) | ineligible | AGE_MISMATCH | 생일 전날 |
+| E13f | restricted, 주류 | U-NB | unknown | BIRTH_DATE_REQUIRED | |
+| E13g | restricted, 주류 | ANON | unknown | BIRTH_DATE_REQUIRED | |
+| E13h | restricted, 주류 없음·최소 나이 없음 | U | unknown | AGE_UNCONFIRMED | |
+| E13i | restricted, 주류 + 최소 만 20 | U (2006-12-10생) | ineligible | AGE_MISMATCH | 주류 충족(20), 만 19 → hidden 아님 |
+| E13j | restricted, 주류 + 최소 만 20 | U (2008-01-01생) | ineligible | ALCOHOL_AGE_MISMATCH, AGE_MISMATCH | hidden |
+| E13k | restricted, 최소 만 19, ongoing, 시작 11.01 | U (2007-12-01생) | eligible | — | 기준일 = 오늘 12.01, 만 19 |
+| E14 | 연령 unknown | U | unknown | AGE_UNCONFIRMED | |
+
+**시간·종료 일정**
+
+| ID | 바꾼 항목 | 이용자 | result | reasons | application |
+|---|---|---|---|---|---|
+| E15 | 행사 11.30 18:00 ~ **12.01 12:00** (종료 = now) | U | ineligible | EVENT_ENDED | null |
+| E16 | 현장 방문, 행사 12.01 10:00 ~ 12.01 13:00 (진행 중) | U | eligible | — | not_required |
+| E17 | undecided, 시작 12.06 18:00 | U | eligible | — | open |
+| E17b | scheduled, 종료 없음 (잘못된 데이터) | U | unknown | TIME_UNKNOWN | open |
+| E18 | 현장 방문, undecided, 시작 12.01 11:00 | U | unknown | END_TIME_UNCONFIRMED | not_required |
+| E18b | 현장 방문, ongoing, 시작 11.20 | U | eligible | — | not_required |
 | E19 | 시작·종료 없음 | U | unknown | TIME_UNKNOWN | open |
-| E20 | 신청 마감 **12.01 12:00** (= now) | U | ineligible | APPLICATION_CLOSED | closed |
+| E28 | status canceled | U | ineligible | EVENT_CANCELED | null |
+
+**신청 방식·기간·정원**
+
+| ID | 바꾼 항목 | 이용자 | result | reasons | application |
+|---|---|---|---|---|---|
+| E20 | 신청 마감 **12.01 12:00** (= now) | U | ineligible | APPLICATION_CLOSED | deadline_passed |
 | E21 | 신청 마감 12.01 12:01 | U | eligible | — | open |
 | E22 | 신청 시작 12.02 00:00 | U | eligible | — | not_open_yet |
-| E23 | 신청 마감 없음 | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
-| E24 | 신청 시작 없음, 마감 12.05 (마감일만 있는 포스터) | U | eligible | — | open |
-| E24b | 신청 시작 11.25, 마감 없음 (시작일만 있는 포스터) | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
+| E23 | 신청 시작·마감 모두 없음 | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
+| E24 | 시작 없음, 마감 12.06, 접수 중 확인 true | U | eligible | — | open |
+| E24a | 시작 없음, 마감 12.06, 접수 중 확인 false | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
+| E24b | 시작 11.25, 마감 없음 | U | unknown | APPLICATION_PERIOD_UNKNOWN | unknown |
 | E25 | 현장 방문, 신청 기간 없음 | U | eligible | — | not_required |
 | E26 | 주최자 문의 | U | eligible | — | not_required |
 | E27 | 참여 방식 unknown | U | unknown | APPLICATION_METHOD_UNKNOWN | unknown |
-| E28 | status canceled | U | ineligible | EVENT_CANCELED | open |
-| E29 | 대학생만 + 신청 마감 없음 | S | unknown | VERIFICATION_REQUIRED, APPLICATION_PERIOD_UNKNOWN | unknown |
-| E30 | 특정 학교 = 서강대학교 + 시작 일시 없음 | V연세 | ineligible | TIME_UNKNOWN, SCHOOL_MISMATCH | open |
-| E31 | 대학생만 + 신청 마감 지남 | S | ineligible | VERIFICATION_REQUIRED, APPLICATION_CLOSED | closed |
-| E32 | 대학생만 + 연령 unknown | S | unknown | VERIFICATION_REQUIRED, AGE_UNCONFIRMED | open |
-| E33 | 특정 학교 = 서강대학교 + 연령 restricted | V연세 | ineligible | SCHOOL_MISMATCH, AGE_RESTRICTED | open |
+| E27b | 채널 unknown | U | unknown | APPLICATION_METHOD_UNKNOWN | open |
+| E34 | 정원 30, 현재 29 | U | eligible | — | open |
+| E35 | 정원 30, 현재 30 | U | eligible | — | full |
+| E36 | 수동 마감 11.30 | U | eligible | — | manually_closed |
+| E37 | 수동 마감 + 신청 시작 12.02 | U | eligible | — | manually_closed |
+| E38 | 마감 지남 + 정원 30·현재 30 | U | ineligible | APPLICATION_CLOSED | deadline_passed |
+| E39 | 외부 채널, 정원 30, 현재 null | U | eligible | — | open |
+| E40 | 신청 시작 12.02 + 정원 30·현재 30 | U | eligible | — | not_open_yet |
 
-E15·E18처럼 종료된 행사의 `application`은 화면에서 쓰지 않으므로 값을 검사하지 않는다(—).
+**복합 조건**
+
+| ID | 바꾼 항목 | 이용자 | result | reasons | application |
+|---|---|---|---|---|---|
+| E29 | 대학생만 + 신청 시작·마감 없음 | S | unknown | VERIFICATION_REQUIRED, APPLICATION_PERIOD_UNKNOWN | unknown |
+| E30 | 특정 학교 = sogang + 시작 일시 없음 | V연세 | ineligible | TIME_UNKNOWN, SCHOOL_MISMATCH | open |
+| E31 | 대학생만 + 신청 마감 지남 | S | ineligible | VERIFICATION_REQUIRED, APPLICATION_CLOSED | deadline_passed |
+| E32 | 대학생만 + 연령 unknown | S | unknown | VERIFICATION_REQUIRED, AGE_UNCONFIRMED | open |
+| E33 | 특정 학교 = sogang + restricted 주류 | V연세 | ineligible | SCHOOL_MISMATCH | open (age_check onsite_id_required) |
 
 ### 7-2. `matchesPreferences`
 
-| ID | 행사 (KST) | 선호 조건 | match | reasons |
+| ID | 행사 (KST) | 조건 | match | reasons |
 |---|---|---|---|---|
 | P01 | 12.06 18:00 ~ 21:00 | 날짜 12.06 ~ 12.06 | match | — |
 | P02 | 12.06 18:00 ~ 21:00 | 날짜 12.07 ~ 12.10 | mismatch | DATE_MISMATCH |
 | P03 | 12.05 23:00 ~ 12.06 01:00 | 날짜 12.05 ~ 12.05 | match | — |
-| P04 | 12.05 22:00 ~ **12.06 00:00** | 날짜 12.06 ~ 12.06 | mismatch (끝 = 범위 시작, 겹치지 않음) | DATE_MISMATCH |
+| P04 | 12.05 22:00 ~ **12.06 00:00** | 날짜 12.06 ~ 12.06 | mismatch (끝 = 범위 시작) | DATE_MISMATCH |
 | P05 | 12.06 23:59 ~ 12.07 02:00 | 날짜 12.06 ~ 12.06 | match | — |
-| P06 | 12.01 ~ 12.07 (전시) | 날짜 12.03 ~ 12.03 | match (기간 안에 포함) | — |
+| P06 | 12.01 ~ 12.07 (전시) | 날짜 12.03 ~ 12.03 | match | — |
 | P07 | 시작 없음 | 날짜 12.06 ~ 12.06 | unknown | TIME_UNKNOWN |
 | P08 | 참가비 5,000 | 예산 10,000 | match | — |
 | P09 | 참가비 10,000 | 예산 10,000 | match | — |
@@ -295,38 +532,64 @@ E15·E18처럼 종료된 행사의 `application`은 화면에서 쓰지 않으�
 | P13 | 참가비 없음 | 예산 설정 안 함 | match | — |
 | P14 | 카테고리 festival | performance, exhibition | mismatch | CATEGORY_MISMATCH |
 | P15 | 카테고리 festival | 설정 안 함 | match | — |
-| P16 | 시작 없음, 참가비 20,000 | 날짜 12.06 ~ 12.06 + 예산 10,000 | mismatch (불일치가 미확인보다 우선) | TIME_UNKNOWN, OVER_BUDGET |
+| P16 | 시작 없음, 참가비 20,000 | 날짜 12.06 + 예산 10,000 | mismatch | TIME_UNKNOWN, OVER_BUDGET |
+| P17 | ongoing, 시작 11.20 | 날짜 12.06 ~ 12.06 | unknown | END_TIME_UNCONFIRMED |
+| P18 | ongoing, 시작 12.10 | 날짜 12.06 ~ 12.07 | mismatch (범위가 시작 전에 끝남) | DATE_MISMATCH |
+| P19 | ongoing, 시작 12.06 19:00 | 날짜 12.06 ~ 12.06 | match (시작일 포함) | — |
+| P20 | undecided, 시작 12.06 18:00 | 날짜 12.06 ~ 12.06 | match | — |
+| P21 | 지역 hongdae | 지역 sinchon | mismatch | REGION_MISMATCH |
+| P22 | 지역 없음 | 지역 sinchon | unknown | REGION_UNKNOWN |
+| P23 | 참가비 없음 | 예산 0 (무료만) | unknown | FEE_UNKNOWN |
+| P24 | 제목 "연세 공연동아리 정기공연" | 검색 "공연 동아리" | match (공백 무시) | — |
 
 ### 7-3. `classifyForList`
 
-| ID | 필터 | 판정 | 선호 | 표시 위치 |
-|---|---|---|---|---|
-| L01 | ON | eligible | match | 참여 가능 |
-| L02 | ON | eligible | mismatch | 숨김 |
-| L03 | ON | eligible | unknown | 확인 필요 |
-| L04 | ON | unknown | match | 확인 필요 |
-| L05 | ON | needs_verification | match | 인증 시 참여 가능 |
-| L06 | ON | needs_verification | unknown | 확인 필요 |
-| L07 | ON | ineligible | match | 숨김 |
-| L08 | OFF | ineligible | mismatch | 맨 아래 "참여할 수 없는 행사" 접힌 묶음 (D6) |
-| L08b | OFF | eligible | mismatch | 전체 목록 (필터 OFF라 선호 무시) |
-| L09 | OFF | eligible, 유효 홍보 | — | 목록 맨 위 (홍보 우대) |
-| L10 | OFF | unknown, 유효 홍보 | — | 일반 순서 (우대 없음, D7) |
-| L11 | ON | eligible, 홍보 만료 시각 = now | match | 참여 가능, 일반 순서 |
+| ID | 필터 | 판정 / 상태 | 직접 조건 | 저장 조건 | 묶음 |
+|---|---|---|---|---|---|
+| L01 | ON | eligible | match | match | 참여 가능 |
+| L02 | ON | eligible | match | mismatch | 숨김 |
+| L03 | ON | eligible, 내부·open | match | unknown (FEE_UNKNOWN) | 확인 필요 ("내 조건과 맞는지 확인 필요"), **신청 버튼 활성** |
+| L04 | ON | unknown | match | match | 확인 필요 ("참여 조건 확인 필요") |
+| L05 | ON | needs_verification | match | match | 인증 시 참여 가능 |
+| L06 | ON | needs_verification | match | unknown | 확인 필요 |
+| L07 | ON | ineligible | match | match | 숨김 |
+| L08 | OFF | ineligible | match | mismatch | 참여할 수 없는 행사 (접힘, 회색 핀) |
+| L08b | OFF | eligible | match | mismatch | 전체 목록 |
+| L09 | OFF | eligible, 홍보 active, `active_until` 12.03 | match | — | 전체 목록 맨 위 (우대) |
+| L10 | OFF | unknown, 홍보 active | match | — | 일반 순서 |
+| L11 | ON | eligible, 홍보 active, `active_until` = now | match | match | 참여 가능, 일반 순서 |
+| L12 | ON / OFF | ineligible, hidden (주류) | match | — | **숨김** (둘 다), 핀 없음 |
+| L13 | OFF | ineligible (AGE_MISMATCH) | match | — | 참여할 수 없는 행사 (접힘) |
+| L14 | ON / OFF | eligible, 지역 코드 없음 | unknown (지역 sinchon 선택) | match | 선택 조건 확인 필요 (접힘) |
+| L15 | OFF | eligible | mismatch (카테고리 칩) | — | 숨김 |
+| L16 | ON | eligible, `full`, 홍보 active | match | match | 참여 가능, 일반 순서 (우대 없음) |
+| L17 | ON | eligible, `not_open_yet`, 홍보 active | match | match | 참여 가능 맨 위 (우대 + "신청 예정" 라벨) |
+| L18 | ON | eligible, 홍보 active | match | match | 우대 2건은 `promoted_at` 최신순, 일반은 `start_at` 오름차순, 동률 `id` |
 
 ---
 
-## 8. 결정이 필요한 항목
+## 8. 결정 기록
 
-| # | 항목 | 이 명세의 제안 |
+| # | 항목 | 결정 |
 |---|---|---|
-| D1 | 비로그인 이용자의 대학생 전용 행사 | `needs_verification` (E05) |
-| D2 | 대학명 비교 기준 | 표준 대학 코드 목록을 `src/types`에 두고 코드로 비교 |
-| D3 | 연령 제한·미확인 행사 | **확정(기획):** 확인 필요 (E13·E14·E32·E33). 교차 검증 2-②와 동일 |
-| D3-1 | 연령 제한·미확인 행사의 내부 신청 | 확인 필요 결과라 모잇 신청이 막힘. 제안: 주최자가 등록 폼에서 연령 제한 여부를 반드시 선택하게 하고(`unknown` 최소화), 19세 이상 행사는 외부 신청 링크·현장 방문 안내만 제공. Codex와 협의 필요 |
-| D4 | 신청 기간 해석 | **확정(기획):** 기간이 있으면 그대로, 마감일만 있으면 마감 전까지 접수 중 (E24, E24b) |
-| D5 | 종료 시각 없음 + 시작 시각 지남 | 종료로 보고 제외 (E18) |
-| D6 | 필터 OFF에서 참여 불가 행사 표시 | **확정(기획):** 목록 맨 아래 접힌 묶음, 지도는 회색 핀 (L08). Codex 교차 검증 5-e 의견과 다르면 공유 필요 |
-| D7 | 홍보 우대 범위 | `eligible`일 때만 (2차 회신 3-⑤) |
-| D8 | 탐색 조건을 판단할 수 없는 값(참가비 미정 등) | 필터 ON에서 숨기지 않고 '확인 필요'로 묶음 (L03) |
-| D9 | 직접 고른 조건(카테고리 칩·지역·검색)과 개인 맞춤 필터의 관계 | **확정(기획):** 직접 고른 조건은 항상 적용, 맞춤 필터는 프로필 조건만 켜고 끔 |
+| D1 | 비로그인 + 대학생 전용 | 확정: `needs_verification` + 로그인 안내 (E05) |
+| D2 | 대학 비교 기준 | 확정: 표준 대학 코드. 목록 초안은 Claude, 저장 표현은 Codex (회신 2-7) |
+| D3 | 연령 | 확정(v0.4): 생년월일 판정, 주류 기준과 주최자 최소 만 나이를 분리 (3-3) |
+| D3-1 | 연령 제한 행사의 내부 신청 | 해소: 충족 시 eligible + 현장 신분증 확인 안내 동의 후 조건부 신청 |
+| D4 | 신청 기간 해석 | 확정(v0.4): 기간이 있으면 그대로. 마감일만 있으면 주최자 '접수 중' 확인 시 open, 아니면 확인 필요 (E24, E24a) |
+| D5 | 종료 시각 없음 | 확정(v0.4): `end_schedule_type` (3-1) |
+| D6 | 필터 OFF 참여 불가 표시 | 확정: 맨 아래 접힌 묶음 + 회색 핀. **예외:** 주류 기준 미충족은 ON/OFF 모두 숨김 (L12) |
+| D7 | 홍보 우대 범위 | 확정: eligible + 접수 가능·예정·현장 + 활성 홍보만 (5-1) |
+| D8 | 선호 판단 불가 | 확정: ON에서 숨기지 않고 확인 필요로 묶는다. 신청 버튼은 막지 않음 (L03) |
+| D9 | 직접 조건과 맞춤 필터 | 확정: 직접 조건(카테고리·지역·검색·날짜)은 항상, 저장 조건은 ON에서만 |
+| D10 | 직접 지역 + 코드 없음 | 확정: 본 목록 제외, '선택 조건 확인 필요' 묶음 (L14) |
+
+### 남은 확인 (구현 전 공통 설정 PR에서)
+
+- 공통 순수 유틸의 위치와 소유권(1-1 제안: `src/lib/shared/event-state/`).
+- DATA_CONTRACT v1.0 확정 필드명 대조:
+  - `application_open_confirmed`
+  - 날짜만 있는 마감의 표시 필드
+  - `preferred_regions`·`preferred_max_fee`
+  - 이유 코드 목록
+- 연령 기준일을 "첫 참여 가능일"로 보는 규칙(3-3)을 Codex F4에서 같게 쓰는지.
