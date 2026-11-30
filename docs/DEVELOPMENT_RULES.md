@@ -97,7 +97,7 @@ Claude는 홍보 신청·광고 관리 시스템을 만들지 않는다.
 | AI | Gemini API(시연), Claude·ChatGPT 구독(시드 추출) — 같은 프롬프트·같은 JSON 형식 |
 | 테스트 | Vitest (`npm test`) — 순수 로직 단위 테스트 |
 | 배포 | Vercel |
-| 런타임 | Node.js 22 (`.nvmrc`), npm — `package-lock.json` 커밋, 버전 동일 유지 |
+| 런타임 | Node.js 22.12 이상 22.x (`engines`), 팀 검증 버전 22.23.5 (`.nvmrc`), npm — `package-lock.json` 커밋 |
 
 ## 4. 폴더 구조와 소유권
 
