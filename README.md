@@ -21,6 +21,7 @@ http://localhost:3000 에서 확인.
 | `npm run build` | 프로덕션 빌드 |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript 검사 |
+| `npm test` | 단위 테스트 (Vitest) |
 
 ## 문서
 
