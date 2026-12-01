@@ -26,6 +26,9 @@ export interface ParticipantEvent extends EligibilityEvent {
   official_url: string | null;
   /** 최종 수정 시각 */
   updated_at: string | null;
+  /** 좌표 (DATA_CONTRACT 제안: latitude/longitude). 없으면 지도에 핀을 만들지 않는다 */
+  latitude: number | null;
+  longitude: number | null;
   /** 시연용 가상 행사 — 실제 행사와 구분해 표시한다 */
   is_demo: boolean;
   /** 시연용 데이터 설명 (예: 실제 포스터 사용, 날짜 변경) */

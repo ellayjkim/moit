@@ -1,5 +1,5 @@
 // 시연용 가상 행사·광고. 실제 행사와 구분해 '시연용'으로 표시한다(DEVELOPMENT_RULES 7장).
-// 날짜는 오늘(KST) 기준 상대값이라 언제 열어도 같은 상황이 재현된다.
+// 날짜는 오늘(KST) 기준 상대값이라 언제 열어도 같은 상황이 재현된다. 좌표는 시연용 근사값이다.
 // Supabase 공개 행사 조회가 준비되면 source.ts에서 이 파일 대신 DB를 읽는다.
 import { DAY_MS, toKstDate } from "@/lib/shared/event-state/kst";
 import type { EligibilityEvent } from "@/lib/shared/eligibility/types";
@@ -46,6 +46,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-band-live",
+      latitude: 37.5573,
+      longitude: 126.9369,
       title: "대학 연합 밴드 공연",
       organizer_name: "연합 밴드 동아리",
       venue_name: "신촌 라이브홀",
@@ -64,6 +66,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-small-scenes",
+      latitude: 37.5585,
+      longitude: 126.9455,
       title: "우리들의 작은 전시",
       organizer_name: "미술 동아리 연합",
       venue_name: "이대 앞 갤러리",
@@ -79,6 +83,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-campus-jazz",
+      latitude: 37.5612,
+      longitude: 126.9468,
       title: "캠퍼스 재즈 나이트",
       organizer_name: "재즈 동아리",
       venue_name: "이대 소극장",
@@ -96,6 +102,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-engineering-hof",
+      latitude: 37.5556,
+      longitude: 126.9378,
       title: "공대 연합 일일호프",
       organizer_name: "공대 학생회 연합",
       venue_name: "신촌 ○○펍",
@@ -115,6 +123,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-winter-festa",
+      latitude: 37.5547,
+      longitude: 126.9227,
       title: "학생 연합 축제 부스",
       organizer_name: "축제 기획단",
       venue_name: "홍대 걷고싶은거리",
@@ -131,6 +141,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-yonsei-seminar",
+      latitude: 37.5617,
+      longitude: 126.9367,
       title: "연세 창업 동아리 데모데이",
       organizer_name: "연세대 창업 동아리",
       venue_name: "연세대 공학원",
@@ -151,6 +163,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-flea-market",
+      latitude: 37.5622,
+      longitude: 126.9245,
       title: "대학생 겨울 플리마켓",
       organizer_name: "플리마켓 준비팀",
       venue_name: "연남동 공원길",
@@ -166,6 +180,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-dance-crew",
+      latitude: 37.5535,
+      longitude: 126.9215,
       title: "연합 댄스 크루 정기공연",
       organizer_name: "연합 댄스 크루",
       venue_name: "홍대 ○○홀",
@@ -184,6 +200,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-theater",
+      latitude: null,
+      longitude: null,
       title: "연극 동아리 겨울 공연",
       organizer_name: "연극 동아리",
       venue_name: "신촌 소극장 (장소 확인 중)",
@@ -201,6 +219,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     {
       ...base,
       id: "demo-closed-pub",
+      latitude: 37.5518,
+      longitude: 126.9238,
       title: "경영대 연말 주점",
       organizer_name: "경영대 학생회",
       venue_name: "홍대 ○○주점",
@@ -223,7 +243,7 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
  */
 function buildPosterDemoEvents(
   at: ReturnType<typeof makeAt>,
-  base: Omit<ParticipantEvent, "id" | "title" | "organizer_name" | "venue_name" | "poster" | "start_at" | "end_at" | "category" | "region_code" | "fee">,
+  base: Omit<ParticipantEvent, "id" | "title" | "organizer_name" | "venue_name" | "poster" | "start_at" | "end_at" | "category" | "region_code" | "fee" | "latitude" | "longitude">,
 ): ParticipantEvent[] {
   const walkIn = { application_method: "walk_in", application_channel: "none" } as const;
   return [
@@ -231,6 +251,8 @@ function buildPosterDemoEvents(
       ...base,
       ...walkIn,
       id: "real-press-on",
+      latitude: 37.5612,
+      longitude: 126.9561,
       title: "PRESS ON — 판화미디어전공 졸업작품전",
       organizer_name: "추계예술대학교 미술창작학부 판화미디어전공",
       venue_name: "추계예술대학교 창조관 현대미술공간 C21 3~4층",
@@ -248,6 +270,8 @@ function buildPosterDemoEvents(
       ...base,
       ...walkIn,
       id: "real-yuldoguk-busking",
+      latitude: 37.556,
+      longitude: 126.9367,
       title: "율도국의 찾아가는 버스킹",
       organizer_name: "추계예술대학교 밴드동아리 율도국",
       venue_name: "신촌 명물쉼터",
@@ -265,6 +289,8 @@ function buildPosterDemoEvents(
       ...base,
       ...walkIn,
       id: "real-curi-world",
+      latitude: 37.5607,
+      longitude: 126.9566,
       title: "Curi World: 캐리비안의 쿠리",
       organizer_name: "추계예술대학교 총학생회",
       venue_name: "추계예술대학교 아벤투라 플라자",

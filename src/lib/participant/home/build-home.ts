@@ -1,77 +1,23 @@
 // 홈(매거진) 화면 뷰 모델. 서버에서 판정한 뒤 화면에 필요한 값만 넘긴다(생년월일 등은 넘기지 않음).
 import { toMs } from "@/lib/shared/event-state/kst";
+import type { ApplicationState, Viewer } from "@/lib/shared/eligibility";
+import { daysUntil, formatDday, formatDeadline } from "@/lib/participant/format";
+import type { ParticipantEvent } from "@/lib/participant/events/types";
 import {
-  classifyForList,
-  evaluateEligibility,
-  getApplicationLabel,
-  getReasonMessage,
-  INELIGIBLE_REASONS,
-  matchesPreferences,
-  sortWithinGroup,
-  type ApplicationState,
-  type EligibilityResult,
-  type Preferences,
-  type ReasonCode,
-  type Viewer,
-} from "@/lib/shared/eligibility";
-import {
-  categoryLabel,
-  isCategoryCode,
-  isRegionGroupCode,
-  regionCodesInGroup,
-  regionLabel,
-  type CategoryCode,
-  type RegionGroupCode,
-} from "@/lib/participant/codes";
-import { daysUntil, formatDday, formatDeadline, formatEventSchedule, formatFee } from "@/lib/participant/format";
-import type { ParticipantEvent, PosterView } from "@/lib/participant/events/types";
+  classifyEvents,
+  listHref,
+  parseListQuery,
+  type EventCardView,
+  type ListQuery,
+} from "@/lib/participant/list/classify-events";
 
-export interface HomeQuery {
-  category: CategoryCode | null;
-  region: RegionGroupCode | null;
-  q: string;
-}
-
-type SearchParams = Record<string, string | string[] | undefined>;
-
-export function parseHomeQuery(sp: SearchParams): HomeQuery {
-  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const category = first(sp.category);
-  const region = first(sp.region);
-  return {
-    category: isCategoryCode(category) ? category : null,
-    region: isRegionGroupCode(region) ? region : null,
-    q: (first(sp.q) ?? "").trim().slice(0, 50),
-  };
-}
+export type { EventCardView };
+export type HomeQuery = ListQuery;
+export const parseHomeQuery = parseListQuery;
 
 /** 현재 조건을 유지한 채 일부만 바꾼 홈 URL */
 export function homeHref(query: HomeQuery, patch: Partial<HomeQuery>): string {
-  const next = { ...query, ...patch };
-  const params = new URLSearchParams();
-  if (next.region) params.set("region", next.region);
-  if (next.category) params.set("category", next.category);
-  if (next.q) params.set("q", next.q);
-  const qs = params.toString();
-  return qs ? `/home?${qs}` : "/home";
-}
-
-export interface EventCardView {
-  id: string;
-  href: string;
-  title: string;
-  poster: PosterView;
-  result: EligibilityResult;
-  applicationLabel: string | null;
-  /** 홍보 우대 대상일 때만 '홍보' 라벨 */
-  promoted: boolean;
-  isDemo: boolean;
-  categoryLabel: string;
-  schedule: string;
-  place: string | null;
-  fee: string;
-  /** 접힌 묶음에서 보여 줄 이유 */
-  reasonText: string | null;
+  return listHref("/home", query, patch);
 }
 
 export interface DeadlineItemView {
@@ -107,99 +53,16 @@ export function buildHomeView(
   query: HomeQuery,
   now: number,
 ): HomeView {
-  const direct: Preferences = {
-    categories: query.category ? [query.category] : undefined,
-    regions: query.region ? regionCodesInGroup(query.region) : undefined,
-    query: query.q || undefined,
-  };
-
-  type Row = {
-    event: ParticipantEvent;
-    result: EligibilityResult;
-    reasons: ReasonCode[];
-    application: ApplicationState | null;
-    directReasons: ReasonCode[];
-  };
-  const main: Row[] = [];
-  const directUnknown: Row[] = [];
-  const ineligible: Row[] = [];
-
-  for (const event of events) {
-    const judged = evaluateEligibility(event, viewer, now);
-    // 종료·취소 행사는 자동 제외
-    if (judged.application === null) continue;
-
-    const directOut = matchesPreferences(
-      { ...event, searchTexts: [event.title, event.organizer_name, event.venue_name] },
-      direct,
-    );
-    const { group } = classifyForList({
-      eligibility: judged,
-      direct: directOut,
-      saved: { match: "match" },
-      filterOn: false,
-    });
-    const row: Row = {
-      event,
-      result: judged.result,
-      reasons: judged.reasons,
-      application: judged.application,
-      directReasons: directOut.reasons,
-    };
-    if (group === "all") main.push(row);
-    else if (group === "direct_unknown") directUnknown.push(row);
-    else if (group === "ineligible") ineligible.push(row);
-  }
-
-  const sorted = sortWithinGroup(
-    main.map((r) => ({
-      id: r.event.id,
-      start_at: r.event.start_at,
-      result: r.result,
-      application: r.application,
-      promotion: r.event.promotion,
-      row: r,
-    })),
-    { now, group: "all", promotionEnabled: true },
-  );
-  const promoted = new Set(sorted.promotedIds);
-
-  const toCard = (r: Row, reasonText: string | null = null): EventCardView => ({
-    id: r.event.id,
-    href: `/events/${r.event.id}`,
-    title: r.event.title,
-    poster: r.event.poster,
-    result: r.result,
-    applicationLabel: r.application
-      ? getApplicationLabel(r.application, {
-          method: r.event.application_method,
-          applicationStartAt: r.event.application_start_at,
-        })
-      : null,
-    promoted: promoted.has(r.event.id),
-    isDemo: r.event.is_demo,
-    categoryLabel: categoryLabel(r.event.category),
-    schedule: formatEventSchedule(r.event),
-    place: regionLabel(r.event.region_code),
-    fee: formatFee(r.event.fee),
-    reasonText,
-  });
-
-  const firstMessage = (codes: ReasonCode[], only?: ReadonlySet<ReasonCode>) => {
-    for (const code of codes) {
-      if (only && !only.has(code)) continue;
-      const msg = getReasonMessage(code, { organizerMinAge: null });
-      if (msg) return msg;
-    }
-    return null;
-  };
-
+  const c = classifyEvents(events, viewer, query, now);
   return {
-    main: sorted.items.map((i) => toCard(i.row)),
-    directUnknown: directUnknown.map((r) => toCard(r, firstMessage(r.directReasons))),
-    ineligible: ineligible.map((r) => toCard(r, firstMessage(r.reasons, INELIGIBLE_REASONS))),
-    deadlineSoon: buildDeadlineSoon(main, now),
-    nextRefreshAt: sorted.nextRefreshAt,
+    main: c.main.map((r) => r.card),
+    directUnknown: c.directUnknown.map((r) => r.card),
+    ineligible: c.ineligible.map((r) => r.card),
+    deadlineSoon: buildDeadlineSoon(
+      c.main.map((r) => ({ event: r.event, application: r.judged.application })),
+      now,
+    ),
+    nextRefreshAt: c.nextRefreshAt,
   };
 }
 
