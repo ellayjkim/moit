@@ -29,6 +29,7 @@ export type MeView =
       preferences: { interests: string[]; regions: string[]; budget: string };
       info: { label: string; value: string; note?: string; badge?: string }[];
       applications: { upcoming: ApplicationItemView[]; past: ApplicationItemView[] };
+      savedCount: number;
     };
 
 const STATUS: Record<ApplicationStatus, { label: string; tone: ApplicationItemView["statusTone"] }> = {
@@ -38,7 +39,12 @@ const STATUS: Record<ApplicationStatus, { label: string; tone: ApplicationItemVi
   canceled: { label: "신청 취소", tone: "muted" },
 };
 
-export function buildMeView(persona: DemoPersona, events: readonly ParticipantEvent[], now: number): MeView {
+export function buildMeView(
+  persona: DemoPersona,
+  events: readonly ParticipantEvent[],
+  now: number,
+  savedCount = persona.saved_event_ids?.length ?? 0,
+): MeView {
   const viewer = persona.viewer;
   if (!viewer || !persona.nickname) return { kind: "anon" };
 
@@ -103,6 +109,7 @@ export function buildMeView(persona: DemoPersona, events: readonly ParticipantEv
     preferences: summarizePreferences(persona.saved),
     info,
     applications: { upcoming, past },
+    savedCount,
   };
 }
 

@@ -22,6 +22,8 @@ export interface MapItemView {
   pin: MapPin;
   card: EventCardView;
   detail: EventDetailView;
+  /** 관심 저장 여부 */
+  saved: boolean;
 }
 
 export interface LatLngLiteral {
@@ -57,6 +59,7 @@ export function buildMapView(
   query: ListQuery,
   now: number,
   saved: Preferences | null = null,
+  savedIds: readonly string[] = [],
 ): MapView {
   const c = classifyEvents(events, viewer, query, now, saved);
   let withoutCoordinates = 0;
@@ -71,7 +74,7 @@ export function buildMapView(
       }
       const detail = buildEventDetailView(row.event, viewer, now);
       if (!detail) return [];
-      return [{ id: row.event.id, lat, lng, group, pin: row.pin, card: row.card, detail }];
+      return [{ id: row.event.id, lat, lng, group, pin: row.pin, card: row.card, detail, saved: savedIds.includes(row.event.id) }];
     });
 
   const items = [

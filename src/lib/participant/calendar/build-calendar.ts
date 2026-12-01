@@ -85,11 +85,13 @@ export function buildCalendarView(
   events: readonly ParticipantEvent[],
   query: { month: string; date: string },
   now: number,
+  /** 저장한 행사 id (기본: 시연용 이용자의 기본 저장 목록) */
+  savedIds: readonly string[] = persona.saved_event_ids ?? [],
 ): CalendarView {
   const viewer = persona.viewer;
   if (!viewer) return { kind: "anon" };
 
-  const entries = collectEntries(persona, viewer, events, now);
+  const entries = collectEntries(persona, viewer, events, now, savedIds);
   const today = toKstDate(now);
 
   // 날짜별 표시
@@ -158,9 +160,15 @@ export function buildCalendarView(
   };
 }
 
-function collectEntries(persona: DemoPersona, viewer: Viewer, events: readonly ParticipantEvent[], now: number): Entry[] {
+function collectEntries(
+  persona: DemoPersona,
+  viewer: Viewer,
+  events: readonly ParticipantEvent[],
+  now: number,
+  savedIds: readonly string[],
+): Entry[] {
   const apps = new Map((persona.applications ?? []).map((a) => [a.event_id, a.status]));
-  const saved = new Set(persona.saved_event_ids ?? []);
+  const saved = new Set(savedIds);
   const ids = new Set([...apps.keys(), ...saved]);
 
   return [...ids].flatMap((id) => {

@@ -7,6 +7,7 @@ import { ApplyButton } from "../ApplyButton";
 import { ApplicationStateLabel, DemoBadge, EligibilityBadge, PromotionBadge } from "../badges";
 import { CapacityCard } from "../CapacityCard";
 import { EventPoster } from "../EventPoster";
+import { FavoriteButton } from "../FavoriteButton";
 
 function Badges({ item }: { item: MapItemView }) {
   const { card, detail } = item;
@@ -26,7 +27,7 @@ function Badges({ item }: { item: MapItemView }) {
 }
 
 /** 모바일 핀 미리보기 (시안 03) */
-export function MapPreviewCard({ item, onClose }: { item: MapItemView; onClose: () => void }) {
+export function MapPreviewCard({ item, loggedIn, onClose }: { item: MapItemView; loggedIn: boolean; onClose: () => void }) {
   const { card, detail } = item;
   const venue = detail.rows.find((r) => r.label === "장소")?.value;
   return (
@@ -67,6 +68,7 @@ export function MapPreviewCard({ item, onClose }: { item: MapItemView; onClose: 
         </div>
       )}
       <div className="mt-3 flex gap-2">
+        <FavoriteButton eventId={item.id} saved={item.saved} loggedIn={loggedIn} />
         <Link
           href={card.href}
           className="flex h-[52px] flex-1 items-center justify-center rounded-button border border-line text-[15px] font-bold"
@@ -82,7 +84,7 @@ export function MapPreviewCard({ item, onClose }: { item: MapItemView; onClose: 
 }
 
 /** PC 오른쪽 상세 패널 (시안 11) */
-export function MapDetailPanel({ item, onClose }: { item: MapItemView; onClose: () => void }) {
+export function MapDetailPanel({ item, loggedIn, onClose }: { item: MapItemView; loggedIn: boolean; onClose: () => void }) {
   const { card, detail } = item;
   return (
     <section aria-label={`${card.title} 상세`} className="flex h-full flex-col bg-surface">
@@ -143,8 +145,11 @@ export function MapDetailPanel({ item, onClose }: { item: MapItemView; onClose: 
           상세 페이지 열기
         </Link>
       </div>
-      <div className="flex-none border-t border-line p-3">
-        <ApplyButton action={detail.action} />
+      <div className="flex flex-none gap-2 border-t border-line p-3">
+        <FavoriteButton eventId={item.id} saved={item.saved} loggedIn={loggedIn} />
+        <div className="flex-1">
+          <ApplyButton action={detail.action} />
+        </div>
       </div>
     </section>
   );

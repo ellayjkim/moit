@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronRight, Heart, ShieldCheck, Zap } from "lucide-react";
+import { ChevronRight, ShieldCheck, Zap } from "lucide-react";
 import { AppHeader } from "@/components/participant/AppHeader";
 import { ApplyButton } from "@/components/participant/ApplyButton";
 import { ApplicationStateLabel, DemoBadge, EligibilityBadge } from "@/components/participant/badges";
 import { CapacityCard } from "@/components/participant/CapacityCard";
+import { FavoriteButton } from "@/components/participant/FavoriteButton";
 import { DetailTopBar, ShareButton } from "@/components/participant/DetailTopBar";
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { EventDetailView } from "@/lib/participant/events/build-detail";
 import { loadChatPreview } from "@/lib/participant/chat/load-chat";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
+import { getDemoPersona } from "@/lib/participant/events/source";
+import { getSavedEventIds } from "@/lib/participant/favorites/favorites";
 
 export async function generateMetadata({ params }: PageProps<"/events/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -36,7 +39,12 @@ export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
 
 async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params">) {
   const { id } = await params;
-  const [view, chat] = await Promise.all([loadEventDetail(id), loadChatPreview(id)]);
+  const [view, chat, savedIds, persona] = await Promise.all([
+    loadEventDetail(id),
+    loadChatPreview(id),
+    getSavedEventIds(),
+    getDemoPersona(),
+  ]);
   if (!view) notFound();
 
   return (
@@ -149,7 +157,7 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
         </Link>
 
         <div className="mt-6 hidden gap-2 lg:flex">
-          <SaveButton />
+          <FavoriteButton eventId={view.id} saved={savedIds.includes(view.id)} loggedIn={persona.viewer !== null} />
           <div className="flex-1">
             <ApplyButton action={view.action} />
           </div>
@@ -157,7 +165,7 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-surface px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] lg:hidden">
-        <SaveButton />
+        <FavoriteButton eventId={view.id} saved={savedIds.includes(view.id)} loggedIn={persona.viewer !== null} />
         <div className="flex-1">
           <ApplyButton action={view.action} />
         </div>
@@ -181,21 +189,6 @@ function ReasonBox({ reasons }: { reasons: EventDetailView["reasons"] }) {
         ))}
       </ul>
     </div>
-  );
-}
-
-/** 관심 저장 — 로그인·저장 기능 연동 전 비활성 */
-function SaveButton() {
-  return (
-    <span
-      role="button"
-      aria-disabled="true"
-      aria-label="관심 행사 저장 (로그인 후 사용 가능)"
-      title="로그인 후 사용할 수 있어요"
-      className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-button border border-line text-text-disabled"
-    >
-      <Heart aria-hidden size={22} />
-    </span>
   );
 }
 

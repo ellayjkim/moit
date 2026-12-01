@@ -31,6 +31,7 @@ export function MapExplorer({
   keyId,
   withoutCoordinates,
   filterChips,
+  loggedIn,
 }: {
   items: MapItemView[];
   center: LatLngLiteral;
@@ -39,6 +40,7 @@ export function MapExplorer({
   withoutCoordinates: number;
   /** 맞춤 필터 ON일 때 적용 조건 칩 (OFF면 null) */
   filterChips: string[] | null;
+  loggedIn: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<NaverMap | null>(null);
@@ -257,7 +259,7 @@ export function MapExplorer({
         {/* 모바일: 미리보기 또는 하단 목록 */}
         <div className="lg:hidden">
           {selected ? (
-            <MapPreviewCard item={selected} onClose={() => setSelectedId(null)} />
+            <MapPreviewCard item={selected} loggedIn={loggedIn} onClose={() => setSelectedId(null)} />
           ) : (
             <section
               aria-label="이 지역 행사 목록"
@@ -292,7 +294,7 @@ export function MapExplorer({
         {/* 1024~1279px: 지도 위 오른쪽 오버레이 */}
         {selected && (
           <div className="absolute inset-y-0 right-0 z-20 hidden w-[400px] border-l border-line shadow-xl lg:block xl:hidden">
-            <MapDetailPanel item={selected} onClose={() => setSelectedId(null)} />
+            <MapDetailPanel item={selected} loggedIn={loggedIn} onClose={() => setSelectedId(null)} />
           </div>
         )}
       </div>
@@ -300,7 +302,7 @@ export function MapExplorer({
       {/* 1280px 이상: 오른쪽 상세 패널 고정 */}
       {selected && (
         <div className="hidden w-[400px] flex-none border-l border-line xl:block">
-          <MapDetailPanel item={selected} onClose={() => setSelectedId(null)} />
+          <MapDetailPanel item={selected} loggedIn={loggedIn} onClose={() => setSelectedId(null)} />
         </div>
       )}
     </div>

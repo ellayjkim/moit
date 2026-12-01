@@ -1,6 +1,8 @@
 // 마이 데이터 로드 (서버 컴포넌트에서만 호출).
 import { connection } from "next/server";
 import { getDemoPersona, getMyRecordEvents } from "@/lib/participant/events/source";
+import { buildSavedList } from "@/lib/participant/favorites/build-saved";
+import { getSavedEventIds } from "@/lib/participant/favorites/favorites";
 import { buildMeView } from "./build-me";
 
 export async function loadMe() {
@@ -8,6 +10,14 @@ export async function loadMe() {
   const now = Date.now();
   // 신청 내역에는 지난 행사도 있어야 하므로 종료 행사를 포함한 목록에서 찾는다.
   // 로그인·DB 연동 후에는 본인 applications와 해당 events를 직접 조회한다.
-  const [persona, events] = await Promise.all([getDemoPersona(), getMyRecordEvents(now)]);
-  return buildMeView(persona, events, now);
+  const [persona, events, savedIds] = await Promise.all([getDemoPersona(), getMyRecordEvents(now), getSavedEventIds()]);
+  const saved = buildSavedList(persona.viewer, events, savedIds, now);
+  return buildMeView(persona, events, now, saved.length);
+}
+
+export async function loadSaved() {
+  await connection();
+  const now = Date.now();
+  const [persona, events, savedIds] = await Promise.all([getDemoPersona(), getMyRecordEvents(now), getSavedEventIds()]);
+  return { loggedIn: persona.viewer !== null, items: buildSavedList(persona.viewer, events, savedIds, now) };
 }

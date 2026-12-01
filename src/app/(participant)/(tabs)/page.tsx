@@ -28,7 +28,7 @@ export default function MapPage({ searchParams }: PageProps<"/">) {
 
 async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const query = parseListQuery(await searchParams);
-  const { view, canFilter, summary } = await loadMap(query);
+  const { view, canFilter, summary, loggedIn } = await loadMap(query);
 
   return (
     <>
@@ -68,6 +68,7 @@ async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">
           keyId={process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID || null}
           withoutCoordinates={view.withoutCoordinates}
           filterChips={view.filterOn ? summaryChips(summary) : null}
+          loggedIn={loggedIn}
         />
       </div>
     </>

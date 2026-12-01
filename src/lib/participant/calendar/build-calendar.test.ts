@@ -78,3 +78,15 @@ describe("buildCalendarView", () => {
     expect(v.cards[0].badges[0].label).toBe("지난 행사");
   });
 });
+
+describe("buildCalendarView — 저장 목록 반영", () => {
+  it("저장을 해제하면 점과 카드에서 빠지고, 새로 저장하면 생긴다", () => {
+    const persona = findPersona("student");
+    const v = buildCalendarView(persona, events, { month: "2026-12", date: "2026-12-06" }, NOW, ["demo-dance-crew"]);
+    if (v.kind !== "member") throw new Error();
+    const marks = (d: string) => v.weeks.flat().find((c) => c.date === d)!.marks;
+    expect(marks("2026-12-06")).toEqual(["going"]); // 밴드 공연: 신청만 남음
+    expect(marks("2026-12-04")).toEqual(["saved"]); // 새로 저장한 댄스 공연
+    expect(marks("2026-12-11")).toEqual([]); // PRESS ON 저장 해제
+  });
+});

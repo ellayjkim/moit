@@ -130,7 +130,14 @@ function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
       </Card>
 
       <ul className="rounded-card border border-line px-4">
-        <MenuRow icon={<Heart aria-hidden size={18} />} label="저장한 행사" />
+        <li className="border-b border-line">
+          <Link href="/me/saved" className="flex h-12 items-center gap-3 text-sm">
+            <Heart aria-hidden size={18} className="text-brand-purple" />
+            <span className="flex-1">저장한 행사</span>
+            <span className="font-display font-bold text-brand-purple">{view.savedCount}</span>
+            <ChevronRight aria-hidden size={18} className="text-text-subtle" />
+          </Link>
+        </li>
         <MenuRow icon={<MessageSquare aria-hidden size={18} />} label="내 커뮤니티 활동" />
         <MenuRow icon={<Ban aria-hidden size={18} />} label="차단한 사용자" />
       </ul>
