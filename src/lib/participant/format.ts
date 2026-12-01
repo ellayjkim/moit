@@ -71,3 +71,38 @@ export function daysUntil(targetMs: number, now: number, dateOnly = false): numb
 export function formatDday(days: number): string {
   return days <= 0 ? "D-DAY" : `D-${days}`;
 }
+
+/** '2026.12.05(토) 18:00' */
+export function formatFullDateTime(ms: number): string {
+  const p = kstParts(ms);
+  const year = new Date(ms + KST_OFFSET_MS).getUTCFullYear();
+  return `${year}.${p.month}.${p.day}(${p.weekday}) ${p.time}`;
+}
+
+/** '18:00' */
+export function formatTime(ms: number): string {
+  return kstParts(ms).time;
+}
+
+/** 'MM.DD(요) HH:mm' */
+export function formatMonthDayWeekdayTime(ms: number): string {
+  return `${formatMonthDayWeekday(ms)} ${kstParts(ms).time}`;
+}
+
+/** 상세 화면용 행사 일시 */
+export function formatEventScheduleFull(event: {
+  start_at: string | null;
+  end_at: string | null;
+  end_schedule_type: EndScheduleType;
+}): string {
+  const start = toMs(event.start_at);
+  if (start === null) return "일시가 확인되지 않았어요";
+  const startText = formatFullDateTime(start);
+  if (event.end_schedule_type === "ongoing") return `${startText}부터 상시 운영`;
+  if (event.end_schedule_type === "undecided") return `${startText} – 종료 미정`;
+
+  const end = toMs(event.end_at);
+  if (end === null || end <= start) return `${startText} – 종료 시각 확인 필요`;
+  if (toKstDate(start) === toKstDate(end - 1)) return `${startText} – ${formatTime(end)}`;
+  return `${startText} – ${formatMonthDayWeekdayTime(end)}`;
+}

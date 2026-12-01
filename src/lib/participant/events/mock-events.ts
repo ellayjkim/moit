@@ -33,7 +33,13 @@ const DEFAULTS: Omit<EligibilityEvent, "start_at" | "end_at" | "category" | "reg
 
 export function buildMockEvents(now: number): ParticipantEvent[] {
   const at = makeAt(now);
-  const base = { ...DEFAULTS, is_demo: true };
+  const base = {
+    ...DEFAULTS,
+    is_demo: true,
+    application_url: null,
+    official_url: null,
+    updated_at: at(-2, "14:20"),
+  };
 
   return [
     {
@@ -169,6 +175,8 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
       start_at: at(3, "19:00"),
       end_at: at(3, "21:00"),
       application_channel: "external",
+      application_url: "https://example.com/moit-demo/apply",
+      official_url: "https://example.com/moit-demo/dance-crew",
       application_start_at: at(-7),
       application_deadline: at(2, "23:59"),
     },

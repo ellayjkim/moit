@@ -14,6 +14,9 @@ function ev(id: string, over: Partial<ParticipantEvent> = {}): ParticipantEvent 
     organizer_name: null,
     venue_name: null,
     poster: { kind: "block", tone: "muted", kicker: "", headline: id },
+    application_url: null,
+    official_url: null,
+    updated_at: null,
     is_demo: true,
     ...over,
   };

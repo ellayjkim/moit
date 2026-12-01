@@ -21,3 +21,7 @@ export async function getActiveAds(): Promise<BrandAd[]> {
 export async function getViewer(): Promise<Viewer | null> {
   return null;
 }
+
+export async function getPublicEventById(id: string, now: number): Promise<ParticipantEvent | null> {
+  return (await getPublicEvents(now)).find((e) => e.id === id) ?? null;
+}

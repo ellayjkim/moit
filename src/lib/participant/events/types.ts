@@ -20,6 +20,12 @@ export interface ParticipantEvent extends EligibilityEvent {
   organizer_name: string | null;
   venue_name: string | null;
   poster: PosterView;
+  /** 외부 신청 링크 (채널 external) */
+  application_url: string | null;
+  /** 공식 안내: 주최자 SNS·공지 링크 */
+  official_url: string | null;
+  /** 최종 수정 시각 */
+  updated_at: string | null;
   /** 시연용 가상 행사 — 실제 행사와 구분해 표시한다 */
   is_demo: boolean;
 }
