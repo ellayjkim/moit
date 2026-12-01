@@ -8,11 +8,12 @@ import { CommentForm } from "@/components/participant/community/CommentForm";
 import { PollCard } from "@/components/participant/community/PollCard";
 import { DetailTopBar } from "@/components/participant/DetailTopBar";
 import { loadPost } from "@/lib/participant/community/load-community";
+import { postShareMetadata } from "@/lib/participant/share-metadata";
 
 export async function generateMetadata({ params }: PageProps<"/community/[id]">): Promise<Metadata> {
   const { id } = await params;
   const post = await loadPost(id);
-  return { title: post ? `${post.view.title} · MOIT 커뮤니티` : "글을 찾을 수 없어요 · MOIT 모잇" };
+  return post ? postShareMetadata(post.view) : { title: "글을 찾을 수 없어요 · MOIT 모잇" };
 }
 
 // 글 상세는 하단 탭이 없는 집중 화면이다. PC에서는 가로 메뉴를 보인다.

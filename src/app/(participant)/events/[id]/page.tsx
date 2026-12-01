@@ -15,11 +15,12 @@ import { loadChatPreview } from "@/lib/participant/chat/load-chat";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { getSavedEventIds } from "@/lib/participant/favorites/favorites";
+import { eventShareMetadata } from "@/lib/participant/share-metadata";
 
 export async function generateMetadata({ params }: PageProps<"/events/[id]">): Promise<Metadata> {
   const { id } = await params;
   const view = await loadEventDetail(id);
-  return { title: view ? `${view.title} · MOIT 모잇` : "행사를 찾을 수 없어요 · MOIT 모잇" };
+  return view ? eventShareMetadata(view) : { title: "행사를 찾을 수 없어요 · MOIT 모잇" };
 }
 
 // 행사 상세는 하단 탭이 없는 집중 화면이다(UI_GUIDE 3장). PC에서는 가로 메뉴를 보인다.
