@@ -39,6 +39,7 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
     application_url: null,
     official_url: null,
     updated_at: at(-2, "14:20"),
+    ended_at: null,
   };
 
   return [
@@ -282,6 +283,7 @@ function buildPosterDemoEvents(
       // 실제 일정 그대로(종료 행사). 홈·지도·상세에서는 자동 제외되고, 캘린더 지난 기록 등에 쓴다.
       start_at: "2026-09-02T19:00:00+09:00",
       end_at: "2026-09-02T21:00:00+09:00",
+      ended_at: "2026-09-02T21:10:00+09:00",
       official_url: "https://www.instagram.com/share/GkG7Zep0F",
       demo_note: "실제 행사 포스터와 일정이에요(종료된 행사).",
     },
@@ -317,6 +319,7 @@ export function buildCanceledDemoEvent(now: number): ParticipantEvent {
     application_url: null,
     official_url: null,
     updated_at: at(-1, "09:00"),
+    ended_at: null,
     id: "demo-canceled-boardgame",
     title: "연말 보드게임 파티",
     organizer_name: "보드게임 동아리",

@@ -26,6 +26,8 @@ export interface ParticipantEvent extends EligibilityEvent {
   official_url: string | null;
   /** 최종 수정 시각 */
   updated_at: string | null;
+  /** 실제 정상 종료 처리 시각 (예정 종료 end_at과 별개, Codex 기록). 번개팟 쓰기·보관 기준 */
+  ended_at: string | null;
   /** 좌표 (DATA_CONTRACT 제안: latitude/longitude). 없으면 지도에 핀을 만들지 않는다 */
   latitude: number | null;
   longitude: number | null;

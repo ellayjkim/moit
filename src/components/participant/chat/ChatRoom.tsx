@@ -1,0 +1,176 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Ban, EllipsisVertical, Flag, Send, ShieldCheck, Wifi } from "lucide-react";
+import { MESSAGE_MAX_LENGTH, validateMessage, type ChatDayGroup, type ChatMessageView } from "@/lib/participant/chat/build-chat";
+
+interface LocalMessage {
+  id: string;
+  body: string;
+  time: string;
+}
+
+/**
+ * 번개팟 대화 (시안 v2 · 번개팟 대화방).
+ * 실시간 연결·저장(Codex Realtime) 전이라 내가 보낸 메시지는 이 화면에만 보이고 저장되지 않는다고 표시한다.
+ */
+export function ChatRoom({
+  days,
+  inputNotice,
+  nickname,
+}: {
+  days: ChatDayGroup[];
+  inputNotice: string | null;
+  nickname: string | null;
+}) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [local, setLocal] = useState<LocalMessage[]>([]);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [local.length]);
+
+  function send() {
+    const problem = validateMessage(text);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    const now = new Date();
+    setLocal((l) => [
+      ...l,
+      { id: `local-${now.getTime()}`, body: text.trim(), time: now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }) },
+    ]);
+    setText("");
+    setError(null);
+  }
+
+  return (
+    <>
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+        <p className="flex gap-2 rounded-button bg-lavender p-3 text-xs leading-relaxed text-text-muted">
+          <ShieldCheck aria-hidden size={16} className="mt-0.5 flex-none text-brand-purple" />
+          모두가 보는 공개 대화방이에요. 연락처·정확한 개인 위치는 공유하지 마세요. 불편한 메시지는 ⋮ 메뉴에서 신고·차단할 수 있어요.
+        </p>
+        <p className="mx-auto flex items-center gap-1 rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">
+          <Wifi aria-hidden size={12} />
+          시연 모드 · 실시간 연결은 연동 예정이에요
+        </p>
+
+        {days.length === 0 && !inputNotice && local.length === 0 && (
+          <p className="py-8 text-center text-sm text-text-subtle">아직 대화가 없어요. 첫 메시지를 남겨 보세요.</p>
+        )}
+
+        {days.map((d) => (
+          <section key={d.dateLabel} aria-label={d.dateLabel} className="flex flex-col gap-3">
+            <p className="mx-auto rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">{d.dateLabel}</p>
+            {d.messages.map((m) => (
+              <Message key={m.id} message={m} />
+            ))}
+          </section>
+        ))}
+
+        {local.map((m) => (
+          <div key={m.id} className="flex flex-col items-end gap-1">
+            <div className="flex items-end gap-1.5">
+              <span className="text-[10px] text-text-disabled">{m.time}</span>
+              <p className="max-w-[270px] rounded-[16px_4px_16px_16px] bg-brand-purple px-3 py-2.5 text-sm leading-snug break-words whitespace-pre-wrap text-surface">
+                {m.body}
+              </p>
+            </div>
+            <span className="text-[10px] text-text-subtle">시연용 · 저장되지 않아 새로고침하면 사라져요</span>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+
+      <div className="flex-none border-t border-line bg-surface px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
+        {inputNotice ? (
+          <p role="status" className="flex h-11 items-center justify-center rounded-button bg-surface-muted text-sm text-text-muted">
+            {inputNotice}
+          </p>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            {error && (
+              <p role="alert" className="mb-1.5 text-xs text-danger">
+                {error}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <label className="flex-1">
+                <span className="sr-only">메시지</span>
+                <input
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value.slice(0, MESSAGE_MAX_LENGTH + 1));
+                    setError(null);
+                  }}
+                  placeholder={`${nickname ?? ""}님, 메시지 보내기 (최대 ${MESSAGE_MAX_LENGTH}자)`}
+                  className="h-11 w-full rounded-button border border-line px-3 outline-none focus:border-brand-purple"
+                />
+              </label>
+              <button
+                type="submit"
+                aria-label="보내기"
+                disabled={!text.trim()}
+                className="flex h-11 w-11 flex-none items-center justify-center rounded-button bg-brand-lime text-charcoal ring-1 ring-inset ring-charcoal disabled:bg-surface-muted disabled:text-text-disabled disabled:ring-0"
+              >
+                <Send aria-hidden size={18} />
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Message({ message: m }: { message: ChatMessageView }) {
+  return (
+    <div className="group/msg flex flex-col gap-1">
+      <p className="flex items-center gap-1 text-xs font-bold">
+        {m.author}
+        {m.verifiedStudent && (
+          <span className="inline-flex h-4 items-center rounded-md bg-lavender px-1 text-[10px] font-bold text-brand-purple-deep">대학생</span>
+        )}
+      </p>
+      <div className="flex items-end gap-1.5">
+        {m.body !== null ? (
+          <p className="max-w-[270px] rounded-[4px_16px_16px_16px] bg-surface-muted px-3 py-2.5 text-sm leading-snug break-words whitespace-pre-wrap">
+            {m.body}
+          </p>
+        ) : (
+          <p className="rounded-[4px_16px_16px_16px] px-3 py-2.5 text-sm text-text-disabled ring-1 ring-inset ring-line">{m.placeholder}</p>
+        )}
+        <span className="text-[10px] text-text-disabled">{m.time}</span>
+        {m.body !== null && (
+          <details className="relative">
+            <summary
+              aria-label={`${m.author}님의 메시지 메뉴`}
+              className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-chip text-text-subtle hover:bg-surface-muted [&::-webkit-details-marker]:hidden"
+            >
+              <EllipsisVertical aria-hidden size={16} />
+            </summary>
+            <div className="absolute bottom-9 left-0 z-10 w-44 rounded-button border border-line bg-surface p-1 shadow-lg">
+              <span aria-disabled="true" className="flex h-10 items-center gap-2 px-2.5 text-sm text-text-disabled">
+                <Flag aria-hidden size={15} />
+                신고하기
+              </span>
+              <span aria-disabled="true" className="flex h-10 items-center gap-2 px-2.5 text-sm text-text-disabled">
+                <Ban aria-hidden size={15} />이 사용자 차단
+              </span>
+              <p className="px-2.5 pb-1.5 text-[11px] text-text-subtle">신고·차단은 연동 후 사용할 수 있어요</p>
+            </div>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}

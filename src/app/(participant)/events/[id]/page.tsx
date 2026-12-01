@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Heart, ShieldCheck, Zap } from "lucide-react";
+import { ChevronRight, Heart, ShieldCheck, Zap } from "lucide-react";
 import { AppHeader } from "@/components/participant/AppHeader";
 import { ApplyButton } from "@/components/participant/ApplyButton";
 import { ApplicationStateLabel, DemoBadge, EligibilityBadge } from "@/components/participant/badges";
@@ -9,6 +10,7 @@ import { CapacityCard } from "@/components/participant/CapacityCard";
 import { DetailTopBar, ShareButton } from "@/components/participant/DetailTopBar";
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { EventDetailView } from "@/lib/participant/events/build-detail";
+import { loadChatPreview } from "@/lib/participant/chat/load-chat";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
 
 export async function generateMetadata({ params }: PageProps<"/events/[id]">): Promise<Metadata> {
@@ -34,7 +36,7 @@ export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
 
 async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params">) {
   const { id } = await params;
-  const view = await loadEventDetail(id);
+  const [view, chat] = await Promise.all([loadEventDetail(id), loadChatPreview(id)]);
   if (!view) notFound();
 
   return (
@@ -121,13 +123,30 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
 
         {view.updatedText && <p className="mt-3 text-xs text-text-subtle">{view.updatedText}</p>}
 
-        <div className="mt-4 flex items-center justify-between rounded-card border border-line p-3.5">
-          <span className="flex items-center gap-1.5 text-sm font-bold text-brand-purple">
-            <Zap aria-hidden size={16} />
-            번개팟 · 이 행사 대화방
+        <Link
+          href={`/events/${view.id}/chat`}
+          className="mt-4 flex items-center gap-3 rounded-card border border-line p-3.5 hover:bg-surface-muted"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-sm font-bold text-brand-purple">
+                <Zap aria-hidden size={16} />
+                번개팟 · 이 행사 대화방
+              </span>
+              <span className="text-xs text-text-subtle">메시지 {chat.count}</span>
+            </span>
+            <span className="mt-1 block truncate text-[13px] text-text-muted">
+              {chat.last ? (
+                <>
+                  <b className="text-text">{chat.last.author}</b> {chat.last.body}
+                </>
+              ) : (
+                "아직 대화가 없어요. 첫 메시지를 남겨 보세요."
+              )}
+            </span>
           </span>
-          <span className="text-xs text-text-subtle">준비 중</span>
-        </div>
+          <ChevronRight aria-hidden size={18} className="flex-none text-text-subtle" />
+        </Link>
 
         <div className="mt-6 hidden gap-2 lg:flex">
           <SaveButton />

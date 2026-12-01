@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { UserRound, Zap } from "lucide-react";
+import { AppHeader } from "@/components/participant/AppHeader";
+import { ChatRoom } from "@/components/participant/chat/ChatRoom";
+import { DetailTopBar } from "@/components/participant/DetailTopBar";
+import { loadChat } from "@/lib/participant/chat/load-chat";
+
+export const metadata: Metadata = {
+  title: "번개팟 · MOIT 모잇",
+};
+
+// 번개팟: 행사별 공개 대화방 (하단 탭 없는 집중 화면). 모집글·정원·DM 없음.
+export default function ChatPage({ params }: PageProps<"/events/[id]/chat">) {
+  return (
+    <>
+      <div className="hidden lg:block">
+        <AppHeader />
+      </div>
+      <Suspense fallback={<div className="m-4 h-72 animate-pulse rounded-card bg-surface-muted" aria-label="불러오는 중" />}>
+        <ChatContent params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function ChatContent({ params }: Pick<PageProps<"/events/[id]/chat">, "params">) {
+  const { id } = await params;
+  const chat = await loadChat(id);
+  if (!chat) notFound();
+  const { view, nickname } = chat;
+
+  return (
+    <>
+      <DetailTopBar title="번개팟" fallbackHref={view.eventHref ?? "/home"} />
+      <main className="mx-auto flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] w-full max-w-[720px] flex-col lg:h-[calc(100dvh-4rem)] lg:border-x lg:border-line">
+        <div className="flex flex-none items-center gap-2 border-b border-line px-4 py-2.5">
+          <Zap aria-hidden size={16} className="text-brand-purple" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">{view.eventTitle}</p>
+            <p className="text-[11px] text-text-subtle">행사별 공개 대화방 · 메시지 {view.messageCount}</p>
+          </div>
+          {view.eventHref && (
+            <Link href={view.eventHref} className="flex-none text-xs font-semibold text-brand-purple">
+              행사 보기
+            </Link>
+          )}
+        </div>
+
+        {!view.loggedIn ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lavender text-brand-purple">
+              <UserRound aria-hidden size={24} />
+            </span>
+            <p className="font-bold">로그인한 사용자만 번개팟을 읽고 쓸 수 있어요</p>
+            <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+          </div>
+        ) : (
+          <ChatRoom days={view.days} inputNotice={view.inputNotice} nickname={nickname} />
+        )}
+      </main>
+    </>
+  );
+}

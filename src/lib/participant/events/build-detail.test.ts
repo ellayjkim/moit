@@ -14,6 +14,7 @@ function ev(over: Partial<ParticipantEvent> = {}): ParticipantEvent {
     application_url: null,
     official_url: null,
     updated_at: "2026-11-29T14:20:00+09:00",
+    ended_at: null,
     latitude: 37.5573,
     longitude: 126.9369,
     is_demo: true,
