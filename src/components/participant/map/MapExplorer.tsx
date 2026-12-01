@@ -12,6 +12,7 @@ import {
   type NaverMap,
   type NaverMarker,
 } from "@/lib/participant/map/naver";
+import { selectionOffset } from "@/lib/participant/map/selection-offset";
 import { MapEventList } from "./MapEventList";
 import { MapDetailPanel, MapPreviewCard } from "./MapEventPanels";
 
@@ -149,9 +150,18 @@ export function MapExplorer({
       marker.setIcon(pinIcon(item.pin, isSelected, pinLabel(item.card.title, item.pin)));
       marker.setZIndex(isSelected ? 100 : item.pin === "gray" ? 10 : 20);
     });
-    if (maps && mapRef.current && selected) {
-      mapRef.current.panTo(new maps.LatLng(selected.lat, selected.lng));
-    }
+    const map = mapRef.current;
+    if (!maps || !map || !selected) return;
+    map.panTo(new maps.LatLng(selected.lat, selected.lng));
+    // 미리보기 카드(모바일)·오버레이 패널(1024~1279px)에 핀이 가려지지 않게 한 번 더 옮긴다.
+    const card = document.querySelector<HTMLElement>("[data-map-preview]");
+    const offset = selectionOffset(window.innerWidth, card?.offsetHeight ?? 0);
+    if (!offset) return;
+    const listener = maps.Event.addListener(map, "idle", () => {
+      maps.Event.removeListener(listener);
+      map.panBy(offset);
+    });
+    return () => maps.Event.removeListener(listener);
   }, [selectedId, selected, items]);
 
   function locate() {

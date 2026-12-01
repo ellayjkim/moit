@@ -32,6 +32,7 @@ export function MapPreviewCard({ item, loggedIn, onClose }: { item: MapItemView;
   const venue = detail.rows.find((r) => r.label === "장소")?.value;
   return (
     <section
+      data-map-preview
       aria-label={`${card.title} 미리보기`}
       className="absolute inset-x-3 bottom-3 z-20 rounded-sheet bg-surface p-4 shadow-[0_8px_28px_rgb(25_25_25/0.16)]"
     >

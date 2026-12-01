@@ -14,6 +14,8 @@ export interface NaverBounds {
 export interface NaverMap {
   getBounds(): NaverBounds;
   panTo(coord: NaverLatLng): void;
+  /** 픽셀만큼 지도를 이동 */
+  panBy(offset: { x: number; y: number }): void;
   setCenter(coord: NaverLatLng): void;
   setZoom(zoom: number): void;
   destroy?(): void;
