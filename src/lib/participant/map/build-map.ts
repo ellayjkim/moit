@@ -1,5 +1,5 @@
 // 지도 화면 뷰 모델. 서버에서 판정한 뒤 핀·목록·미리보기에 필요한 값만 넘긴다.
-import type { MapPin, Viewer } from "@/lib/shared/eligibility";
+import type { MapPin, Preferences, Viewer } from "@/lib/shared/eligibility";
 import type { RegionGroupCode } from "@/lib/participant/codes";
 import { buildEventDetailView, type EventDetailView } from "@/lib/participant/events/build-detail";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
@@ -11,7 +11,7 @@ import {
   type ListRow,
 } from "@/lib/participant/list/classify-events";
 
-export type MapGroup = "main" | "direct_unknown" | "ineligible";
+export type MapGroup = "main" | "check_needed" | "verification" | "direct_unknown" | "ineligible";
 
 export interface MapItemView {
   id: string;
@@ -30,7 +30,8 @@ export interface LatLngLiteral {
 }
 
 export interface MapView {
-  /** 목록 순서: 전체(홍보 우대 정렬) → 선택 조건 확인 필요 → 참여할 수 없는 행사 */
+  filterOn: boolean;
+  /** 목록 순서: 전체·참여 가능(홍보 우대 정렬) → 확인 필요 → 인증 시 참여 가능 → 선택 조건 확인 필요 → 참여할 수 없는 행사 */
   items: MapItemView[];
   /** 좌표가 없어 지도에 표시하지 못한 행사 수 */
   withoutCoordinates: number;
@@ -55,8 +56,9 @@ export function buildMapView(
   viewer: Viewer | null,
   query: ListQuery,
   now: number,
+  saved: Preferences | null = null,
 ): MapView {
-  const c = classifyEvents(events, viewer, query, now);
+  const c = classifyEvents(events, viewer, query, now, saved);
   let withoutCoordinates = 0;
 
   const toItems = (rows: ListRow[], group: MapGroup): MapItemView[] =>
@@ -74,12 +76,15 @@ export function buildMapView(
 
   const items = [
     ...toItems(c.main, "main"),
+    ...toItems(c.checkNeeded, "check_needed"),
+    ...toItems(c.verification, "verification"),
     ...toItems(c.directUnknown, "direct_unknown"),
     ...toItems(c.ineligible, "ineligible"),
   ];
 
   const regionCenter = query.region ? REGION_CENTERS[query.region] : undefined;
   return {
+    filterOn: c.filterOn,
     items,
     withoutCoordinates,
     center: regionCenter ?? DEFAULT_CENTER,

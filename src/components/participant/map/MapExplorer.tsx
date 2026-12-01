@@ -30,12 +30,15 @@ export function MapExplorer({
   zoom,
   keyId,
   withoutCoordinates,
+  filterChips,
 }: {
   items: MapItemView[];
   center: LatLngLiteral;
   zoom: number;
   keyId: string | null;
   withoutCoordinates: number;
+  /** 맞춤 필터 ON일 때 적용 조건 칩 (OFF면 null) */
+  filterChips: string[] | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<NaverMap | null>(null);
@@ -188,6 +191,20 @@ export function MapExplorer({
       이 지역 행사 <span className="font-display text-brand-purple">{visibleItems.length}</span>
     </span>
   );
+  const filterNote = filterChips ? (
+    <div className="mb-2 rounded-button bg-lavender px-3 py-2">
+      <p className="text-xs font-bold text-brand-purple-deep">개인 맞춤 필터 켜짐 · 내 참여 자격 + 저장한 조건</p>
+      {filterChips.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {filterChips.map((c) => (
+            <span key={c} className="inline-flex h-6 items-center rounded-chip bg-surface px-2 text-[11px] font-semibold text-brand-purple-deep">
+              {c}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  ) : null;
   const coordinateNote =
     withoutCoordinates > 0 ? (
       <p className="mt-2 text-xs text-text-subtle">위치 정보가 없는 행사 {withoutCoordinates}개는 지도에 표시되지 않아요.</p>
@@ -208,6 +225,7 @@ export function MapExplorer({
       <aside className="hidden w-[380px] flex-none flex-col border-r border-line lg:flex">
         <div className="flex-none px-5 pt-4 pb-2">{countLabel}</div>
         <div className="flex-1 overflow-y-auto px-3 pb-4">
+          {filterNote}
           <MapEventList items={visibleItems} selectedId={selectedId} onSelect={setSelectedId} />
           <div className="px-2">{coordinateNote}</div>
         </div>
@@ -263,6 +281,7 @@ export function MapExplorer({
                 </span>
               </button>
               <div className="flex-1 overflow-y-auto px-2 pb-3">
+                {filterNote}
                 <MapEventList items={visibleItems} selectedId={selectedId} onSelect={select} />
                 <div className="px-2">{coordinateNote}</div>
               </div>

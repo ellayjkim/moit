@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { CategoryChips, RegionMenu } from "@/components/participant/HomeFilters";
+import { FilterToggleChip, summaryChips } from "@/components/participant/PersonalFilterCard";
 import { MapExplorer } from "@/components/participant/map/MapExplorer";
 import { RefreshAt } from "@/components/participant/RefreshAt";
 import { parseListQuery } from "@/lib/participant/list/classify-events";
@@ -27,7 +28,7 @@ export default function MapPage({ searchParams }: PageProps<"/">) {
 
 async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const query = parseListQuery(await searchParams);
-  const view = await loadMap(query);
+  const { view, canFilter, summary } = await loadMap(query);
 
   return (
     <>
@@ -37,6 +38,7 @@ async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">
           <form action="/" role="search" className="flex-1 lg:hidden">
             {query.region && <input type="hidden" name="region" value={query.region} />}
             {query.category && <input type="hidden" name="category" value={query.category} />}
+            {query.filterOn && <input type="hidden" name="filter" value="on" />}
             <label className="flex h-11 items-center gap-2 rounded-button bg-surface-muted px-3 text-text-subtle">
               <Search aria-hidden size={18} />
               <span className="sr-only">행사 검색</span>
@@ -51,8 +53,11 @@ async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">
           </form>
           <RegionMenu query={query} basePath="/" />
         </div>
-        <div className="mt-2 min-w-0 lg:mt-0 lg:flex-1">
-          <CategoryChips query={query} basePath="/" />
+        <div className="mt-2 flex min-w-0 items-center gap-1.5 lg:mt-0 lg:flex-1">
+          <FilterToggleChip query={query} basePath="/" canFilter={canFilter} filterOn={view.filterOn} />
+          <div className="min-w-0 flex-1 [&>nav]:mx-0 [&>nav]:px-0">
+            <CategoryChips query={query} basePath="/" />
+          </div>
         </div>
       </div>
       <div className="min-h-0 flex-1">
@@ -62,6 +67,7 @@ async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">
           zoom={view.zoom}
           keyId={process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID || null}
           withoutCoordinates={view.withoutCoordinates}
+          filterChips={view.filterOn ? summaryChips(summary) : null}
         />
       </div>
     </>

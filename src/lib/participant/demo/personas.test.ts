@@ -7,7 +7,7 @@ import { DEFAULT_PERSONA, DEMO_PERSONAS, findPersona } from "./personas";
 
 const events = buildMockEvents(NOW);
 const byId = (id: string) => events.find((e) => e.id === id)!;
-const ALL = { category: null, region: null, q: "" };
+const ALL = { category: null, region: null, q: "", filterOn: false };
 
 function detail(personaId: string, eventId: string) {
   return buildEventDetailView(byId(eventId), findPersona(personaId).viewer, NOW);

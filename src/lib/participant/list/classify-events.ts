@@ -1,5 +1,5 @@
 // 홈·지도 공통: 행사 판정 → 직접 조건 → 묶음 분류 → 묶음 안 정렬 (F1 3~5장).
-// 맞춤 필터 ON(로그인·저장 선호)은 Codex 연동 후 saved 조건을 넣어 확장한다.
+// 맞춤 필터 ON이면 저장 선호(saved)도 적용한다(D9: 직접 조건은 항상, 저장 조건은 ON에서만).
 import {
   classifyForList,
   evaluateEligibility,
@@ -31,6 +31,8 @@ export interface ListQuery {
   category: CategoryCode | null;
   region: RegionGroupCode | null;
   q: string;
+  /** 개인 맞춤 필터 ON (?filter=on). 로그인 이용자에게만 적용된다. */
+  filterOn: boolean;
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -43,6 +45,7 @@ export function parseListQuery(sp: SearchParams): ListQuery {
     category: isCategoryCode(category) ? category : null,
     region: isRegionGroupCode(region) ? region : null,
     q: (first(sp.q) ?? "").trim().slice(0, 50),
+    filterOn: first(sp.filter) === "on",
   };
 }
 
@@ -53,6 +56,7 @@ export function listHref(basePath: string, query: ListQuery, patch: Partial<List
   if (next.region) params.set("region", next.region);
   if (next.category) params.set("category", next.category);
   if (next.q) params.set("q", next.q);
+  if (next.filterOn) params.set("filter", "on");
   const qs = params.toString();
   return qs ? `${basePath}?${qs}` : basePath;
 }
@@ -83,8 +87,14 @@ export interface ListRow {
 }
 
 export interface ClassifiedEvents {
-  /** 필터 OFF 전체 목록 (홍보 우대 정렬) */
+  /** 실제로 적용된 맞춤 필터 상태 (저장 선호가 있는 로그인 이용자만 ON) */
+  filterOn: boolean;
+  /** OFF: 전체 목록(판정 배지), ON: 참여 가능 — 홍보 우대 정렬 */
   main: ListRow[];
+  /** ON: 확인 필요 (참여 조건 또는 내 조건 미확인, 접힘) */
+  checkNeeded: ListRow[];
+  /** ON: 인증 시 참여 가능 (접힘) */
+  verification: ListRow[];
   /** 선택 조건 확인 필요 (예: 지역을 골랐는데 지역 코드 없음) — 핀 없음 */
   directUnknown: ListRow[];
   /** 참여할 수 없는 행사 (맨 아래 접힘, 회색 핀) */
@@ -94,22 +104,34 @@ export interface ClassifiedEvents {
 }
 
 /**
- * 필터 OFF 기준 분류. 종료·취소(application = null)와 숨김(주류 기준 미충족), 직접 조건 불일치는 뺀다.
+ * 목록·지도 분류 (F1 5장). 종료·취소(application = null)와 숨김(주류 기준 미충족), 직접 조건 불일치는 뺀다.
+ * saved: 로그인 이용자의 저장 선호. 없으면(비로그인) 맞춤 필터를 켤 수 없다.
  */
 export function classifyEvents(
   events: readonly ParticipantEvent[],
   viewer: Viewer | null,
   query: ListQuery,
   now: number,
+  saved: Preferences | null = null,
 ): ClassifiedEvents {
+  const filterOn = query.filterOn && viewer !== null && saved !== null;
   const direct: Preferences = {
     categories: query.category ? [query.category] : undefined,
     regions: query.region ? regionCodesInGroup(query.region) : undefined,
     query: query.q || undefined,
   };
 
-  type Raw = { event: ParticipantEvent; judged: EligibilityOutput; pin: MapPin; directReasons: ReasonCode[] };
+  type Raw = {
+    event: ParticipantEvent;
+    judged: EligibilityOutput;
+    pin: MapPin;
+    directReasons: ReasonCode[];
+    savedReasons: ReasonCode[];
+    checkKind?: "eligibility" | "preference";
+  };
   const main: Raw[] = [];
+  const checkNeeded: Raw[] = [];
+  const verification: Raw[] = [];
   const directUnknown: Raw[] = [];
   const ineligible: Raw[] = [];
 
@@ -117,18 +139,19 @@ export function classifyEvents(
     const judged = evaluateEligibility(event, viewer, now);
     if (judged.application === null) continue; // 종료·취소 자동 제외
 
-    const directOut = matchesPreferences(
-      { ...event, searchTexts: [event.title, event.organizer_name, event.venue_name] },
-      direct,
-    );
-    const { group, pin } = classifyForList({
+    const target = { ...event, searchTexts: [event.title, event.organizer_name, event.venue_name] };
+    const directOut = matchesPreferences(target, direct);
+    const savedOut = filterOn && saved ? matchesPreferences(target, saved) : { match: "match" as const, reasons: [] };
+    const { group, pin, checkKind } = classifyForList({
       eligibility: judged,
       direct: directOut,
-      saved: { match: "match" },
-      filterOn: false,
+      saved: savedOut,
+      filterOn,
     });
-    const raw = { event, judged, pin, directReasons: directOut.reasons };
-    if (group === "all") main.push(raw);
+    const raw: Raw = { event, judged, pin, directReasons: directOut.reasons, savedReasons: savedOut.reasons, checkKind };
+    if (group === "all" || group === "eligible") main.push(raw);
+    else if (group === "check_needed") checkNeeded.push(raw);
+    else if (group === "needs_verification") verification.push(raw);
     else if (group === "direct_unknown") directUnknown.push(raw);
     else if (group === "ineligible") ineligible.push(raw);
   }
@@ -142,7 +165,7 @@ export function classifyEvents(
       promotion: r.event.promotion,
       raw: r,
     })),
-    { now, group: "all", promotionEnabled: true },
+    { now, group: filterOn ? "eligible" : "all", promotionEnabled: true },
   );
   const promoted = new Set(sorted.promotedIds);
 
@@ -153,8 +176,14 @@ export function classifyEvents(
     card: toCard(r.event, r.judged, promoted.has(r.event.id), reasonText),
   });
 
+  const byStart = (a: Raw, b: Raw) =>
+    (toMsOrMax(a.event.start_at) - toMsOrMax(b.event.start_at)) || (a.event.id < b.event.id ? -1 : 1);
+
   return {
+    filterOn,
     main: sorted.items.map((i) => toRow(i.raw, null)),
+    checkNeeded: checkNeeded.sort(byStart).map((r) => toRow(r, checkReason(r))),
+    verification: verification.sort(byStart).map((r) => toRow(r, firstMessage(r.judged.reasons))),
     directUnknown: directUnknown.map((r) => toRow(r, firstMessage(r.directReasons))),
     ineligible: ineligible.map((r) => toRow(r, firstMessage(r.judged.reasons, INELIGIBLE_REASONS))),
     nextRefreshAt: sorted.nextRefreshAt,
@@ -187,6 +216,21 @@ function toCard(
     fee: formatFee(event.fee),
     reasonText,
   };
+}
+
+/** 확인 필요 묶음 문구: 참여 조건 미확인과 내 조건 미확인을 구분한다(회신 1-5). */
+function checkReason(r: { judged: EligibilityOutput; savedReasons: ReasonCode[]; checkKind?: "eligibility" | "preference" }) {
+  if (r.checkKind === "preference") {
+    const detail = firstMessage(r.savedReasons);
+    return `내 조건과 맞는지 확인 필요${detail ? ` · ${detail}` : ""}`;
+  }
+  const detail = firstMessage(r.judged.reasons);
+  return `참여 조건 확인 필요${detail ? ` · ${detail}` : ""}`;
+}
+
+function toMsOrMax(iso: string | null): number {
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(ms) ? Number.MAX_SAFE_INTEGER : ms;
 }
 
 function firstMessage(codes: ReasonCode[], only?: ReadonlySet<ReasonCode>): string | null {

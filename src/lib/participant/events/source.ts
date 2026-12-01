@@ -3,7 +3,8 @@
 // 활성 광고 조회가 준비되면 이 파일만 Supabase 조회로 바꾸고 화면 코드는 그대로 둔다.
 // 서버 컴포넌트에서만 호출한다(생년월일 등 판정용 정보를 다루므로 클라이언트에서 import 금지).
 import { cookies } from "next/headers";
-import type { Viewer } from "@/lib/shared/eligibility/types";
+import { preferencesFromProfile } from "@/lib/shared/eligibility/preferences";
+import type { Preferences, Viewer } from "@/lib/shared/eligibility/types";
 import { DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
 import { buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
@@ -22,6 +23,13 @@ export async function getActiveAds(): Promise<BrandAd[]> {
  */
 export async function getViewer(): Promise<Viewer | null> {
   return (await getDemoPersona()).viewer;
+}
+
+/** 로그인 이용자의 저장 선호(맞춤 필터 조건). 비로그인은 null. */
+export async function getSavedPreferences(): Promise<Preferences | null> {
+  const persona = await getDemoPersona();
+  if (!persona.viewer || !persona.saved) return null;
+  return preferencesFromProfile(persona.saved);
 }
 
 /** 화면 표시용 이용자 정보 (닉네임 등). 생년월일은 포함하지 않는다. */

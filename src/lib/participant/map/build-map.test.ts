@@ -5,7 +5,7 @@ import type { ListQuery } from "@/lib/participant/list/classify-events";
 import { BASE_EVENT, NOW, uBorn } from "@/lib/shared/eligibility/test-fixtures";
 import { buildMapView, DEFAULT_CENTER, mapHref } from "./build-map";
 
-const ALL: ListQuery = { category: null, region: null, q: "" };
+const ALL: ListQuery = { category: null, region: null, q: "", filterOn: false };
 
 function ev(id: string, over: Partial<ParticipantEvent> = {}): ParticipantEvent {
   return {
@@ -84,5 +84,29 @@ describe("buildMapView", () => {
       "/?region=hongdae_area&category=performance",
     );
     expect(mapHref(ALL, {})).toBe("/");
+  });
+});
+
+describe("buildMapView — 맞춤 필터 ON", () => {
+  it("확인 필요·인증 필요 묶음도 판정 핀을 보이고, 참여 불가는 핀 없이 숨김", async () => {
+    const { VIEWERS } = await import("@/lib/shared/eligibility/test-fixtures");
+    const view = buildMapView(
+      [
+        ev("ok"),
+        ev("check", { fee: null }),
+        ev("verify", { eligibility: "students_only" }),
+        ev("closed", { application_deadline: "2026-11-30T00:00:00+09:00" }),
+      ],
+      VIEWERS.U,
+      { ...ALL, filterOn: true },
+      NOW,
+      { maxFee: 10000 },
+    );
+    expect(view.filterOn).toBe(true);
+    expect(view.items.map((i) => [i.id, i.group, i.pin])).toEqual([
+      ["ok", "main", "eligible"],
+      ["check", "check_needed", "unknown"],
+      ["verify", "verification", "verification"],
+    ]);
   });
 });

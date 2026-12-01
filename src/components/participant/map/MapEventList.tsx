@@ -16,6 +16,8 @@ export function MapEventList({
   onSelect: (id: string) => void;
 }) {
   const main = items.filter((i) => i.group === "main");
+  const checkNeeded = items.filter((i) => i.group === "check_needed");
+  const verification = items.filter((i) => i.group === "verification");
   const directUnknown = items.filter((i) => i.group === "direct_unknown");
   const ineligible = items.filter((i) => i.group === "ineligible");
 
@@ -38,6 +40,8 @@ export function MapEventList({
           </li>
         ))}
       </ul>
+      <Group title="확인 필요" items={checkNeeded} selectedId={selectedId} onSelect={onSelect} />
+      <Group title="인증 시 참여 가능" items={verification} selectedId={selectedId} onSelect={onSelect} />
       <Group title="선택 조건 확인 필요" items={directUnknown} selectedId={selectedId} onSelect={onSelect} />
       <Group title="참여할 수 없는 행사" items={ineligible} selectedId={selectedId} onSelect={onSelect} />
     </div>
