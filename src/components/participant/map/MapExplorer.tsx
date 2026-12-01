@@ -9,6 +9,7 @@ import {
   naverMapsScriptUrl,
   pinIcon,
   pinLabel,
+  safely,
   type NaverMap,
   type NaverMarker,
 } from "@/lib/participant/map/naver";
@@ -62,7 +63,11 @@ export function MapExplorer({
   );
 
   useEffect(() => {
-    window.navermap_authFailure = () => setStatus("auth-failed");
+    window.navermap_authFailure = () => {
+      setStatus("auth-failed");
+      setVisibleIds(null); // 지도 범위를 알 수 없으니 목록은 전체를 보여 준다
+      setSelectedId(null);
+    };
     return () => {
       window.navermap_authFailure = undefined;
     };
@@ -72,8 +77,10 @@ export function MapExplorer({
     const maps = getNaverMaps();
     const map = mapRef.current;
     if (!maps || !map) return;
-    const bounds = map.getBounds();
-    setVisibleIds(new Set(items.filter((i) => bounds.hasLatLng(new maps.LatLng(i.lat, i.lng))).map((i) => i.id)));
+    safely(() => {
+      const bounds = map.getBounds();
+      setVisibleIds(new Set(items.filter((i) => bounds.hasLatLng(new maps.LatLng(i.lat, i.lng))).map((i) => i.id)));
+    });
   }, [items]);
 
   // 지도 생성 (스크립트 준비 후 한 번)
@@ -98,10 +105,10 @@ export function MapExplorer({
   useEffect(() => {
     const markers = markersRef.current;
     return () => {
-      markers.forEach((m) => m.setMap(null));
+      markers.forEach((m) => safely(() => m.setMap(null)));
       markers.clear();
-      meMarkerRef.current?.setMap(null);
-      mapRef.current?.destroy?.();
+      safely(() => meMarkerRef.current?.setMap(null));
+      safely(() => mapRef.current?.destroy?.());
       mapRef.current = null;
     };
   }, []);
@@ -110,8 +117,11 @@ export function MapExplorer({
   useEffect(() => {
     const maps = getNaverMaps();
     if (!maps || !mapRef.current) return;
-    mapRef.current.setCenter(new maps.LatLng(center.lat, center.lng));
-    mapRef.current.setZoom(zoom);
+    const map = mapRef.current;
+    safely(() => {
+      map.setCenter(new maps.LatLng(center.lat, center.lng));
+      map.setZoom(zoom);
+    });
   }, [center.lat, center.lng, zoom, status]);
 
   // 마커 다시 그리기 (조건이 바뀌면 items가 바뀐다)
@@ -120,7 +130,7 @@ export function MapExplorer({
     const map = mapRef.current;
     if (status !== "ready" || !maps || !map) return;
     const markers = markersRef.current;
-    markers.forEach((m) => m.setMap(null));
+    markers.forEach((m) => safely(() => m.setMap(null)));
     markers.clear();
 
     for (const item of items) {
@@ -137,7 +147,7 @@ export function MapExplorer({
     }
     const idle = maps.Event.addListener(map, "idle", updateVisible);
     updateVisible();
-    return () => maps.Event.removeListener(idle);
+    return () => safely(() => maps.Event.removeListener(idle));
   }, [items, status, updateVisible]);
 
   // 선택 핀 강조 + 이동
@@ -146,23 +156,26 @@ export function MapExplorer({
     markersRef.current.forEach((marker, id) => {
       const item = items.find((i) => i.id === id);
       if (!item || item.pin === "none") return;
+      const pin = item.pin;
       const isSelected = id === selectedId;
-      marker.setIcon(pinIcon(item.pin, isSelected, pinLabel(item.card.title, item.pin)));
-      marker.setZIndex(isSelected ? 100 : item.pin === "gray" ? 10 : 20);
+      safely(() => {
+        marker.setIcon(pinIcon(pin, isSelected, pinLabel(item.card.title, pin)));
+        marker.setZIndex(isSelected ? 100 : pin === "gray" ? 10 : 20);
+      });
     });
     const map = mapRef.current;
-    if (!maps || !map || !selected) return;
-    map.panTo(new maps.LatLng(selected.lat, selected.lng));
+    if (!maps || !map || !selected || status !== "ready") return;
+    safely(() => map.panTo(new maps.LatLng(selected.lat, selected.lng)));
     // 미리보기 카드(모바일)·오버레이 패널(1024~1279px)에 핀이 가려지지 않게 한 번 더 옮긴다.
     const card = document.querySelector<HTMLElement>("[data-map-preview]");
     const offset = selectionOffset(window.innerWidth, card?.offsetHeight ?? 0);
     if (!offset) return;
     const listener = maps.Event.addListener(map, "idle", () => {
-      maps.Event.removeListener(listener);
-      map.panBy(offset);
+      safely(() => maps.Event.removeListener(listener));
+      safely(() => map.panBy(offset));
     });
-    return () => maps.Event.removeListener(listener);
-  }, [selectedId, selected, items]);
+    return () => safely(() => maps.Event.removeListener(listener));
+  }, [selectedId, selected, items, status]);
 
   function locate() {
     const maps = getNaverMaps();
@@ -176,7 +189,7 @@ export function MapExplorer({
         if (!maps || !mapRef.current) return;
         const here = new maps.LatLng(pos.coords.latitude, pos.coords.longitude);
         mapRef.current.panTo(here);
-        meMarkerRef.current?.setMap(null);
+        safely(() => meMarkerRef.current?.setMap(null));
         meMarkerRef.current = new maps.Marker({
           map: mapRef.current,
           position: here,

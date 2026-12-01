@@ -111,3 +111,16 @@ export function pinLabel(title: string, pin: Exclude<MapPin, "none">): string {
 function escapeAttr(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
+
+/**
+ * 네이버 지도 호출을 안전하게 감싼다.
+ * 인증 실패(navermap_authFailure) 뒤에는 지도 내부 상태가 비어 setMap·removeListener 같은 정리 호출도 오류를 던진다.
+ * 정리 중 오류가 화면 전체 오류로 번지지 않게 무시하고 경고만 남긴다.
+ */
+export function safely(fn: () => void): void {
+  try {
+    fn();
+  } catch (error) {
+    console.warn("[naver-maps]", error);
+  }
+}

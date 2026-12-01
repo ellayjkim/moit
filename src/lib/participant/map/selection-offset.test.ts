@@ -13,3 +13,17 @@ describe("selectionOffset", () => {
     expect(selectionOffset(1440, 0)).toBeNull();
   });
 });
+
+describe("safely (네이버 지도 호출 보호)", () => {
+  it("오류를 던져도 밖으로 번지지 않는다", async () => {
+    const { safely } = await import("./naver");
+    const warn = console.warn;
+    console.warn = () => {};
+    expect(() =>
+      safely(() => {
+        throw new TypeError("Cannot read properties of null (reading 'isArray')");
+      }),
+    ).not.toThrow();
+    console.warn = warn;
+  });
+});
