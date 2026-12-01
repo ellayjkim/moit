@@ -2,7 +2,9 @@
 // 지금은 시연용 가상 데이터를 돌려준다. Codex의 공개 행사 조회(공개 조건 단일 함수·뷰)와
 // 활성 광고 조회가 준비되면 이 파일만 Supabase 조회로 바꾸고 화면 코드는 그대로 둔다.
 // 서버 컴포넌트에서만 호출한다(생년월일 등 판정용 정보를 다루므로 클라이언트에서 import 금지).
+import { cookies } from "next/headers";
 import type { Viewer } from "@/lib/shared/eligibility/types";
+import { DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
 import { buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
 
@@ -15,11 +17,21 @@ export async function getActiveAds(): Promise<BrandAd[]> {
 }
 
 /**
- * 세션 이용자의 판정용 정보. 로그인(Codex)이 준비되기 전에는 비로그인(null).
- * 생년월일은 서버 판정에만 쓰고 화면으로 내려보내지 않는다.
+ * 세션 이용자의 판정용 정보. 생년월일은 서버 판정에만 쓰고 화면으로 내려보내지 않는다.
+ * 로그인(Codex) 연동 전에는 시연용 이용자(쿠키)를 쓴다. 연동 후에는 세션에서 읽도록 바꾼다.
  */
 export async function getViewer(): Promise<Viewer | null> {
-  return null;
+  return (await getDemoPersona()).viewer;
+}
+
+/** 화면 표시용 이용자 정보 (닉네임 등). 생년월일은 포함하지 않는다. */
+export async function getViewerProfile(): Promise<{ nickname: string } | null> {
+  const persona = await getDemoPersona();
+  return persona.nickname ? { nickname: persona.nickname } : null;
+}
+
+export async function getDemoPersona(): Promise<DemoPersona> {
+  return findPersona((await cookies()).get(DEMO_PERSONA_COOKIE)?.value);
 }
 
 export async function getPublicEventById(id: string, now: number): Promise<ParticipantEvent | null> {

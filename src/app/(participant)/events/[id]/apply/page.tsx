@@ -7,6 +7,7 @@ import { DemoBadge } from "@/components/participant/badges";
 import { DetailTopBar } from "@/components/participant/DetailTopBar";
 import { EventPoster } from "@/components/participant/EventPoster";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
+import { getViewerProfile } from "@/lib/participant/events/source";
 
 export const metadata: Metadata = {
   title: "참가 신청 · MOIT 모잇",
@@ -27,7 +28,7 @@ export default function ApplyPage({ params }: PageProps<"/events/[id]/apply">) {
 
 async function ApplyContent({ params }: Pick<PageProps<"/events/[id]/apply">, "params">) {
   const { id } = await params;
-  const view = await loadEventDetail(id);
+  const [view, profile] = await Promise.all([loadEventDetail(id), getViewerProfile()]);
   if (!view) notFound();
   // 화면에서 신청할 수 없는 상태면 상세로 돌려보낸다. 최종 판단은 F4 서버 재검증이다.
   if (view.action.kind !== "apply" && view.action.kind !== "conditional_apply") redirect(`/events/${id}`);
@@ -59,7 +60,7 @@ async function ApplyContent({ params }: Pick<PageProps<"/events/[id]/apply">, "p
           <dl className="text-sm">
             <div className="flex gap-3 border-b border-line py-2.5">
               <dt className="w-20 flex-none text-text-subtle">닉네임</dt>
-              <dd className="text-text-muted">로그인 후 표시돼요</dd>
+              <dd className={profile ? "" : "text-text-muted"}>{profile?.nickname ?? "로그인 후 표시돼요"}</dd>
             </div>
             <div className="flex gap-3 border-b border-line py-2.5">
               <dt className="w-20 flex-none text-text-subtle">주최자에게</dt>

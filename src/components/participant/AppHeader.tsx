@@ -2,13 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeftRight, Search } from "lucide-react";
+import { DemoPersonaMenu, DemoPersonaMenuFallback } from "./DemoPersonaMenu";
 import { DesktopTabNav, DesktopTabNavView } from "./TabNav";
 
 /** 모바일: 워드마크 헤더(약 56px, 알림 아이콘 없음). PC: 워드마크 + 가로 메뉴 + 검색 + 모드 전환 */
 export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-screen-xl items-center gap-6 px-4 lg:h-16 lg:px-6">
+      <div className="mx-auto flex h-14 max-w-screen-xl items-center gap-3 px-4 lg:h-16 lg:gap-6 lg:px-6">
         <Link href="/home" aria-label="MOIT 홈" className="flex-none">
           <Image
             src="/brand/moit-wordmark.svg"
@@ -36,6 +37,9 @@ export function AppHeader() {
             />
           </label>
         </form>
+        <Suspense fallback={<DemoPersonaMenuFallback />}>
+          <DemoPersonaMenu />
+        </Suspense>
         {/* 모드 전환은 로그인(Codex) 연동 후 활성화한다. */}
         <span
           aria-disabled="true"
