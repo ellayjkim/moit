@@ -14,16 +14,19 @@ export function EventPoster({
   poster,
   className = "",
   compact = false,
+  sizes = "(min-width: 1024px) 260px, 170px",
 }: {
   poster: PosterView;
   className?: string;
   /** 목록 썸네일: 작은 글자, 머리말 생략 */
   compact?: boolean;
+  /** 이미지 포스터의 표시 폭 힌트 (next/image sizes) */
+  sizes?: string;
 }) {
   if (poster.kind === "image") {
     return (
       <div className={`relative overflow-hidden rounded-xl bg-surface-muted ${className}`}>
-        <Image src={poster.url} alt={poster.alt} fill sizes="(min-width: 1024px) 260px, 170px" className="object-contain" />
+        <Image src={poster.url} alt={poster.alt} fill sizes={sizes} className="object-contain" />
       </div>
     );
   }

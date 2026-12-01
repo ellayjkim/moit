@@ -42,6 +42,7 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
   };
 
   return [
+    ...buildPosterDemoEvents(at, base),
     {
       ...base,
       id: "demo-band-live",
@@ -211,6 +212,72 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
       end_at: at(6, "23:00"),
       application_start_at: at(-10),
       application_deadline: at(-1),
+    },
+  ];
+}
+
+/**
+ * 실제 행사 포스터를 쓴 시연용 데이터 (팀 수집 시트, 2026-12-01).
+ * - 포스터에 적힌 정보만 쓰고, 없는 정보는 추측하지 않고 비워 둔다('확인 필요').
+ * - 지난 행사는 시연을 위해 날짜만 옮기고 demo_note로 밝힌다.
+ */
+function buildPosterDemoEvents(
+  at: ReturnType<typeof makeAt>,
+  base: Omit<ParticipantEvent, "id" | "title" | "organizer_name" | "venue_name" | "poster" | "start_at" | "end_at" | "category" | "region_code" | "fee">,
+): ParticipantEvent[] {
+  const walkIn = { application_method: "walk_in", application_channel: "none" } as const;
+  return [
+    {
+      ...base,
+      ...walkIn,
+      id: "real-press-on",
+      title: "PRESS ON — 판화미디어전공 졸업작품전",
+      organizer_name: "추계예술대학교 미술창작학부 판화미디어전공",
+      venue_name: "추계예술대학교 창조관 현대미술공간 C21 3~4층",
+      poster: { kind: "image", url: "/demo/posters/press-on.jpg", alt: "PRESS ON 졸업작품전 포스터" },
+      category: "exhibition",
+      region_code: "seoul_other",
+      fee: 0,
+      // 포스터: 2026.12.11(금) – 12.17(목) 10:00 – 19:00, 지역사회에 개방
+      start_at: "2026-12-11T10:00:00+09:00",
+      end_at: "2026-12-17T19:00:00+09:00",
+      official_url: "https://www.instagram.com/presson.cufa/",
+      demo_note: "실제 행사 포스터와 일정이에요. 매일 10:00–19:00 운영이에요.",
+    },
+    {
+      ...base,
+      ...walkIn,
+      id: "real-yuldoguk-busking",
+      title: "율도국의 찾아가는 버스킹",
+      organizer_name: "추계예술대학교 밴드동아리 율도국",
+      venue_name: "신촌 명물쉼터",
+      poster: { kind: "image", url: "/demo/posters/yuldoguk-busking.jpg", alt: "율도국의 찾아가는 버스킹 포스터" },
+      category: "performance",
+      region_code: "sinchon",
+      fee: 0,
+      // 실제 일정은 2026.09.02(수) 19:00 – 21:00. 시연을 위해 날짜만 옮겼다.
+      start_at: at(2, "19:00"),
+      end_at: at(2, "21:00"),
+      official_url: "https://www.instagram.com/share/GkG7Zep0F",
+      demo_note: "실제 행사 포스터를 쓰고 날짜만 옮긴 시연용 데이터예요. 실제 일정은 2026.09.02(수)였어요.",
+    },
+    {
+      ...base,
+      ...walkIn,
+      id: "real-curi-world",
+      title: "Curi World: 캐리비안의 쿠리",
+      organizer_name: "추계예술대학교 총학생회",
+      venue_name: "추계예술대학교 아벤투라 플라자",
+      poster: { kind: "image", url: "/demo/posters/curi-world.jpg", alt: "Curi World 캐리비안의 쿠리 예술제 포스터" },
+      category: "festival",
+      region_code: "seoul_other",
+      fee: 0,
+      // 포스터에 시각이 없어 일시를 비워 둔다(확인 필요). 참여 대상도 포스터에 없다.
+      start_at: null,
+      end_at: null,
+      eligibility: "unknown",
+      official_url: "https://www.instagram.com/share/EAb4masqB",
+      demo_note: "실제 행사 포스터를 쓴 시연용 데이터예요. 포스터에 시간·참여 대상이 없어 '확인 필요'로 두었어요. 실제 일정은 2026.05.08이었어요.",
     },
   ];
 }

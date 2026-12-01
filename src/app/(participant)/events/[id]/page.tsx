@@ -41,7 +41,11 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
     <main className="mx-auto w-full max-w-[960px] flex-1 pb-[calc(84px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[360px_1fr] lg:gap-10 lg:px-6 lg:py-8 lg:pb-12">
       <div className="flex justify-center bg-surface-muted py-5 lg:items-start lg:rounded-card lg:p-6">
         <div className="relative lg:sticky lg:top-24">
-          <EventPoster poster={view.poster} className="h-[260px] w-[200px] lg:h-[400px] lg:w-[310px]" />
+          <EventPoster
+            poster={view.poster}
+            sizes="(min-width: 1024px) 310px, 200px"
+            className="h-[260px] w-[200px] lg:h-[400px] lg:w-[310px]"
+          />
           {view.isDemo && (
             <span className="absolute top-2 right-2">
               <DemoBadge />
@@ -80,6 +84,13 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
                 </a>
               </>
             )}
+          </p>
+        )}
+
+        {view.demoNote && (
+          <p className="mt-3 rounded-button bg-charcoal p-3 text-xs leading-relaxed text-surface">
+            <span className="mr-1.5 font-bold text-brand-lime">시연용</span>
+            {view.demoNote}
           </p>
         )}
 

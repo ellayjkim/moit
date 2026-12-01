@@ -28,6 +28,8 @@ export interface ParticipantEvent extends EligibilityEvent {
   updated_at: string | null;
   /** 시연용 가상 행사 — 실제 행사와 구분해 표시한다 */
   is_demo: boolean;
+  /** 시연용 데이터 설명 (예: 실제 포스터 사용, 날짜 변경) */
+  demo_note?: string;
 }
 
 /** 브랜드 광고 (등록·노출 관리는 Codex, Claude는 활성 광고 노출만) */

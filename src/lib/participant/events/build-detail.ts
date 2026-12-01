@@ -44,6 +44,7 @@ export interface EventDetailView {
   officialUrl: string | null;
   poster: PosterView;
   isDemo: boolean;
+  demoNote: string | null;
   categoryLabel: string;
   result: EligibilityResult;
   /** 현장 신분증 확인 필요 (연령 제한 행사) */
@@ -101,6 +102,7 @@ export function buildEventDetailView(
     officialUrl: event.official_url,
     poster: event.poster,
     isDemo: event.is_demo,
+    demoNote: event.demo_note ?? null,
     categoryLabel: categoryLabel(event.category),
     result: judged.result,
     onsiteIdCheck: judged.age_check === "onsite_id_required",
