@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { CATEGORIES, REGION_GROUPS, regionGroupLabel } from "@/lib/participant/codes";
-import { homeHref, type HomeQuery } from "@/lib/participant/home/build-home";
+import { listHref, type ListQuery } from "@/lib/participant/list/classify-events";
 
 const chip =
   "relative inline-flex h-9 flex-none items-center gap-1 rounded-chip px-4 text-sm font-semibold whitespace-nowrap " +
@@ -11,7 +11,7 @@ const chipOff = "border border-line bg-surface text-text";
 const chipOn = "border border-charcoal bg-brand-lime text-charcoal";
 
 /** 지역(권역) 선택. JS 없이 동작하도록 details + 링크로 만든다. */
-export function RegionMenu({ query }: { query: HomeQuery }) {
+export function RegionMenu({ query, basePath = "/home" }: { query: ListQuery; basePath?: string }) {
   const options = [{ code: null, label: "전체 지역" }, ...REGION_GROUPS];
   return (
     <details className="group relative">
@@ -25,7 +25,7 @@ export function RegionMenu({ query }: { query: HomeQuery }) {
           return (
             <li key={o.code ?? "all"}>
               <Link
-                href={homeHref(query, { region: o.code })}
+                href={listHref(basePath, query, { region: o.code })}
                 aria-current={selected ? "true" : undefined}
                 className="flex h-11 items-center justify-between rounded-lg px-3 text-sm hover:bg-surface-muted"
               >
@@ -41,7 +41,7 @@ export function RegionMenu({ query }: { query: HomeQuery }) {
 }
 
 /** 카테고리 칩 (직접 조건 — 항상 적용) */
-export function CategoryChips({ query }: { query: HomeQuery }) {
+export function CategoryChips({ query, basePath = "/home" }: { query: ListQuery; basePath?: string }) {
   const options = [{ code: null, label: "전체" }, ...CATEGORIES];
   return (
     <nav aria-label="카테고리" className="-mx-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
@@ -51,7 +51,7 @@ export function CategoryChips({ query }: { query: HomeQuery }) {
           return (
             <li key={o.code ?? "all"}>
               <Link
-                href={homeHref(query, { category: o.code })}
+                href={listHref(basePath, query, { category: o.code })}
                 aria-current={selected ? "true" : undefined}
                 className={`${chip} ${selected ? chipOn : chipOff}`}
               >

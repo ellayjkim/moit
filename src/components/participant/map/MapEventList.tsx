@@ -1,0 +1,115 @@
+"use client";
+
+import { ChevronDown } from "lucide-react";
+import type { MapItemView } from "@/lib/participant/map/build-map";
+import { ApplicationStateLabel, DemoBadge, EligibilityBadge, PromotionBadge } from "../badges";
+import { EventPoster } from "../EventPoster";
+
+/** 지도 범위 안 행사 목록 (전체 → 선택 조건 확인 필요 → 참여할 수 없는 행사) */
+export function MapEventList({
+  items,
+  selectedId,
+  onSelect,
+}: {
+  items: MapItemView[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const main = items.filter((i) => i.group === "main");
+  const directUnknown = items.filter((i) => i.group === "direct_unknown");
+  const ineligible = items.filter((i) => i.group === "ineligible");
+
+  if (items.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-text-subtle">
+        이 지역에 조건에 맞는 행사가 없어요.
+        <br />
+        지도를 옮기거나 조건을 바꿔 보세요.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ul>
+        {main.map((item) => (
+          <li key={item.id}>
+            <MapListRow item={item} selected={item.id === selectedId} onSelect={onSelect} />
+          </li>
+        ))}
+      </ul>
+      <Group title="선택 조건 확인 필요" items={directUnknown} selectedId={selectedId} onSelect={onSelect} />
+      <Group title="참여할 수 없는 행사" items={ineligible} selectedId={selectedId} onSelect={onSelect} />
+    </div>
+  );
+}
+
+function Group({
+  title,
+  items,
+  selectedId,
+  onSelect,
+}: {
+  title: string;
+  items: MapItemView[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <details className="group rounded-button bg-surface-muted">
+      <summary className="flex h-11 cursor-pointer list-none items-center justify-between px-3 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
+        <span>
+          {title} <span className="font-display text-brand-purple">{items.length}</span>개 보기
+        </span>
+        <ChevronDown aria-hidden size={16} className="text-text-subtle transition-transform group-open:rotate-180" />
+      </summary>
+      <ul className="bg-surface px-1">
+        {items.map((item) => (
+          <li key={item.id}>
+            <MapListRow item={item} selected={item.id === selectedId} onSelect={onSelect} showReason />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function MapListRow({
+  item,
+  selected,
+  onSelect,
+  showReason = false,
+}: {
+  item: MapItemView;
+  selected: boolean;
+  onSelect: (id: string) => void;
+  showReason?: boolean;
+}) {
+  const { card } = item;
+  const meta = [card.schedule, card.place, card.fee].filter(Boolean).join(" · ");
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(item.id)}
+      aria-pressed={selected}
+      className={`flex w-full items-center gap-3 rounded-button border-b border-line px-2 py-3 text-left last:border-0 ${
+        selected ? "bg-lavender" : "hover:bg-surface-muted"
+      }`}
+    >
+      <EventPoster poster={card.poster} compact sizes="56px" className="relative h-[70px] w-14 flex-none" />
+      <span className="min-w-0 flex-1">
+        <span className="mb-1 flex flex-wrap gap-1">
+          {card.promoted && <PromotionBadge />}
+          <EligibilityBadge result={card.result} />
+          {card.applicationLabel && <ApplicationStateLabel label={card.applicationLabel} />}
+          {card.isDemo && <DemoBadge />}
+        </span>
+        <span className="block truncate text-sm font-bold">{card.title}</span>
+        <span className="block truncate text-xs text-text-muted">
+          {showReason && card.reasonText ? card.reasonText : meta}
+        </span>
+      </span>
+    </button>
+  );
+}
