@@ -1,0 +1,235 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { ArrowLeftRight, Ban, ChevronRight, Heart, MessageSquare, UserRound } from "lucide-react";
+import { DemoBadge } from "@/components/participant/badges";
+import { EventPoster } from "@/components/participant/EventPoster";
+import type { ApplicationItemView, MeView } from "@/lib/participant/me/build-me";
+import { loadMe } from "@/lib/participant/me/load-me";
+
+export const metadata: Metadata = {
+  title: "마이 · MOIT 모잇",
+};
+
+export default function MePage() {
+  return (
+    <div className="mx-auto w-full max-w-[720px] px-4 pt-4 pb-8 lg:pt-8">
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface-muted" aria-label="불러오는 중" />}>
+        <MeContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function MeContent() {
+  const view = await loadMe();
+  if (view.kind === "anon") return <AnonMe />;
+  return <MemberMe view={view} />;
+}
+
+function AnonMe() {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-card bg-lavender px-6 py-10 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-brand-purple">
+        <UserRound aria-hidden size={28} />
+      </span>
+      <h1 className="text-lg font-bold">로그인하고 내 행사를 관리해 보세요</h1>
+      <p className="text-sm text-text-muted">맞춤 조건 저장, 참가 신청 내역, 주최자 모드 전환을 쓸 수 있어요.</p>
+      <span
+        role="button"
+        aria-disabled="true"
+        title="로그인 기능 연동 예정"
+        className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
+      >
+        로그인하기
+      </span>
+      <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+    </div>
+  );
+}
+
+function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
+  const { upcoming, past } = view.applications;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span className="flex h-13 w-13 flex-none items-center justify-center rounded-full bg-lavender text-brand-purple">
+          <UserRound aria-hidden size={26} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="flex items-center gap-1.5 text-lg font-bold">
+            {view.nickname} <DemoBadge />
+          </h1>
+          <div className="mt-1 flex flex-wrap gap-1">
+            <Tag>개인 사용자 모드</Tag>
+            <Tag>{view.verifiedLabel}</Tag>
+          </div>
+        </div>
+        <Soon>편집</Soon>
+      </div>
+
+      <span
+        role="button"
+        aria-disabled="true"
+        title="로그인·주최자 화면 연동 후 사용할 수 있어요"
+        className="flex h-14 items-center gap-2 rounded-button bg-brand-lime px-4 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
+      >
+        <ArrowLeftRight aria-hidden size={18} />
+        <span className="flex-1">주최자 모드로 전환</span>
+        <span className="text-xs font-semibold text-charcoal/70">연동 예정</span>
+      </span>
+
+      <Card title="내 맞춤 조건" action={<Soon>수정</Soon>}>
+        <Row label="관심 분야">
+          <Chips items={view.preferences.interests} />
+        </Row>
+        <Row label="선호 지역">
+          <Chips items={view.preferences.regions} />
+        </Row>
+        <Row label="예산" last>
+          {view.preferences.budget}
+        </Row>
+        <p className="mt-2 text-xs text-text-subtle">맞춤 필터를 켜면 이 조건으로 걸러 봐요. 날짜는 화면에서 그때그때 골라요.</p>
+      </Card>
+
+      <Card title={<>내 정보 <span className="text-xs font-normal text-text-subtle">· 나만 볼 수 있어요</span></>}>
+        {view.info.map((row, i) => (
+          <Row key={row.label} label={row.label} last={i === view.info.length - 1}>
+            <span className="flex flex-wrap items-center gap-x-2">
+              {row.value}
+              {row.badge && <Tag>{row.badge}</Tag>}
+            </span>
+            {row.note && <span className="block text-xs text-text-subtle">{row.note}</span>}
+          </Row>
+        ))}
+      </Card>
+
+      <Card title={<>참가 신청 내역 <span className="font-display text-brand-purple">{upcoming.length + past.length}</span></>}>
+        {upcoming.length + past.length === 0 ? (
+          <p className="py-3 text-sm text-text-subtle">아직 신청한 행사가 없어요.</p>
+        ) : (
+          <>
+            <ul>
+              {upcoming.map((a) => (
+                <ApplicationRow key={a.eventId} item={a} />
+              ))}
+            </ul>
+            {past.length > 0 && (
+              <>
+                <p className="mt-3 mb-1 text-xs font-semibold text-text-subtle">지난 행사</p>
+                <ul>
+                  {past.map((a) => (
+                    <ApplicationRow key={a.eventId} item={a} />
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+        <p className="mt-2 text-xs text-text-subtle">알림은 없어요. 승인 여부는 여기서 확인해 주세요.</p>
+      </Card>
+
+      <ul className="rounded-card border border-line px-4">
+        <MenuRow icon={<Heart aria-hidden size={18} />} label="저장한 행사" />
+        <MenuRow icon={<MessageSquare aria-hidden size={18} />} label="내 커뮤니티 활동" />
+        <MenuRow icon={<Ban aria-hidden size={18} />} label="차단한 사용자" />
+      </ul>
+      <p className="text-xs text-text-subtle">‘시연용’ 이용자의 정보와 신청 내역은 예시 데이터예요.</p>
+    </div>
+  );
+}
+
+function ApplicationRow({ item }: { item: ApplicationItemView }) {
+  const tone =
+    item.statusTone === "accepted"
+      ? "bg-status-eligible-bg text-status-eligible-fg"
+      : item.statusTone === "pending"
+        ? "bg-lavender text-brand-purple-deep"
+        : "bg-status-ineligible-bg text-status-ineligible-fg";
+  const body = (
+    <>
+      <EventPoster poster={item.poster} compact sizes="44px" className="relative h-14 w-11 flex-none" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className={`inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-bold ${tone}`}>{item.statusLabel}</span>
+          <span className="text-[11px] text-text-subtle">{item.appliedText}</span>
+        </span>
+        <span className={`mt-0.5 block truncate text-sm font-semibold ${item.ended ? "text-text-muted" : ""}`}>{item.title}</span>
+        <span className="block truncate text-xs text-text-muted">{item.note ?? item.schedule}</span>
+      </span>
+      {item.href && <ChevronRight aria-hidden size={18} className="flex-none text-text-subtle" />}
+    </>
+  );
+  return (
+    <li className="border-b border-line last:border-0">
+      {item.href ? (
+        <Link href={item.href} className="flex items-center gap-3 py-3">
+          {body}
+        </Link>
+      ) : (
+        <div className="flex items-center gap-3 py-3">{body}</div>
+      )}
+    </li>
+  );
+}
+
+function Card({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-card border border-line p-4">
+      <div className="mb-1 flex items-center justify-between">
+        <h2 className="text-sm font-bold">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, children, last = false }: { label: string; children: ReactNode; last?: boolean }) {
+  return (
+    <div className={`flex gap-3 py-2.5 text-sm ${last ? "" : "border-b border-line"}`}>
+      <span className="w-20 flex-none text-text-subtle">{label}</span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function Chips({ items }: { items: string[] }) {
+  if (items.length === 0) return <span className="text-text-subtle">설정 안 함</span>;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {items.map((t) => (
+        <span key={t} className="inline-flex h-7 items-center rounded-chip bg-lavender px-2.5 text-xs font-semibold text-brand-purple-deep">
+          {t}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex h-6 items-center rounded-md bg-surface-muted px-2 text-xs font-semibold text-text-muted">
+      {children}
+    </span>
+  );
+}
+
+/** 연동 전 비활성 동작 */
+function Soon({ children }: { children: ReactNode }) {
+  return (
+    <span aria-disabled="true" title="로그인·저장 연동 후 사용할 수 있어요" className="text-xs font-semibold text-text-disabled">
+      {children}
+    </span>
+  );
+}
+
+function MenuRow({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <li className="flex h-12 items-center gap-3 border-b border-line text-sm text-text-muted last:border-0">
+      {icon}
+      <span className="flex-1">{label}</span>
+      <span className="text-xs text-text-disabled">준비 중</span>
+    </li>
+  );
+}

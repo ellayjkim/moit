@@ -4,6 +4,22 @@ import type { Viewer } from "@/lib/shared/eligibility/types";
 
 export const DEMO_PERSONA_COOKIE = "moit_demo_persona";
 
+/** 참가 신청 상태 (DATA_CONTRACT applications.status) */
+export type ApplicationStatus = "submitted" | "accepted" | "rejected" | "canceled";
+
+export interface DemoApplication {
+  event_id: string;
+  status: ApplicationStatus;
+  applied_at: string;
+}
+
+/** 저장 선호 (profiles: interests, preferred_regions, preferred_max_fee) */
+export interface SavedPreferences {
+  interests: string[] | null;
+  preferred_regions: string[] | null;
+  preferred_max_fee: number | null;
+}
+
 export interface DemoPersona {
   id: string;
   label: string;
@@ -11,6 +27,8 @@ export interface DemoPersona {
   nickname: string | null;
   /** null = 비로그인 */
   viewer: Viewer | null;
+  saved?: SavedPreferences;
+  applications?: DemoApplication[];
 }
 
 export const DEMO_PERSONAS: readonly DemoPersona[] = [
@@ -27,6 +45,12 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     description: "자기 신고 대학생 · 2000년생",
     nickname: "모잇러",
     viewer: { student_status: "student", student_verified: false, verified_university: null, birth_date: "2000-03-01" },
+    saved: { interests: ["performance", "exhibition"], preferred_regions: ["sinchon", "idae"], preferred_max_fee: 20000 },
+    applications: [
+      { event_id: "demo-band-live", status: "submitted", applied_at: "2026-11-30T21:10:00+09:00" },
+      { event_id: "demo-engineering-hof", status: "accepted", applied_at: "2026-11-28T13:02:00+09:00" },
+      { event_id: "real-yuldoguk-busking", status: "accepted", applied_at: "2026-08-30T19:40:00+09:00" },
+    ],
   },
   {
     id: "yonsei",
@@ -34,6 +58,11 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     description: "대학생 인증 완료 · 2004년생",
     nickname: "독수리",
     viewer: { student_status: "student", student_verified: true, verified_university: "yonsei", birth_date: "2004-05-10" },
+    saved: { interests: ["festival", "performance"], preferred_regions: ["sinchon"], preferred_max_fee: null },
+    applications: [
+      { event_id: "demo-yonsei-seminar", status: "accepted", applied_at: "2026-11-29T10:15:00+09:00" },
+      { event_id: "demo-closed-pub", status: "rejected", applied_at: "2026-11-25T22:40:00+09:00" },
+    ],
   },
   {
     id: "minor",
@@ -41,6 +70,8 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     description: "자기 신고 대학생 · 2008년생 (주류 기준 미충족)",
     nickname: "새내기",
     viewer: { student_status: "student", student_verified: false, verified_university: null, birth_date: "2008-03-01" },
+    saved: { interests: ["day_hof", "festival"], preferred_regions: ["hongdae", "hapjeong", "sangsu", "yeonnam", "mangwon"], preferred_max_fee: 10000 },
+    applications: [{ event_id: "demo-band-live", status: "canceled", applied_at: "2026-11-27T18:00:00+09:00" }],
   },
   {
     id: "non_student",
@@ -48,6 +79,8 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     description: "대학생 아님 · 1995년생",
     nickname: "동네주민",
     viewer: { student_status: "non_student", student_verified: false, verified_university: null, birth_date: "1995-07-20" },
+    saved: { interests: null, preferred_regions: null, preferred_max_fee: 0 },
+    applications: [],
   },
 ];
 
