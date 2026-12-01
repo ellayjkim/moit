@@ -219,7 +219,7 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
 /**
  * 실제 행사 포스터를 쓴 시연용 데이터 (팀 수집 시트, 2026-12-01).
  * - 포스터에 적힌 정보만 쓰고, 없는 정보는 추측하지 않고 비워 둔다('확인 필요').
- * - 지난 행사는 시연을 위해 날짜만 옮기고 demo_note로 밝힌다.
+ * - 일정은 실제 그대로 둔다. 지난 행사는 F1 규칙대로 목록·상세에서 자동 제외된다.
  */
 function buildPosterDemoEvents(
   at: ReturnType<typeof makeAt>,
@@ -255,11 +255,11 @@ function buildPosterDemoEvents(
       category: "performance",
       region_code: "sinchon",
       fee: 0,
-      // 실제 일정은 2026.09.02(수) 19:00 – 21:00. 시연을 위해 날짜만 옮겼다.
-      start_at: at(2, "19:00"),
-      end_at: at(2, "21:00"),
+      // 실제 일정 그대로(종료 행사). 홈·지도·상세에서는 자동 제외되고, 캘린더 지난 기록 등에 쓴다.
+      start_at: "2026-09-02T19:00:00+09:00",
+      end_at: "2026-09-02T21:00:00+09:00",
       official_url: "https://www.instagram.com/share/GkG7Zep0F",
-      demo_note: "실제 행사 포스터를 쓰고 날짜만 옮긴 시연용 데이터예요. 실제 일정은 2026.09.02(수)였어요.",
+      demo_note: "실제 행사 포스터와 일정이에요(종료된 행사).",
     },
     {
       ...base,

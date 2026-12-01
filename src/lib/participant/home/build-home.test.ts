@@ -119,3 +119,12 @@ describe("buildHomeView", () => {
     expect(view.main[0]).toMatchObject({ id: "demo-band-live", promoted: true });
   });
 });
+
+describe("실제 포스터 시연 데이터", () => {
+  it("종료된 율도국 버스킹(2026.09.02)은 홈 어디에도 나오지 않는다", () => {
+    const view = buildHomeView(buildMockEvents(NOW), null, ALL, NOW);
+    const all = [...view.main, ...view.directUnknown, ...view.ineligible].map((c) => c.id);
+    expect(all).not.toContain("real-yuldoguk-busking");
+    expect(all).toContain("real-press-on");
+  });
+});
