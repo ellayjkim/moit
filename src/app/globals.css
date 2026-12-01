@@ -1,26 +1,68 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * MOIT 공통 디자인 토큰 (UI_GUIDE v0.2)
+ * - 색상값은 여기서만 정의하고 화면 코드에서는 토큰 클래스만 쓴다 (예: bg-brand-lime, text-status-eligible-fg).
+ * - 라이트 모드만 지원한다 (MVP).
+ * - 로고 원본 색(#D9FB02 / #4C02AA)은 로고 파일 안에만 있고 UI 토큰으로 쓰지 않는다.
+ * - 상태 글자/배경 조합은 일반 텍스트 대비 4.5:1 이상을 확인했다.
+ */
+@theme {
+  /* 브랜드 */
+  --color-brand-lime: #c8ff00;
+  --color-brand-purple: #7524eb;
+  --color-brand-purple-deep: #5a16c2; /* 라벤더 위 글자·눌림 상태 */
+  --color-lavender: #f1e9ff;
+  --color-charcoal: #191919;
+
+  /* 중립 */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5f5f7;
+  --color-line: #e4e4ea;
+  --color-text: #191919;
+  --color-text-muted: #55555f;
+  --color-text-subtle: #6b6b76;
+  --color-text-disabled: #8a8a93; /* 비활성 전용 (대비 기준 예외) */
+
+  /* 참여 판정 상태 (F1) */
+  --color-status-eligible-bg: #e7f5eb;
+  --color-status-eligible-fg: #176b40;
+  --color-status-unknown-bg: #fff3d8;
+  --color-status-unknown-fg: #865100;
+  --color-status-verify-bg: #ffffff;
+  --color-status-verify-fg: #5a16c2;
+  --color-status-ineligible-bg: #efeff3;
+  --color-status-ineligible-fg: #6b6b76;
+
+  /* 기능 상태 */
+  --color-deadline: #865100; /* 신청 마감 예정 (황갈색) */
+  --color-danger: #b42318;
+  --color-danger-bg: #fdecec;
+
+  /* 글꼴: layout.tsx의 next/font 변수와 연결 */
+  --font-sans: var(--font-wanted-sans, "Apple SD Gothic Neo"), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk, system-ui), var(--font-wanted-sans, system-ui), system-ui, sans-serif;
+
+  /* 모서리 */
+  --radius-chip: 9999px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+/* iOS 확대 방지: 입력 글자 16px 이상 */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
 }

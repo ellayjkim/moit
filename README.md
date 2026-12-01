@@ -7,7 +7,7 @@
 ## 시작하기
 
 ```bash
-nvm use            # 또는 Node.js 22 사용
+nvm use            # .nvmrc의 22.23.5 (22.12 이상 22.x면 동작)
 npm install
 cp .env.example .env.local   # 값은 팀원에게 받아 채운다
 npm run dev
@@ -21,6 +21,7 @@ http://localhost:3000 에서 확인.
 | `npm run build` | 프로덕션 빌드 |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript 검사 |
+| `npm test` | 단위 테스트 (Vitest). F1 테스트 추가 전까지는 러너 실행 확인만 함 |
 
 ## 문서
 

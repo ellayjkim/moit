@@ -2,53 +2,83 @@
 
 > Claude Code와 ChatGPT Codex가 **함께 따르는 공통 규칙**이다. `CLAUDE.md`와 `AGENTS.md`는 모두 이 문서를 참조한다.
 > 이 문서는 공통 파일이다. 고치기 전에 변경 내용과 이유를 상대 담당자와 협의한다.
+> 2026-11-30: DATA_CONTRACT v1.0·UI_GUIDE v0.2 최종 협의(`docs/CONTRACT_REVIEW_v1.0_REPLY.md`)를 반영했다.
 
 ## 1. 서비스와 기준 문서
 
-대학생이 주최한 행사 중 **내가 실제로 참여할 수 있는 행사**를 걸러 보여 주고, 신청과 동행 모집(번개팟)까지 이어 주는 지도 기반 반응형 웹서비스. 모바일 브라우저 우선, 초기 지역 신촌·홍대.
+대학생이 주최한 행사 중 **내가 실제로 참여할 수 있는 행사**를 걸러 보여 주는 지도 기반 반응형 웹서비스다.
+
+- 신청, 행사별 공개 대화(번개팟), 함께 기획하기 커뮤니티까지 이어 준다.
+- 모바일 브라우저를 우선하고, 초기 지역은 신촌·홍대다.
 
 | 문서 | 내용 |
 |---|---|
-| `docs/MOIT_PRD.pdf` | 최종 PRD (기능 요구사항) |
-| `docs/DEVELOPMENT_RULES.md` | 이 문서 — 역할·폴더·브랜치·코딩 규칙 |
-| `docs/DATA_CONTRACT.md` | 공통 DB·데이터 규격 (Codex 초안 → 공동 확정) |
-| `docs/UI_GUIDE.md` | 공통 디자인 가이드라인 (공동 확정) |
+| `docs/MOIT_PRD.pdf` | 최초 PRD (기능 요구사항). 아래 문서와 다르면 아래 문서가 우선 |
+| `docs/DEVELOPMENT_RULES.md` | 이 문서 — 역할·폴더·라우트·브랜치·코딩 규칙 |
+| `docs/DATA_CONTRACT.md` | 공통 DB·데이터 규격 v1.0 (Codex 작성 → 공동 확정) |
+| `docs/F1_ELIGIBILITY_SPEC.md` | F1 참여 판정 규칙·테스트 표 (Claude 작성 → 공동 확정) |
+| `docs/UI_GUIDE.md` | 공통 디자인 가이드 v0.2 (공동 확정) |
+| `docs/CONTRACT_REVIEW_*.md` | 협의 기록 (회신 원문) |
 | `README.md`, `.env.example` | 실행 방법, 환경변수 이름 |
 
 역할 분담은 PRD 8장보다 **이 문서 2장이 우선**한다.
 
-**이번 개발 범위에서 제외:** 내부 결제(홍보 결제는 시연용 처리), 티켓 발행, 정산·환불, 실시간 개인 채팅, 네이티브 앱.
+**이번 개발 범위에서 제외되는 것**
 
-하나의 저장소·하나의 Next.js 프로젝트·하나의 Supabase DB를 함께 쓴다. 개인 사용자와 주최자는 별도 회원 유형이 아니라 **한 계정에서 모드를 전환**한다.
+- 실제 결제·정산·환불(홍보 결제는 시연용 처리), 티켓 발행
+- 개인 간 DM, 알림 기능
+- 네이티브 앱
+- AI 자연어 추천
+
+하나의 저장소, 하나의 Next.js 프로젝트, 하나의 Supabase DB를 함께 쓴다. 개인 사용자와 주최자는 별도 회원 유형이 아니라 **한 계정에서 모드를 전환**한다. 모드 쿠키는 화면 표시용이고 권한의 근거가 아니다.
 
 ## 2. 역할 분담
 
-### 개인 사용자 영역 — Claude Code
-메인 홈·행사 목록, 참여 가능 행사 필터링(F1 규칙 로직과 화면 모두), 네이버 지도 연동, 위치 기반 탐색, 행사 상세, 행사 참가 신청(이용자 측), 프리미엄 홍보 행사 **노출**, 브랜드 광고 배너 **노출**, 번개팟 커뮤니티, 행사 기획·수요조사 **참여**(투표·설문 응답), 마이페이지, 주최자 모드 전환
+A = Claude Code, B = ChatGPT Codex. 기능별 상세 경계는 `DATA_CONTRACT.md` 1장 표를 따른다.
 
-### 주최자·운영자 영역 — ChatGPT Codex
-주최자 대시보드, Gemini API 연동·AI 포스터 분석, 행사 정보 자동 추출·등록 양식, 행사 등록·수정·취소, 등록 행사 관리, 행사별 신청자 관리, 프리미엄 홍보 신청·끌어올리기·홍보 상태 관리·시연용 결제, 신규 행사 기획·사전 수요조사 **생성**, 투표·설문 결과 집계, 운영자 행사 검수 화면, 광고 등록·수정·노출 기간·활성화 관리
+### 개인 사용자·공용 커뮤니티 영역 — Claude Code (A)
 
-### F1 참여 가능 행사 걸러내기
-- 규칙 기반 걸러내기 로직과 필터 화면 모두 **Claude** 담당. 로직 위치: `src/lib/participant/filters/`
-- Codex는 AI 추출 결과를 `DATA_CONTRACT.md`에 정한 참여 조건 컬럼·열거값 그대로 `events`에 저장한다. 걸러내기는 그 컬럼만 읽는다.
-- 걸러내기 결과는 `참여 가능` / `확인 필요` / `제외` 세 가지. '확인 필요'는 목록에서 빼지 않고 따로 묶어 표시, 종료 행사는 자동 제외.
+- 탐색: 지도 홈(`/`), 홈 매거진, 행사 목록, 네이버 지도·위치 기반 탐색
+- F1 참여 판정 모듈과 필터 화면
+- 행사 화면: 행사 상세, 참가 신청(이용자 측 UX)
+- 노출: 프리미엄 홍보 행사 **노출**, 브랜드 광고 배너 **노출**
+- 커뮤니티: 행사별 실시간 번개팟 UX, 양 모드 공용 커뮤니티(글·댓글·선택 투표·작성자 결과)
+- 개인 영역: 개인 캘린더, 마이페이지(`/me`, 양 모드 공용), 모드 전환
+- 공통 레이아웃: 공통 헤더·5탭 내비게이션, 공통 UI 컴포넌트(배지·카드·칩·달력 등) 선작성. Codex가 리뷰하고 재사용한다.
+
+### 주최자·운영자·공통 DB 영역 — ChatGPT Codex (B)
+
+- 계정·DB: Supabase Auth·세션, 공통 DB·RLS·Storage·마이그레이션·생성 타입, 공통 서버 API(`/api/shared/*`)
+- 주최자 행사 관리: 대시보드, Gemini AI 포스터 분석·등록 양식, 행사 등록·수정·검수 요청·공개·취소·종료, 정원·수동 마감, 신청자 관리
+- 홍보·캘린더: 프리미엄 홍보 신청·누적 시간·일시정지·재개·시연 결제, 주최자 캘린더
+- 커뮤니티 서버: 커뮤니티·번개팟의 DB·권한·집계·Realtime 권한
+- 운영자 화면: 검수·신고·광고 관리
+
+### F1 참여 판정
+
+- 순수 판정 모듈 위치는 `src/lib/shared/eligibility/`다. **Claude**가 작성하고, 수정할 때는 양측이 리뷰한다. 규칙과 테스트 표는 `docs/F1_ELIGIBILITY_SPEC.md`에 있다.
+- Codex는 F4 신청 서버에서 같은 모듈로 최종 재검증한다. 클라이언트 계산은 화면용이며 권한의 근거가 아니다.
+- 판정 결과는 네 가지다: `참여 가능` / `확인 필요` / `인증 시 참여 가능` / `참여 불가`.
+  - '확인 필요'는 목록에서 빼지 않고 따로 묶는다.
+  - 종료 행사는 자동 제외한다.
+  - 주류 법정 연령 미충족 행사는 필터와 관계없이 노출하지 않는다.
 
 ### 홍보·광고 경계
+
 | | Codex | Claude |
 |---|---|---|
-| 프리미엄 홍보 | 신청, 끌어올리기, 홍보 상태 DB 저장, 시연용 결제 | 홍보 행사 조회 → 홈 상단 노출, '홍보' 표시, 이용자 참여 조건을 충족하는 범위에서만 노출 |
+| 프리미엄 홍보 | 신청·동의, 누적 활성 시간·일시정지·재개·종료, 홍보 상태 DB 저장, 시연용 결제 | 서버가 준 활성 상태로 홈 카테고리·지도 목록 우대, '홍보' 표시, 참여 가능(eligible) 이용자에게만 우대 |
 | 브랜드 광고 | 광고 이미지·링크 등록·수정, 노출 기간·활성화 관리(운영자 영역) | 홈 광고 배너 영역, 활성 광고 조회·노출, '광고' 표시, 클릭 시 링크 이동 |
 
 Claude는 홍보 신청·광고 관리 시스템을 만들지 않는다.
 
 ### 공통 환경 구축 담당
+
 | 항목 | 담당 |
 |---|---|
 | GitHub 저장소·공동 작업자 초대, Next.js 초기 프로젝트 | Claude Code 담당자 |
-| 공통 레이아웃(하단 내비게이션)·모드 전환 | Claude Code 담당자 (UI_GUIDE 확정 후) |
-| NAVER Maps·Geocoding API 발급 | Claude Code 담당자 |
-| Vercel 배포 | Claude Code 담당자 |
+| 공통 레이아웃(헤더·5탭)·모드 전환, 디자인 토큰·폰트·브랜드 자산 배치 | Claude Code 담당자 |
+| NAVER Maps·Geocoding API 발급, Vercel 배포 | Claude Code 담당자 |
 | Supabase 프로젝트, 공통 DB 설계·관리, 로그인·회원 인증 | Codex 담당자 |
 | Gemini API 발급 | Codex 담당자 |
 | 개발 규칙·데이터 규격, 디자인 가이드 | 공동 협의 |
@@ -59,47 +89,72 @@ Claude는 홍보 신청·광고 관리 시스템을 만들지 않는다.
 | 구분 | 기술 |
 |---|---|
 | 프레임워크 | Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript |
-| 스타일 | Tailwind CSS v4 (`src/app/globals.css`의 `@theme` 토큰) |
-| DB·회원·이미지 | Supabase (PostgreSQL, Auth, Storage) |
+| 스타일 | Tailwind CSS v4 (`src/app/globals.css`의 `@theme` 토큰), 라이트 모드만 |
+| 글꼴 | Wanted Sans(한글·본문, `src/app/fonts/` 가변 글꼴, `next/font/local`, SIL OFL 1.1), Space Grotesk(영문·숫자, `next/font/google`) |
+| 아이콘 | `lucide-react` (선 굵기 1.75~2) |
+| DB·회원·이미지·실시간 | Supabase (PostgreSQL, Auth, Storage, Realtime) — `@supabase/supabase-js`, `@supabase/ssr` |
 | 지도 | NAVER Maps API, Geocoding API |
 | AI | Gemini API(시연), Claude·ChatGPT 구독(시드 추출) — 같은 프롬프트·같은 JSON 형식 |
+| 테스트 | Vitest (`npm test`) — 순수 로직 단위 테스트 |
 | 배포 | Vercel |
-| 런타임 | Node.js 22 (`.nvmrc`), npm — `package-lock.json` 커밋, 버전 동일 유지 |
+| 런타임 | Node.js 22.12 이상 22.x (`engines`), 팀 검증 버전 22.23.5 (`.nvmrc`), npm — `package-lock.json` 커밋 |
 
 ## 4. 폴더 구조와 소유권
 
 ```
 src/
   app/
-    (participant)/      [Claude]  개인 사용자 화면 (URL에 그룹명 없음)
+    (participant)/      [Claude]  개인 사용자·공용 화면 (URL에 그룹명 없음)
     api/participant/    [Claude]
+    api/shared/         [Codex]   공통 서버 API (공개 행사·신청·광고 등)
+    auth/               [Codex]   로그인·가입 화면
     organizer/          [Codex]   주최자 화면 /organizer/*
     api/organizer/      [Codex]
     api/ai/             [Codex]   AI 포스터 분석
     admin/              [Codex]   운영자 화면 /admin/*
     layout.tsx          [공통]
-    globals.css         [공통]
-    page.tsx            [공통]    임시 — 홈은 (participant)/page.tsx 로 이동 예정
+    globals.css         [공통]    디자인 토큰
+    page.tsx            [공통]    임시 — 지도 홈은 (participant)/page.tsx 로 이동 예정
+    favicon.ico, icon.svg, apple-icon.png   [공통] 브랜드 아이콘
   components/
     participant/        [Claude]
     organizer/          [Codex]   (운영자 화면 컴포넌트 포함)
-    shared/             [공통]    UI_GUIDE 기준 공통 컴포넌트
+    shared/             [공통]    UI_GUIDE 기준 공통 컴포넌트 (Claude 선작성, Codex 리뷰)
   lib/
-    participant/        [Claude]  filters/ = F1 걸러내기 규칙 로직
-    organizer/          [Codex]
+    participant/        [Claude]
+    shared/eligibility/ [공통]    F1 판정 모듈 — 작성 Claude, 수정 시 양측 리뷰
+    shared/event-state/ [공통]    KST 날짜·행사 시간·접수 상태 순수 유틸 — 작성 Claude, 양측 리뷰 (위치 확정)
+    organizer/          [Codex]   홍보 사용 시간 계산(getPromotionUsage) 포함, Claude 리뷰
     gemini/             [Codex]   서버 전용
     supabase/           [공통]    작성: Codex
-  types/                [공통]    작성: Codex (DATA_CONTRACT 기준)
+  types/                [공통]    작성: Codex (DATA_CONTRACT 기준, database.ts = DB 생성 타입)
+public/brand/           [공통]    로고·워드마크 (원본 형태·색 변경 금지)
 supabase/migrations/    [공통]    DB 구조 생성·변경은 Codex 전담
 docs/                   [공통]
 CLAUDE.md               [Claude 지침]   AGENTS.md [Codex 지침]
-package.json, package-lock.json, next.config.ts, tsconfig.json,
+package.json, package-lock.json, next.config.ts, tsconfig.json, vitest.config.mts,
 eslint.config.mjs, .env.example, .gitignore, .nvmrc, README.md   [공통]
 ```
 
+### 라우트
+
+| 경로 | 화면 | 담당 |
+|---|---|---|
+| `/` | 지도 (기본 진입) | Claude |
+| `/home` | 홈 매거진 | Claude |
+| `/events/[id]`, `/events/[id]/chat` | 행사 상세, 번개팟 | Claude |
+| `/community` 이하 | 커뮤니티 (양 모드 공용, 내비게이션만 모드별) | Claude |
+| `/calendar` | 개인 캘린더 | Claude |
+| `/me` | 마이페이지 (양 모드 공용, 모드별 메뉴) | Claude |
+| `/organizer`, `/organizer/events` 이하, `/organizer/calendar` | 주최자 대시보드·행사 관리·캘린더 | Codex |
+| `/auth/*` | 로그인·가입 | Codex |
+| `/admin/*` | 운영자 | Codex |
+
+세부 경로는 구현하면서 충돌이 생기면 이 표를 함께 고친다. `/organizer/me`는 만들지 않는다.
+
 ## 5. 충돌 방지 규칙 (반드시 지킨다)
 
-1. 두 AI 모두 같은 최종 PRD와 이 문서를 기준으로 개발한다.
+1. 두 AI 모두 같은 기준 문서(1장 표)와 이 문서를 기준으로 개발한다.
 2. 각 AI는 **지정된 담당 폴더의 파일만** 수정한다.
 3. 상대방 담당 코드나 공통 파일을 임의로 수정·삭제하지 않는다. 필요하면 **무엇을·왜** 바꾸는지 먼저 설명하고 협의한다.
 4. **DB 구조 변경은 Codex 담당자가 전담**한다. Claude는 마이그레이션을 만들지 않고, 필요한 항목은 `docs/DATA_CONTRACT.md` 요청란에 적어 전달한다.
@@ -118,33 +173,37 @@ eslint.config.mjs, .env.example, .gitignore, .nvmrc, README.md   [공통]
 | 브랜치 | 용도 |
 |---|---|
 | `main` | 정상 작동하는 공통 프로젝트 |
-| `feature/shared-foundation` | 초기 공통 개발 환경 구축 |
-| `feature/participant` | Claude Code 담당 영역 |
-| `feature/organizer` | ChatGPT Codex 담당 영역 |
+| `feature/shared-<주제>` | 공통 환경·문서 작업 (예: `feature/shared-setup`) |
+| `feature/participant`, `feature/participant-<기능>` | Claude Code 담당 영역 |
+| `feature/organizer`, `feature/organizer-<기능>` | ChatGPT Codex 담당 영역 |
 
-- 공통 환경을 `main`에 통합한 뒤 `feature/participant`, `feature/organizer`를 `main`에서 만든다.
-- 기능이 완성되면 각자 브랜치 → `main` PR을 열고 상대방 검토 후 병합한다. 병합 후 각자 브랜치에 `main`을 다시 반영한다.
-- 공통 파일 변경은 기능 변경과 섞지 말고 별도 커밋(가능하면 별도 PR)으로 올린다.
-- 커밋 메시지: `<type>(<scope>): <요약>` — type `feat|fix|chore|docs|refactor|style|test`, scope `participant|organizer|admin|db|shared`. 예: `feat(participant): 홈 행사 카드 목록 추가`
-- PR 본문: 변경 이유, 확인 방법, 공통 파일 변경 여부.
+- 기능이 완성되면 각자 브랜치에서 `main`으로 PR을 열고, 상대방 검토 후 병합한다.
+- 병합 후 각자 브랜치에 `main`을 다시 반영한다.
+- 공통 파일 변경은 기능 변경과 섞지 말고 별도 커밋으로 올린다. 가능하면 별도 PR로 올린다.
+- 커밋 메시지는 `<type>(<scope>): <요약>` 형식이다.
+  - type: `feat|fix|chore|docs|refactor|style|test`
+  - scope: `participant|organizer|admin|db|shared`
+  - 예: `feat(participant): 홈 행사 카드 목록 추가`
+- PR 본문에는 변경 이유, 확인 방법, 공통 파일 변경 여부를 적는다.
 
 ## 7. 코딩 규칙
 
 - TypeScript strict. `any` 대신 `src/types`의 공통 타입 사용. DB 컬럼명·상태값은 `DATA_CONTRACT.md`와 똑같이 쓴다.
 - 기본은 Server Component, 상호작용이 필요한 컴포넌트만 `"use client"`.
 - import는 `@/` 별칭 (`@/lib/...`, `@/components/...`).
-- 파일명: 컴포넌트 `PascalCase.tsx`, 그 외 `kebab-case.ts`, 라우트 폴더는 소문자 kebab-case.
+- 파일명: 컴포넌트 `PascalCase.tsx`, 그 외 `kebab-case.ts`, 테스트 `*.test.ts`, 라우트 폴더는 소문자 kebab-case.
 - 화면 문구는 한국어, 코드 식별자는 영어.
-- 스타일은 Tailwind + `globals.css` 디자인 토큰. 색상값 하드코딩 금지. 공통 UI는 `src/components/shared` 사용.
-- 커밋 전 `npm run lint`, `npm run typecheck`, `npm run build` 통과.
+- 스타일은 Tailwind + `globals.css` 디자인 토큰(`bg-brand-lime`, `text-status-eligible-fg` 등). 색상값 하드코딩 금지. 공통 UI는 `src/components/shared` 사용.
+- 커밋 전 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` 통과.
 - 모바일 크롬·사파리에서 동작을 확인한다. 화면만이 아니라 실제 데이터와 연동해 작동해야 완료로 본다.
 
-### 데이터·AI 원칙 (PRD 6장)
-- 날짜·참가비·참여 대상 같은 명확한 조건 판단은 AI가 아니라 **규칙 기반 코드**가 한다.
-- AI 추출 시 불확실·누락 항목은 추측하지 않고 `'확인 필요'`로 남긴다. 주최자가 확인·수정한 뒤에만 최종 등록.
-- '확인 필요' 행사는 목록에서 빼지 않고 따로 묶어 표시한다. 종료된 행사는 자동 제외.
-- 현재 위치는 동의를 받아 주변 행사 표시에만 쓰고 저장하지 않는다.
-- 테스트용 가상 데이터는 실제 행사와 구분해 표시한다.
+### 데이터·AI 원칙
+
+- 날짜·참가비·참여 대상·연령 같은 명확한 조건 판단은 AI가 아니라 **규칙 기반 코드**(F1 모듈)가 한다.
+- AI 추출 시 불확실·누락 항목은 추측하지 않고 `'확인 필요'`로 남긴다. 주최자가 확인·수정한 뒤 검수 요청 → 운영자 승인 → 주최자 공개 순서로 등록된다.
+- '확인 필요' 행사는 목록에서 빼지 않고 따로 묶어 표시한다. 종료된 행사는 자동 제외한다.
+- 현재 위치는 동의를 받아 주변 행사 표시에만 쓰고 저장하지 않는다. 생년월일은 보호된 회원 정보로만 다루고 공개 DTO에 넣지 않는다.
+- 테스트용 가상 데이터는 `data_scope`로 실제 행사와 구분하고, 화면에 '시연' 표시를 한다.
 
 ## 8. 환경변수·보안
 
@@ -157,36 +216,31 @@ eslint.config.mjs, .env.example, .gitignore, .nvmrc, README.md   [공통]
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
-| 1 | GitHub 저장소·Next.js 초기 프로젝트 | 완료 (공동 작업자 초대 남음) |
-| 2 | Supabase 프로젝트 생성·공통 DB 설계 (Codex) | 대기 |
-| 3 | 폴더 구조·데이터 규격·AI 지침·디자인 확정 (공동) | 진행 중 |
-| 4 | 각자 개발 브랜치 생성 | |
-| 5 | 개인 사용자·주최자 기본 화면 병렬 개발 | |
-| 6 | 주최자 행사 등록 ↔ 개인 사용자 행사 조회 연동 | |
-| 7 | 네이버 지도·Gemini API 연동 | |
-| 8 | 행사 신청 ↔ 주최자 신청자 관리 연동 | |
-| 9 | 프리미엄 홍보·광고 | |
-| 10 | 번개팟, 행사 기획·수요조사 (간단 구현) | |
-| 11 | 운영자 화면·추가 기능 | |
-| 12 | 통합 테스트·오류 수정 | |
-| 13 | Vercel 배포·시연 준비 | |
+| 1 | GitHub 저장소·Next.js 초기 프로젝트, 공동 작업자 초대 | 완료 |
+| 2 | 데이터 규격·F1 명세·디자인 가이드 협의 | 완료 (확정본 문서 반영 중) |
+| 3 | 공통 설정: 패키지·폰트·토큰·브랜드 자산·개발 규칙 | 진행 중 (`feature/shared-setup`) |
+| 4 | Supabase 마이그레이션·공통 타입·RLS (Codex) | 대기 |
+| 5 | P0: 수동 등록·검수·공개 ↔ 지도·목록·상세, F1·F4·신청자 관리, AI 자동 채움 | |
+| 6 | P1: 홍보·광고·홈, 개인·주최자 캘린더 | |
+| 7 | P2: 커뮤니티·투표, 실시간 번개팟, 신고·차단 | |
+| 8 | P3: 참석 자기 기록, 대학 인증, 운영자 고도화 | |
+| 9 | 통합 테스트·오류 수정, Vercel 배포·시연 준비 | |
 
-> **3단계(데이터 규격·디자인) 확정 전까지 각자 영역의 본격적인 기능 개발을 시작하지 않는다.**
-> 일정이 밀리면 번개팟·행사 기획·운영자 화면부터 줄이고, 걸러내기·AI 포스터 분석·신청은 지킨다.
+> 일정이 밀리면 P3 → P2 순서로 줄이고, P0(승인·공개 최소 경로, 걸러내기, AI 포스터 분석, 신청)는 지킨다.
 
 ## 10. 필수 중간 연동 테스트 (공동)
 
-- [ ] 주최자가 등록하고 운영자가 승인한 행사가 개인 사용자 홈·지도에 표시된다
-- [ ] AI가 추출한 참여 조건이 개인 사용자 필터링에 정확히 반영된다
-- [ ] 개인 사용자가 신청하면 주최자 신청자 목록에 표시된다
-- [ ] 주최자가 끌어올린 행사가 홈에 '홍보' 행사로 표시된다
-- [ ] 주최자가 만든 설문에 응답하면 결과가 정상 집계된다
-- [ ] 주최자가 행사를 수정·취소하면 개인 사용자 화면에 반영된다
-- [ ] 다른 이용자의 신청 정보·개인정보에 무단 접근할 수 없다 (RLS)
+- [ ] 주최자가 등록하고 운영자가 승인한 뒤 주최자가 공개한 행사가 개인 사용자 홈·지도에 표시된다
+- [ ] AI가 추출하고 주최자가 확인한 참여 조건이 개인 사용자 판정에 정확히 반영된다
+- [ ] 개인 사용자가 신청하면 주최자 신청자 목록에 표시되고 정원이 반영된다
+- [ ] 홍보 중인 행사가 참여 가능 이용자에게만 '홍보'로 우대된다. 만석·수동 마감 때는 일시정지된다
+- [ ] 커뮤니티 투표 응답이 정상 집계되고 작성자만 개인별 응답을 본다
+- [ ] 주최자가 행사를 수정·취소하면 개인 사용자 화면과 번개팟에 반영된다
+- [ ] 다른 이용자의 신청 정보·생년월일 등 개인정보에 무단 접근할 수 없다 (RLS)
 
 ## 11. 미결 사항
 
-- [ ] DB 스키마·RLS·생성 타입 (Codex) → `DATA_CONTRACT.md`
-- [ ] 로그인 수단과 운영자 권한 판별 방식 (Codex)
-- [ ] UI_GUIDE 전 항목, 모드 전환 방식
-- [ ] 끌어올리기 가격·횟수, 포스터 추출 정확도 목표치, 최종 발표일
+- [ ] DATA_CONTRACT v1.0 확정본, 마이그레이션·RLS·생성 타입 (Codex)
+- [ ] F1 명세 8장 '남은 확인' 3건 (공통 유틸 위치, 필드명, 연령 기준일)
+- [ ] 대학·지역 표준 코드 목록 (Claude 초안 → Codex 저장 표현)
+- [ ] 홍보 가격·판매 형태(시연), 포스터 추출 정확도 목표치, 최종 발표일
