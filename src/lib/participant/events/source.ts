@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { preferencesFromProfile } from "@/lib/shared/eligibility/preferences";
 import type { Preferences, Viewer } from "@/lib/shared/eligibility/types";
 import { DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
-import { buildMockAds, buildMockEvents } from "./mock-events";
+import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
 
 export async function getPublicEvents(now: number): Promise<ParticipantEvent[]> {
@@ -40,6 +40,14 @@ export async function getViewerProfile(): Promise<{ nickname: string } | null> {
 
 export async function getDemoPersona(): Promise<DemoPersona> {
   return findPersona((await cookies()).get(DEMO_PERSONA_COOKIE)?.value);
+}
+
+/**
+ * 내 신청·저장 기록에 필요한 행사 (종료·취소 포함). 목록·지도용 공개 조회와 달리 취소된 행사도 요약을 보여 준다.
+ * DB 연동 후에는 본인 applications·saved_events에 연결된 events를 조회한다.
+ */
+export async function getMyRecordEvents(now: number): Promise<ParticipantEvent[]> {
+  return [...buildMockEvents(now), buildCanceledDemoEvent(now)];
 }
 
 export async function getPublicEventById(id: string, now: number): Promise<ParticipantEvent | null> {

@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { findPersona } from "@/lib/participant/demo/personas";
+import { buildCanceledDemoEvent, buildMockEvents } from "@/lib/participant/events/mock-events";
+import { NOW } from "@/lib/shared/eligibility/test-fixtures";
+import { buildCalendarView, calendarHref, parseCalendarQuery } from "./build-calendar";
+
+const events = [...buildMockEvents(NOW), buildCanceledDemoEvent(NOW)];
+
+function view(personaId: string, month = "2026-12", date = "2026-12-01") {
+  const v = buildCalendarView(findPersona(personaId), events, { month, date }, NOW);
+  if (v.kind !== "member") throw new Error("member expected");
+  return v;
+}
+const cell = (v: ReturnType<typeof view>, date: string) => v.weeks.flat().find((c) => c.date === date)!;
+
+describe("parseCalendarQuery", () => {
+  it("기본은 오늘이 있는 달·오늘, 잘못된 값은 무시", () => {
+    expect(parseCalendarQuery({}, NOW)).toEqual({ month: "2026-12", date: "2026-12-01" });
+    expect(parseCalendarQuery({ month: "2026-13" }, NOW)).toEqual({ month: "2026-12", date: "2026-12-01" });
+    expect(parseCalendarQuery({ month: "2026-09" }, NOW)).toEqual({ month: "2026-09", date: "2026-09-01" });
+    expect(parseCalendarQuery({ date: "2026-12-06" }, NOW)).toEqual({ month: "2026-12", date: "2026-12-06" });
+  });
+});
+
+describe("buildCalendarView", () => {
+  it("비로그인은 로그인 안내", () => {
+    expect(buildCalendarView(findPersona("anon"), events, { month: "2026-12", date: "2026-12-01" }, NOW)).toEqual({ kind: "anon" });
+  });
+
+  it("2026년 12월: 화요일 시작, 5주, 오늘 표시", () => {
+    const v = view("student");
+    expect(v.monthLabel).toBe("2026. 12");
+    expect(v.weeks).toHaveLength(5);
+    expect(v.weeks[0].map((c) => c.inMonth)).toEqual([false, false, true, true, true, true, true]);
+    expect(cell(v, "2026-12-01")).toMatchObject({ isToday: true, isSelected: true });
+    expect(cell(v, "2026-12-06").isSunday).toBe(true);
+    expect(v.prevHref).toBe(calendarHref("2026-11"));
+    expect(v.nextHref).toBe(calendarHref("2027-01"));
+  });
+
+  it("점: 참여 예정·저장·취소됨·저장한 행사의 신청 마감", () => {
+    const v = view("student");
+    expect(cell(v, "2026-12-06").marks).toEqual(["going", "saved"]); // 밴드 공연: 신청 + 저장
+    expect(cell(v, "2026-12-05").marks).toEqual(["going"]); // 일일호프 승인
+    expect(cell(v, "2026-12-12").marks).toEqual(["saved", "canceled"]); // 취소된 보드게임 + 저장한 PRESS ON 기간
+    expect(cell(v, "2026-12-09").marks).toEqual(["deadline"]); // 재즈 나이트 저장, 마감 12.09
+    expect(cell(v, "2026-12-11").marks).toEqual(["saved"]); // PRESS ON 여러 날
+    expect(cell(v, "2026-12-17").marks).toEqual(["saved"]);
+    expect(cell(v, "2026-12-18").marks).toEqual([]);
+  });
+
+  it("신청과 저장이 겹치면 카드 하나", () => {
+    const v = view("student", "2026-12", "2026-12-06");
+    expect(v.selectedLabel).toBe("12.06 (일)");
+    expect(v.cards).toHaveLength(1);
+    expect(v.cards[0].badges.map((b) => b.label)).toEqual(["참여 예정", "승인 대기", "저장함"]);
+    expect(v.cards[0].meta).toBe("18:00 – 21:00 · 신촌");
+  });
+
+  it("취소된 행사는 회색 카드 + 신청 요약, 링크 없음", () => {
+    const card = view("student", "2026-12", "2026-12-12").cards.find((c) => c.eventId === "demo-canceled-boardgame")!;
+    expect(card).toMatchObject({ tone: "canceled", href: null });
+    expect(card.badges.map((b) => b.label)).toEqual(["행사 취소됨", "승인 대기"]);
+    expect(card.note).toContain("내 신청 요약은 남아 있어요");
+  });
+
+  it("마감일 카드: 저장한 행사의 신청 마감 D-day", () => {
+    const card = view("student", "2026-12", "2026-12-09").cards[0];
+    expect(card.eventId).toBe("demo-campus-jazz");
+    expect(card.badges.map((b) => b.label)).toEqual(["저장함", "신청 마감 D-8"]);
+    expect(card.note).toBe("오늘이 신청 마감일이에요");
+  });
+
+  it("지난 기록: 9월로 넘기면 종료된 버스킹이 '지난 행사'로", () => {
+    const v = view("student", "2026-09", "2026-09-02");
+    expect(cell(v, "2026-09-02").marks).toEqual(["going"]);
+    expect(v.cards[0]).toMatchObject({ eventId: "real-yuldoguk-busking", tone: "past", href: null });
+    expect(v.cards[0].badges[0].label).toBe("지난 행사");
+  });
+});

@@ -36,6 +36,17 @@ describe("buildMeView", () => {
     expect(past[0]).toMatchObject({ eventId: "real-yuldoguk-busking", href: null, statusLabel: "종료된 행사", note: null });
   });
 
+  it("취소된 행사 신청은 '행사 취소됨'으로 요약만 남는다", async () => {
+    const { buildCanceledDemoEvent } = await import("@/lib/participant/events/mock-events");
+    const view = buildMeView(findPersona("student"), [...events, buildCanceledDemoEvent(NOW)], NOW);
+    if (view.kind !== "member") throw new Error();
+    expect(view.applications.past.find((a) => a.eventId === "demo-canceled-boardgame")).toMatchObject({
+      statusLabel: "행사 취소됨",
+      note: "주최자가 행사를 취소했어요",
+      href: null,
+    });
+  });
+
   it("연세대 인증 학생: 인증 표시, 거절된 신청", () => {
     const v = member("yonsei");
     expect(v.verifiedLabel).toBe("연세대학교 인증");

@@ -308,6 +308,35 @@ function buildPosterDemoEvents(
   ];
 }
 
+/** 취소된 행사 (목록·지도에서는 자동 제외, 캘린더·신청 내역에는 요약이 남는다) */
+export function buildCanceledDemoEvent(now: number): ParticipantEvent {
+  const at = makeAt(now);
+  return {
+    ...DEFAULTS,
+    is_demo: true,
+    application_url: null,
+    official_url: null,
+    updated_at: at(-1, "09:00"),
+    id: "demo-canceled-boardgame",
+    title: "연말 보드게임 파티",
+    organizer_name: "보드게임 동아리",
+    venue_name: "신촌 ○○카페",
+    poster: { kind: "block", tone: "muted", kicker: "BOARD GAME", headline: "YEAR\nEND\nPLAY" },
+    category: "festival",
+    region_code: "sinchon",
+    latitude: 37.5566,
+    longitude: 126.9372,
+    fee: 5000,
+    status: "canceled",
+    start_at: at(11, "19:00"),
+    end_at: at(11, "22:00"),
+    application_start_at: at(-6),
+    application_deadline: at(10),
+    capacity_limit: 20,
+    current_count: 12,
+  };
+}
+
 export function buildMockAds(): BrandAd[] {
   return [
     {

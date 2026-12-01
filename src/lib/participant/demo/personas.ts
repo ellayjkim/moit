@@ -29,6 +29,8 @@ export interface DemoPersona {
   viewer: Viewer | null;
   saved?: SavedPreferences;
   applications?: DemoApplication[];
+  /** 관심 저장한 행사 id */
+  saved_event_ids?: string[];
 }
 
 export const DEMO_PERSONAS: readonly DemoPersona[] = [
@@ -50,7 +52,9 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
       { event_id: "demo-band-live", status: "submitted", applied_at: "2026-11-30T21:10:00+09:00" },
       { event_id: "demo-engineering-hof", status: "accepted", applied_at: "2026-11-28T13:02:00+09:00" },
       { event_id: "real-yuldoguk-busking", status: "accepted", applied_at: "2026-08-30T19:40:00+09:00" },
+      { event_id: "demo-canceled-boardgame", status: "submitted", applied_at: "2026-11-26T20:30:00+09:00" },
     ],
+    saved_event_ids: ["demo-band-live", "demo-flea-market", "real-press-on", "demo-campus-jazz"],
   },
   {
     id: "yonsei",
@@ -63,6 +67,7 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
       { event_id: "demo-yonsei-seminar", status: "accepted", applied_at: "2026-11-29T10:15:00+09:00" },
       { event_id: "demo-closed-pub", status: "rejected", applied_at: "2026-11-25T22:40:00+09:00" },
     ],
+    saved_event_ids: ["demo-winter-festa", "demo-dance-crew"],
   },
   {
     id: "minor",

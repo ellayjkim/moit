@@ -84,9 +84,9 @@ export function buildMeView(persona: DemoPersona, events: readonly ParticipantEv
       poster: event.poster,
       schedule: formatEventSchedule(event),
       href: ended ? null : `/events/${event.id}`,
-      statusLabel: ended && app.status === "accepted" ? "종료된 행사" : status.label,
+      statusLabel: event.status === "canceled" ? "행사 취소됨" : ended && app.status === "accepted" ? "종료된 행사" : status.label,
       statusTone: ended ? "muted" : status.tone,
-      note: ended ? null : note,
+      note: event.status === "canceled" ? "주최자가 행사를 취소했어요" : ended ? null : note,
       appliedText: applied === null ? "" : `${formatMonthDayWeekdayTime(applied)} 신청`,
       ended,
     };
