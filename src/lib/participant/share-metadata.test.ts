@@ -10,12 +10,19 @@ const events = buildMockEvents(NOW);
 const detail = (id: string) => buildEventDetailView(events.find((e) => e.id === id)!, null, NOW)!;
 
 describe("링크 공유 미리보기", () => {
-  it("행사: 일시·장소·참가비·주최, 실제 포스터가 있으면 포스터 이미지", () => {
-    const meta = eventShareMetadata(detail("real-press-on"));
-    expect(meta.title).toBe("PRESS ON — 판화미디어전공 졸업작품전 · MOIT 모잇");
+  it("행사: 일시·장소·참가비·주최, SVG 포스터는 메신저가 못 읽어 기본 이미지", () => {
+    const meta = eventShareMetadata(detail("demo-print-works"));
+    expect(meta.title).toBe("프린트 워크스 — 판화 전공 졸업작품전 · MOIT 모잇");
     expect(meta.description).toContain("2026.12.11(금) 10:00");
     expect(meta.description).toContain("무료");
-    expect(meta.openGraph?.images).toEqual([{ url: "/demo/posters/press-on.jpg", alt: "PRESS ON 졸업작품전 포스터" }]);
+    expect(meta.openGraph?.images).toEqual([{ url: DEFAULT_SHARE_IMAGE, alt: "MOIT 모잇" }]);
+  });
+
+  it("행사: 래스터 포스터 이미지는 그대로 큰 이미지로", () => {
+    const view = { ...detail("demo-print-works"), poster: { kind: "image" as const, url: "/posters/a.jpg", alt: "포스터" } };
+    const meta = eventShareMetadata(view);
+    expect(meta.openGraph?.images).toEqual([{ url: "/posters/a.jpg", alt: "포스터" }]);
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
   it("행사: 포스터 이미지가 없으면 기본 이미지, 판정 문구는 넣지 않음", () => {

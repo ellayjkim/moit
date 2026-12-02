@@ -19,13 +19,18 @@ export function eventShareMetadata(view: EventDetailView): Metadata {
     [row("일시"), row("장소"), row("참가비"), view.organizer && `주최 ${view.organizer}`].filter(Boolean).join(" · "),
     120,
   );
-  const image = view.poster.kind === "image" ? { url: view.poster.url, alt: view.poster.alt } : { url: DEFAULT_SHARE_IMAGE, alt: SITE };
+  // 메신저 미리보기는 SVG를 지원하지 않으므로 래스터(jpg·png 등) 포스터만 쓴다.
+  const usePoster = view.poster.kind === "image" && !view.poster.url.toLowerCase().endsWith(".svg");
+  const image =
+    usePoster && view.poster.kind === "image"
+      ? { url: view.poster.url, alt: view.poster.alt }
+      : { url: DEFAULT_SHARE_IMAGE, alt: SITE };
   const title = `${view.title} · ${SITE}`;
   return {
     title,
     description,
     openGraph: { type: "website", siteName: SITE, title: view.title, description, images: [image] },
-    twitter: { card: view.poster.kind === "image" ? "summary_large_image" : "summary", title: view.title, description },
+    twitter: { card: usePoster ? "summary_large_image" : "summary", title: view.title, description },
   };
 }
 
