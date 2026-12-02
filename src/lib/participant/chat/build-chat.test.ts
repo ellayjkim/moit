@@ -73,7 +73,7 @@ describe("buildChatView", () => {
   });
 
   it("보관 기간이 지난 방(9월 버스킹)과 주류 기준 미충족 이용자는 접근 불가", () => {
-    expect(buildChatView(byId("real-yuldoguk-busking"), VIEWERS.U, [], NOW)).toBeNull();
+    expect(buildChatView(byId("demo-street-busking"), VIEWERS.U, [], NOW)).toBeNull();
     expect(buildChatView(byId("demo-engineering-hof"), uBorn("2010-01-01"), [], NOW)).toBeNull();
   });
 
