@@ -156,6 +156,11 @@ async function main() {
     for (const e of added) console.log(`  + ${e.title} (${e.schedule})`);
     for (const e of changed) console.log(`  ~ ${e.title} (${e.schedule})`);
     for (const e of removed) console.log(`  - ${e.title} (${e.schedule})`);
+
+    // 지도 좌표가 없는 장소 안내 (venue-places.json에 주소를 넣고 geocode-venues.mjs 실행)
+    const places = JSON.parse(readFileSync(join(HERE, "venue-places.json"), "utf8")).places;
+    const missing = [...new Set(events.map((e) => e.venue).filter((v) => v && !(v in places)))];
+    for (const v of missing) console.log(`  ? 지도 주소 필요: ${v} → venue-places.json`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

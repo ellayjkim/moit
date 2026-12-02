@@ -10,6 +10,7 @@ import {
   parseSheetRegion,
   parseSheetSchedule,
   sheetRowToEvent,
+  venueCoordinates,
   type SheetRow,
 } from "./sheet-events";
 
@@ -84,6 +85,14 @@ describe("수집 시트 해석", () => {
     expect(formatEventSchedule(span)).toBe("12.07(월) – 12.12(토)");
     const past = sheetRowToEvent(row({ schedule: "2026.09.02" }));
     expect(evaluateEligibility(past, null, NOW).application).toBeNull(); // 종료 → 목록에서 자동 제외
+  });
+
+  it("장소 좌표: 주소를 확인한 장소만 지도에 놓고, 모르는 장소는 null", () => {
+    expect(venueCoordinates("신촌 바플라이 2호점")).toMatchObject({ latitude: expect.any(Number), longitude: expect.any(Number) });
+    expect(sheetRowToEvent(row()).latitude).toBeCloseTo(37.558, 2);
+    expect(venueCoordinates("홍대 씨어터")).toBeNull(); // 같은 이름이 여러 곳이라 주소 미확정
+    expect(venueCoordinates("어딘가")).toBeNull();
+    expect(sheetRowToEvent(row({ venue: "어딘가" })).latitude).toBeNull();
   });
 
   it("시트 데이터 파일 전체가 변환된다", () => {

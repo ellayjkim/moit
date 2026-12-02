@@ -6,6 +6,7 @@
 import { DAY_MS, parseDate } from "@/lib/shared/event-state/kst";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
 import sheet from "./sheet-events.json";
+import venues from "./venue-places.json";
 
 export interface SheetRow {
   id: string;
@@ -18,6 +19,19 @@ export interface SheetRow {
   fee: string;
   source_url: string | null;
   poster_file: string | null;
+}
+
+interface VenuePlace {
+  address: string | null;
+  place: string | null;
+  lat?: number;
+  lng?: number;
+}
+
+/** 시트 '장소' 문구 → 지도 좌표 (venue-places.json, 주소 확인된 곳만). 모르면 null → 지도에서 빠진다 */
+export function venueCoordinates(venue: string): { latitude: number; longitude: number } | null {
+  const p = (venues.places as Record<string, VenuePlace>)[venue.trim()];
+  return p && typeof p.lat === "number" && typeof p.lng === "number" ? { latitude: p.lat, longitude: p.lng } : null;
 }
 
 /** 서버 설정: 내부 확인용 실제 행사 데이터·포스터 사용 여부 (NEXT_PUBLIC 금지) */
@@ -78,6 +92,7 @@ export function sheetRowToEvent(row: SheetRow): ParticipantEvent {
   const range = parseSheetSchedule(row.schedule);
   const start = range ? `${range.from}T00:00:00+09:00` : null;
   const end = range ? new Date(Date.parse(`${range.to}T00:00:00+09:00`) + DAY_MS).toISOString() : null;
+  const coords = venueCoordinates(row.venue);
   const source = row.source_url && /^https?:\/\//.test(row.source_url) ? row.source_url : null;
   return {
     id: row.id,
@@ -91,8 +106,8 @@ export function sheetRowToEvent(row: SheetRow): ParticipantEvent {
     official_url: source,
     updated_at: null,
     ended_at: null,
-    latitude: null,
-    longitude: null,
+    latitude: coords?.latitude ?? null,
+    longitude: coords?.longitude ?? null,
     status: "active",
     start_at: start,
     end_at: end,
