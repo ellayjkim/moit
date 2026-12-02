@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { block, DEMO_SAFETY_COOKIE, EMPTY_SAFETY, isReportReason, parseSafetyStore, report, unblock, type SafetyState } from "./store";
+import { getCommunityPosts } from "@/lib/participant/community/source";
 import { resolveTarget } from "./targets";
 
 const COOKIE_OPTIONS = { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 7 } as const;
@@ -22,7 +23,8 @@ async function update(fn: (state: SafetyState, persona: { id: string; nickname: 
 
 /** 신고 (Server Action, 시연용). 같이 차단을 고르면 작성자도 차단한다. 연동 후에는 reports API로 보낸다. */
 export async function submitReport(formData: FormData) {
-  const resolved = resolveTarget(formData.get("target"), Date.now());
+  const now = Date.now();
+  const resolved = resolveTarget(formData.get("target"), now, await getCommunityPosts(now));
   const reason = formData.get("reason");
   if (!resolved || !isReportReason(reason)) redirect("/community");
   const alsoBlock = formData.get("block") === "on";
@@ -36,7 +38,8 @@ export async function submitReport(formData: FormData) {
 
 /** 작성자 차단 (메시지·글·댓글 메뉴에서). 작성자는 대상에서 다시 찾는다. */
 export async function blockAuthor(formData: FormData) {
-  const resolved = resolveTarget(formData.get("target"), Date.now());
+  const now = Date.now();
+  const resolved = resolveTarget(formData.get("target"), now, await getCommunityPosts(now));
   if (!resolved) redirect("/community");
   await update((state, persona) => (resolved.author === persona.nickname ? null : block(state, resolved.author)));
   redirect(`${resolved.backHref}?blocked=1`);

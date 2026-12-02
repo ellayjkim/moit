@@ -150,7 +150,13 @@ function MemberMe({ view, blockedCount }: { view: Extract<MeView, { kind: "membe
             <ChevronRight aria-hidden size={18} className="text-text-subtle" />
           </Link>
         </li>
-        <MenuRow icon={<MessageSquare aria-hidden size={18} />} label="내 커뮤니티 활동" />
+        <li className="border-b border-line">
+          <Link href="/me/community" className="flex h-12 items-center gap-3 text-sm">
+            <MessageSquare aria-hidden size={18} className="text-brand-purple" />
+            <span className="flex-1">내 커뮤니티 활동</span>
+            <ChevronRight aria-hidden size={18} className="text-text-subtle" />
+          </Link>
+        </li>
         <li className="border-b border-line last:border-0">
           <Link href="/me/blocked" className="flex h-12 items-center gap-3 text-sm">
             <Ban aria-hidden size={18} className="text-text-subtle" />
@@ -261,15 +267,5 @@ function Soon({ children }: { children: ReactNode }) {
     <span aria-disabled="true" title="로그인·저장 연동 후 사용할 수 있어요" className="text-xs font-semibold text-text-disabled">
       {children}
     </span>
-  );
-}
-
-function MenuRow({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <li className="flex h-12 items-center gap-3 border-b border-line text-sm text-text-muted last:border-0">
-      {icon}
-      <span className="flex-1">{label}</span>
-      <span className="text-xs text-text-disabled">준비 중</span>
-    </li>
   );
 }

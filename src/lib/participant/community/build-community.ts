@@ -131,7 +131,9 @@ export interface PostDetailView {
   title: string;
   body: string;
   poll: PollView | null;
-  comments: { id: string; author: string; body: string | null; timeText: string }[];
+  comments: { id: string; author: string; body: string | null; timeText: string; mine: boolean }[];
+  /** 이 브라우저에서 내가 쓴 글 (삭제·작성자 결과) */
+  mine: boolean;
 }
 
 /** 신고·차단 반영: 차단한 사용자의 글·댓글은 빼고, 내가 신고한 글은 목록에서 빼고 댓글은 나에게만 가린다 */
@@ -158,6 +160,7 @@ export function buildPostDetail(
   myChoice: string | null,
   now: number,
   reportedCommentIds: readonly string[] = [],
+  me: string | null = null,
 ): PostDetailView {
   return {
     id: post.id,
@@ -173,7 +176,9 @@ export function buildPostDetail(
       author: c.author,
       body: reportedCommentIds.includes(c.id) ? null : c.body,
       timeText: formatRelative(c.created_at, now),
+      mine: me !== null && c.persona_id === me,
     })),
+    mine: me !== null && post.persona_id === me,
   };
 }
 
@@ -187,9 +192,12 @@ export function validateDraft(draft: {
   if (!draft.title.trim()) errors.push("제목을 입력해 주세요.");
   if (draft.title.trim().length > 60) errors.push("제목은 60자까지 쓸 수 있어요.");
   if (!draft.body.trim()) errors.push("본문을 입력해 주세요.");
+  if (draft.body.trim().length > 2000) errors.push("본문은 2,000자까지 쓸 수 있어요.");
   if (draft.poll) {
     const options = draft.poll.options.map((o) => o.trim()).filter(Boolean);
     if (!draft.poll.question.trim()) errors.push("투표 질문을 입력해 주세요.");
+    if (draft.poll.question.trim().length > 60) errors.push("투표 질문은 60자까지 쓸 수 있어요.");
+    if (options.some((o) => o.length > 30)) errors.push("선택지는 30자까지 쓸 수 있어요.");
     if (options.length < 2 || options.length > 6) errors.push("선택지는 2~6개로 만들어 주세요.");
     if (new Set(options).size !== options.length) errors.push("같은 선택지가 있어요.");
     if (!draft.poll.closesAt) errors.push("투표 마감 일시를 골라 주세요.");

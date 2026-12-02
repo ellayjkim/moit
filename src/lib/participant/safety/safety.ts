@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { DEMO_SAFETY_COOKIE, EMPTY_SAFETY, NO_FILTER, parseSafetyStore, toFilter, type SafetyFilter, type SafetyState } from "./store";
+import { getCommunityPosts } from "@/lib/participant/community/source";
 import { resolveTarget } from "./targets";
 
 /** 현재 시연용 이용자의 차단·신고 기록 (비로그인은 빈 기록) */
@@ -21,6 +22,7 @@ export async function getMySafetyFilter(): Promise<SafetyFilter> {
 /** 신고 화면 데이터: 대상 확인 + 이용자 + 내 신고 기록 */
 export async function loadReport(target: unknown) {
   await connection();
+  const now = Date.now();
   const [persona, safety] = await Promise.all([getDemoPersona(), getMySafety()]);
-  return { target: resolveTarget(target, Date.now()), persona, safety };
+  return { target: resolveTarget(target, now, await getCommunityPosts(now)), persona, safety };
 }

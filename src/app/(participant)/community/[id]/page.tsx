@@ -10,6 +10,7 @@ import { CommentForm } from "@/components/participant/community/CommentForm";
 import { PollCard } from "@/components/participant/community/PollCard";
 import { SafetyActions, SafetyNotice } from "@/components/participant/SafetyActions";
 import { DetailTopBar } from "@/components/participant/DetailTopBar";
+import { deleteComment, deletePost } from "@/lib/participant/community/actions";
 import { loadPost } from "@/lib/participant/community/load-community";
 import { postShareMetadata } from "@/lib/participant/share-metadata";
 
@@ -37,13 +38,18 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const post = await loadPost(id);
   if (!post) notFound();
-  const { view, loggedIn, myNickname, hiddenReason, blockedCommentCount } = post;
+  const { view, loggedIn, myNickname, hiddenReason, blockedCommentCount, authorResults } = post;
   const canAct = (author: string) => loggedIn && author !== myNickname;
 
   return (
     <>
       <DetailTopBar title={view.typeLabel} fallbackHref="/community" share={view.title} />
       <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col lg:py-8">
+        {sp.posted && view.mine && (
+          <p role="status" className="mx-4 mt-4 rounded-button bg-status-eligible-bg p-3 text-sm font-semibold text-status-eligible-fg lg:mx-0">
+            글을 올렸어요. 댓글과 투표가 모이면 여기서 확인해요.
+          </p>
+        )}
         {(sp.reported || sp.blocked) && (
           <div className="px-4 pt-4 lg:px-0">
             <SafetyNotice reported={sp.reported} blocked={sp.blocked} />
@@ -76,15 +82,52 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
                 </p>
                 <p className="text-xs text-text-subtle">{view.timeText}</p>
               </div>
-              {canAct(view.author) && (
-                <span className="ml-auto">
-                  <SafetyActions target={`post:${view.id}`} label="이 글" />
-                </span>
+              {view.mine ? (
+                <details className="relative ml-auto">
+                  <summary className="inline-flex h-9 cursor-pointer list-none items-center px-1 text-xs font-semibold text-text-subtle [&::-webkit-details-marker]:hidden">
+                    삭제
+                  </summary>
+                  <form
+                    action={deletePost}
+                    className="absolute right-0 z-10 mt-1 flex w-60 flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-lg"
+                  >
+                    <input type="hidden" name="postId" value={view.id} />
+                    <span className="text-xs text-text-muted">글을 지울까요? 댓글도 함께 지워지고 되돌릴 수 없어요.</span>
+                    <button type="submit" className="h-9 rounded-button bg-charcoal text-xs font-bold text-surface">
+                      삭제하기
+                    </button>
+                  </form>
+                </details>
+              ) : (
+                canAct(view.author) && (
+                  <span className="ml-auto">
+                    <SafetyActions target={`post:${view.id}`} label="이 글" />
+                  </span>
+                )
               )}
             </div>
             <h1 className="text-lg leading-snug font-bold lg:text-2xl">{view.title}</h1>
             <p className="text-sm leading-relaxed whitespace-pre-line text-text-muted">{view.body}</p>
             {view.poll && <PollCard postId={view.id} poll={view.poll} loggedIn={loggedIn} />}
+            {view.poll && authorResults && (
+              <section aria-label="작성자 결과" className="rounded-card bg-surface-muted p-3.5">
+                <p className="text-xs font-bold">
+                  투표한 사람 <span className="font-normal text-text-subtle">· 작성자인 나만 볼 수 있어요</span>
+                </p>
+                {authorResults.length === 0 ? (
+                  <p className="mt-1.5 text-xs text-text-subtle">아직 투표한 사람이 없어요.</p>
+                ) : (
+                  <ul className="mt-1.5 flex flex-col gap-1">
+                    {authorResults.map((r) => (
+                      <li key={r.nickname} className="flex justify-between text-sm">
+                        <span className="font-semibold">{r.nickname}</span>
+                        <span className="text-text-muted">{r.choice}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
           </article>
 
           <section aria-labelledby="comments" className="mt-5 flex-1 px-4 lg:px-0">
@@ -101,7 +144,17 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
                       <span className="text-xs font-bold">
                         {c.author} <span className="font-normal text-text-subtle">· {c.timeText}</span>
                       </span>
-                      {c.body !== null && canAct(c.author) && <SafetyActions target={`comment:${view.id}:${c.id}`} label={`${c.author}님의 댓글`} />}
+                      {c.mine ? (
+                        <form action={deleteComment}>
+                          <input type="hidden" name="postId" value={view.id} />
+                          <input type="hidden" name="commentId" value={c.id} />
+                          <button type="submit" aria-label="내 댓글 삭제" className="h-8 px-1 text-[11px] font-semibold text-text-subtle hover:text-text">
+                            삭제
+                          </button>
+                        </form>
+                      ) : (
+                        c.body !== null && canAct(c.author) && <SafetyActions target={`comment:${view.id}:${c.id}`} label={`${c.author}님의 댓글`} />
+                      )}
                     </div>
                     {c.body !== null ? (
                       <p className="mt-1 text-sm">{c.body}</p>
@@ -121,7 +174,7 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
               </p>
             )}
           </section>
-          <CommentForm loggedIn={loggedIn} />
+          <CommentForm postId={view.id} loggedIn={loggedIn} />
           </>
         )}
       </main>

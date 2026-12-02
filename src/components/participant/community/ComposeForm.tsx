@@ -1,15 +1,16 @@
 "use client";
 
-import { useId, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 import { ChartColumn, Plus, X } from "lucide-react";
 import { POST_TYPES, validateDraft } from "@/lib/participant/community/build-community";
 import type { PostType } from "@/lib/participant/community/demo-posts";
+import { createPost } from "@/lib/participant/community/actions";
 
 const input = "w-full rounded-button border border-line px-3 outline-none focus:border-brand-purple";
 
 /**
  * 글쓰기 (시안 06). 모든 글에 선택 투표(0~1개, 단일 선택, 선택지 2~6개, 마감 일시).
- * 저장(Codex)은 연동 전이라 검증만 하고, 저장되지 않았다고 분명히 알린다.
+ * 화면에서 먼저 검사하고, 서버(createPost)가 같은 규칙으로 다시 검사해 저장한다. 연동 후에는 Codex 글 작성 API로 저장한다.
  */
 export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
   const [type, setType] = useState<PostType>("plan");
@@ -20,24 +21,32 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
   const [options, setOptions] = useState(["", ""]);
   const [closesAt, setClosesAt] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
-  const [notice, setNotice] = useState(false);
+  const [server, formAction, pending] = useActionState(createPost, { errors: [] });
+  const [serverSeen, setServerSeen] = useState(server);
   const ids = { title: useId(), body: useId(), question: useId(), closes: useId() };
 
-  const reset = () => {
-    setErrors([]);
-    setNotice(false);
-  };
+  // 서버가 돌려준 오류는 새로 받았을 때만 보여 주고, 입력을 고치면 지운다
+  if (server !== serverSeen) {
+    setServerSeen(server);
+    setErrors(server.errors);
+  }
+  const reset = () => setErrors([]);
 
   return (
     <form
       className="flex flex-1 flex-col"
       onSubmit={(e) => {
+        // 입력값을 상태로 쥐고 있어서 <form action>의 자동 초기화 대신 직접 보낸다
         e.preventDefault();
         const found = validateDraft({ title, body, poll: withPoll ? { question, options, closesAt } : null });
         setErrors(found);
-        setNotice(found.length === 0);
+        if (found.length > 0) return;
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
       }}
     >
+      <input type="hidden" name="type" value={type} />
+      <input type="hidden" name="withPoll" value={withPoll ? "1" : "0"} />
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 lg:px-0">
         <div role="radiogroup" aria-label="게시판" className="flex gap-1.5">
           {POST_TYPES.map((t) => (
@@ -61,6 +70,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
         </label>
         <input
           id={ids.title}
+          name="title"
           value={title}
           onChange={(e) => {
             setTitle(e.target.value);
@@ -75,6 +85,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
         </label>
         <textarea
           id={ids.body}
+          name="body"
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
@@ -112,6 +123,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
             </label>
             <input
               id={ids.question}
+              name="question"
               value={question}
               onChange={(e) => {
                 setQuestion(e.target.value);
@@ -125,6 +137,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
               <div key={i} className="flex items-center gap-1.5">
                 <input
                   aria-label={`선택지 ${i + 1}`}
+                  name="option"
                   value={o}
                   onChange={(e) => {
                     setOptions(options.map((x, j) => (j === i ? e.target.value : x)));
@@ -160,6 +173,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
               마감 일시
               <input
                 id={ids.closes}
+                name="closesAt"
                 type="datetime-local"
                 value={closesAt}
                 onChange={(e) => {
@@ -189,17 +203,12 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
             ))}
           </ul>
         )}
-        {notice && (
-          <p role="status" className="mb-2 rounded-button bg-status-unknown-bg p-2.5 text-xs text-status-unknown-fg">
-            입력한 내용은 올바르지만, 아직 글 저장이 연동되지 않아 등록되지 않았어요. 연동 후 실제로 등록돼요.
-          </p>
-        )}
         <button
           type="submit"
-          disabled={!loggedIn}
+          disabled={!loggedIn || pending}
           className="flex h-[52px] w-full items-center justify-center rounded-button bg-brand-lime font-bold text-charcoal ring-1 ring-inset ring-charcoal disabled:bg-surface-muted disabled:text-text-disabled disabled:ring-0"
         >
-          {loggedIn ? "등록하기" : "로그인하면 글을 쓸 수 있어요"}
+          {!loggedIn ? "로그인하면 글을 쓸 수 있어요" : pending ? "등록하는 중…" : "등록하기"}
         </button>
       </div>
     </form>

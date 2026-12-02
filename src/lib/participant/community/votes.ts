@@ -32,3 +32,8 @@ export async function getMyVotes(): Promise<Record<string, string>> {
   const store = parseVoteStore((await cookies()).get(DEMO_VOTES_COOKIE)?.value);
   return store[persona.id] ?? {};
 }
+
+/** 이 브라우저의 모든 시연용 이용자 투표 (내 글의 작성자 결과·표 집계용) */
+export async function getAllVotes(): Promise<Record<string, Record<string, string>>> {
+  return parseVoteStore((await cookies()).get(DEMO_VOTES_COOKIE)?.value);
+}

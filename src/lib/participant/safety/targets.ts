@@ -1,7 +1,7 @@
 // 신고 대상 확인 (서버 전용). 대상 문자열을 실제 메시지·글·댓글로 풀어 작성자와 미리보기를 얻는다.
 // 작성자 이름은 화면 입력을 믿지 않고 항상 여기서 다시 찾는다.
 import { buildDemoMessages } from "@/lib/participant/chat/demo-messages";
-import { buildDemoPosts } from "@/lib/participant/community/demo-posts";
+import { buildDemoPosts, type CommunityPost } from "@/lib/participant/community/demo-posts";
 import { isReportTarget } from "./store";
 
 export interface ResolvedTarget {
@@ -13,7 +13,8 @@ export interface ResolvedTarget {
   backHref: string;
 }
 
-export function resolveTarget(target: unknown, now: number): ResolvedTarget | null {
+/** posts: 커뮤니티 글 목록 (이 브라우저에서 쓴 글 포함). 생략하면 기본 시연 글만 본다. */
+export function resolveTarget(target: unknown, now: number, posts?: readonly CommunityPost[]): ResolvedTarget | null {
   if (!isReportTarget(target)) return null;
   const [kind, a, b] = target.split(":");
   if (kind === "chat") {
@@ -21,7 +22,7 @@ export function resolveTarget(target: unknown, now: number): ResolvedTarget | nu
     if (!m || m.deleted || m.hidden) return null;
     return { target, kind, author: m.author, preview: m.body, backHref: `/events/${a}/chat` };
   }
-  const post = buildDemoPosts(now).find((p) => p.id === a);
+  const post = (posts ?? buildDemoPosts(now)).find((p) => p.id === a);
   if (!post) return null;
   if (kind === "post") return { target, kind, author: post.author, preview: post.title, backHref: `/community/${post.id}` };
   const c = post.comments.find((x) => x.id === b);

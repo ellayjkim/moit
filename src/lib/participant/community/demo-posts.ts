@@ -24,6 +24,8 @@ export interface PostComment {
   author: string;
   body: string;
   created_at: string;
+  /** 이 브라우저에서 시연용 이용자가 쓴 댓글이면 그 이용자 id (내 댓글 삭제용) */
+  persona_id?: string;
 }
 
 export interface CommunityPost {
@@ -38,6 +40,8 @@ export interface CommunityPost {
   comments: PostComment[];
   /** 시연용 가상 글 */
   is_demo: true;
+  /** 이 브라우저에서 시연용 이용자가 쓴 글이면 그 이용자 id (내 글 삭제·작성자 결과용) */
+  persona_id?: string;
 }
 
 export function buildDemoPosts(now: number): CommunityPost[] {
