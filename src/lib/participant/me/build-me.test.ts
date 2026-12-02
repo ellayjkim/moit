@@ -33,7 +33,7 @@ describe("buildMeView", () => {
   it("종료된 행사 신청은 지난 기록, 링크 없음", () => {
     const past = member("student").applications.past;
     expect(past).toHaveLength(1);
-    expect(past[0]).toMatchObject({ eventId: "real-yuldoguk-busking", href: null, statusLabel: "종료된 행사", note: null });
+    expect(past[0]).toMatchObject({ eventId: "demo-street-busking", href: null, statusLabel: "종료된 행사", note: null });
   });
 
   it("연세대 인증 학생: 인증 표시, 거절된 신청", () => {
