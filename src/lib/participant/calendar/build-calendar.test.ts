@@ -74,7 +74,7 @@ describe("buildCalendarView", () => {
   it("지난 기록: 9월로 넘기면 종료된 버스킹이 '지난 행사'로", () => {
     const v = view("student", "2026-09", "2026-09-02");
     expect(cell(v, "2026-09-02").marks).toEqual(["going"]);
-    expect(v.cards[0]).toMatchObject({ eventId: "real-yuldoguk-busking", tone: "past", href: null });
+    expect(v.cards[0]).toMatchObject({ eventId: "demo-street-busking", tone: "past", href: null });
     expect(v.cards[0].badges[0].label).toBe("지난 행사");
   });
 });

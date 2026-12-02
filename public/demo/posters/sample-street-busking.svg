@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="가상 시연용 포스터: 골목 버스킹 데이">
+  <rect width="600" height="800" fill="#2a1260"/>
+  <circle cx="300" cy="360" r="210" fill="#c8ff00"/>
+  <circle cx="300" cy="360" r="150" fill="#2a1260"/>
+  <text x="300" y="345" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="64" font-weight="900" fill="#c8ff00">STREET</text>
+  <text x="300" y="415" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="64" font-weight="900" fill="#c8ff00">BUSKING</text>
+  <text x="300" y="660" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" letter-spacing="6">SAMPLE · DEMO</text>
+  <text x="300" y="720" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#cdbdf5">가상 시연용 포스터 · 실제 행사 아님</text>
+</svg>
