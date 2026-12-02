@@ -2,7 +2,8 @@ import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { CalendarDays, Check, ChevronRight } from "lucide-react";
+import { toggleAttendance } from "@/lib/participant/attendance/actions";
 import { MonthCalendar } from "@/components/participant/MonthCalendar";
 import type { CalendarCard, CalendarView } from "@/lib/participant/calendar/build-calendar";
 import { loadCalendar } from "@/lib/participant/calendar/load-calendar";
@@ -24,9 +25,9 @@ export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
 }
 
 async function CalendarContent({ searchParams }: Pick<PageProps<"/calendar">, "searchParams">) {
-  const view = await loadCalendar(await searchParams);
+  const { view, query } = await loadCalendar(await searchParams);
   if (view.kind === "anon") return <AnonCalendar />;
-  return <MemberCalendar view={view} />;
+  return <MemberCalendar view={view} query={query} />;
 }
 
 function AnonCalendar() {
@@ -43,7 +44,7 @@ function AnonCalendar() {
   );
 }
 
-function MemberCalendar({ view }: { view: Extract<CalendarView, { kind: "member" }> }) {
+function MemberCalendar({ view, query }: { view: Extract<CalendarView, { kind: "member" }>; query: { month: string; date: string } }) {
   return (
     <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
       <div className="lg:w-[420px] lg:flex-none">
@@ -72,13 +73,14 @@ function MemberCalendar({ view }: { view: Extract<CalendarView, { kind: "member"
           <ul className="flex flex-col gap-2">
             {view.cards.map((c) => (
               <li key={c.eventId}>
-                <DayCard card={c} />
+                <DayCard card={c} query={query} />
               </li>
             ))}
           </ul>
         )}
         <p className="mt-3 text-xs text-text-subtle">
-          ‘다녀왔어요’ 기록은 추후 제공돼요.{isPresentationMode() ? null : " 시연용 이용자의 기록은 예시 데이터예요."}
+          행사가 시작된 뒤 ‘다녀왔어요’를 눌러 나만의 기록을 남겨요. 신청했다고 자동으로 기록되지는 않아요.
+          {isPresentationMode() ? null : " 시연용 이용자의 기록은 예시 데이터예요."}
         </p>
       </section>
     </div>
@@ -87,13 +89,14 @@ function MemberCalendar({ view }: { view: Extract<CalendarView, { kind: "member"
 
 const BADGE: Record<CalendarCard["badges"][number]["tone"], string> = {
   going: "bg-lavender text-brand-purple-deep",
+  attended: "bg-brand-lime text-charcoal",
   saved: "bg-surface text-brand-purple-deep ring-1 ring-inset ring-brand-purple",
   neutral: "bg-surface-muted text-text-muted",
   deadline: "bg-status-unknown-bg text-deadline",
   canceled: "bg-status-ineligible-bg text-status-ineligible-fg",
 };
 
-function DayCard({ card }: { card: CalendarCard }) {
+function DayCard({ card, query }: { card: CalendarCard; query: { month: string; date: string } }) {
   const body = (
     <>
       <div className="min-w-0 flex-1">
@@ -113,11 +116,35 @@ function DayCard({ card }: { card: CalendarCard }) {
   const box = `flex items-center gap-3 rounded-card p-3.5 ${
     card.tone === "canceled" ? "bg-surface-muted" : "border border-line"
   }`;
-  return card.href ? (
+  const main = card.href ? (
     <Link href={card.href} className={`${box} hover:bg-surface-muted`}>
       {body}
     </Link>
   ) : (
     <div className={box}>{body}</div>
+  );
+  if (!card.attendance) return main;
+  const attended = card.attendance === "attended";
+  return (
+    <div className="flex flex-col gap-1.5">
+      {main}
+      <form action={toggleAttendance} className="flex justify-end">
+        <input type="hidden" name="eventId" value={card.eventId} />
+        <input type="hidden" name="month" value={query.month} />
+        <input type="hidden" name="date" value={query.date} />
+        <button
+          type="submit"
+          aria-pressed={attended}
+          aria-label={`${card.title} 다녀왔어요`}
+          title={attended ? "다시 누르면 기록이 취소돼요" : "다녀온 행사로 기록해요"}
+          className={`inline-flex h-9 items-center gap-1 rounded-chip px-3 text-xs font-bold ${
+            attended ? "bg-brand-lime text-charcoal ring-1 ring-inset ring-charcoal" : "border border-line text-text-muted hover:bg-surface-muted"
+          }`}
+        >
+          {attended && <Check aria-hidden size={14} />}
+          다녀왔어요
+        </button>
+      </form>
+    </div>
   );
 }

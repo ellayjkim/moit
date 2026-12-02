@@ -90,3 +90,35 @@ describe("buildCalendarView — 저장 목록 반영", () => {
     expect(marks("2026-12-11")).toEqual([]); // PRESS ON 저장 해제
   });
 });
+
+describe("buildCalendarView — 다녀왔어요 (자기 기록)", () => {
+  const persona = findPersona("student");
+  const at = (date: string, attended: string[]) => {
+    const v = buildCalendarView(persona, events, { month: date.slice(0, 7), date }, NOW, persona.saved_event_ids ?? [], attended);
+    if (v.kind !== "member") throw new Error();
+    return v;
+  };
+
+  it("시작한 행사에만 버튼이 있고, 신청했다고 자동 기록되지 않는다", () => {
+    const busking = at("2026-09-02", []).cards.find((c) => c.eventId === "demo-street-busking")!;
+    expect(busking.attendance).toBe("not_attended");
+    expect(busking.badges.map((b) => b.label)).toContain("지난 행사");
+    const band = at("2026-12-06", []).cards.find((c) => c.eventId === "demo-band-live")!;
+    expect(band.attendance).toBeNull(); // 시작 전
+    const canceled = at("2026-12-12", []).cards.find((c) => c.eventId === "demo-canceled-boardgame")!;
+    expect(canceled.attendance).toBeNull(); // 취소된 행사
+  });
+
+  it("표시하면 달력 점과 배지가 '다녀옴'으로 바뀐다", () => {
+    const v = at("2026-09-02", ["demo-street-busking"]);
+    expect(v.weeks.flat().find((c) => c.date === "2026-09-02")!.marks).toEqual(["attended"]);
+    const card = v.cards.find((c) => c.eventId === "demo-street-busking")!;
+    expect(card.attendance).toBe("attended");
+    expect(card.badges[0]).toEqual({ label: "다녀왔어요", tone: "attended" });
+  });
+
+  it("시작 전 행사의 기록은 무시한다", () => {
+    const v = at("2026-12-06", ["demo-band-live"]);
+    expect(v.cards.find((c) => c.eventId === "demo-band-live")!.badges.map((b) => b.label)).not.toContain("다녀왔어요");
+  });
+});

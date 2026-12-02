@@ -9,6 +9,7 @@ const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 const DOT: Record<DayMark, { className: string; label: string }> = {
   going: { className: "bg-brand-purple", label: "참여 예정" },
+  attended: { className: "bg-brand-lime ring-1 ring-inset ring-charcoal", label: "다녀옴" },
   saved: { className: "ring-[1.5px] ring-inset ring-brand-purple", label: "저장" },
   canceled: { className: "bg-text-disabled", label: "취소됨" },
   deadline: { className: "bg-deadline", label: "신청 마감" },
@@ -19,7 +20,7 @@ export function MonthCalendar({
   prevHref,
   nextHref,
   weeks,
-  legend = ["going", "saved", "deadline", "canceled"],
+  legend = ["going", "attended", "saved", "deadline", "canceled"],
 }: {
   monthLabel: string;
   prevHref: string;

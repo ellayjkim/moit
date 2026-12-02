@@ -1,6 +1,6 @@
 // 개인 캘린더 뷰 모델 (UI_GUIDE 5장: 월간 달력, 참여 예정·저장 표시, 날짜별 목록, 과거 기록).
 // 신청·저장이 겹치는 행사는 카드 하나로 합치고, 취소된 행사는 본인 신청 요약만 남긴다.
-// '다녀왔어요'(자기 기록)는 P3라 넣지 않는다.
+// '다녀왔어요'(자기 기록, P3): 시작한 행사에만 본인이 표시하고, 신청했다고 자동 기록하지 않는다.
 import { DAY_MS, KST_OFFSET_MS, parseDate, toKstDate, toMs } from "@/lib/shared/event-state/kst";
 import { getEventTimingState } from "@/lib/shared/event-state/timing";
 import { evaluateEligibility, type Viewer } from "@/lib/shared/eligibility";
@@ -8,8 +8,9 @@ import { regionLabel } from "@/lib/participant/codes";
 import type { ApplicationStatus, DemoPersona } from "@/lib/participant/demo/personas";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
 import { daysUntil, formatDday, formatMonthDayWeekday } from "@/lib/participant/format";
+import { canMarkAttended } from "@/lib/participant/attendance/store";
 
-export type DayMark = "going" | "saved" | "canceled" | "deadline";
+export type DayMark = "going" | "attended" | "saved" | "canceled" | "deadline";
 
 export interface CalendarCell {
   date: string;
@@ -26,10 +27,12 @@ export interface CalendarCard {
   eventId: string;
   title: string;
   href: string | null;
-  badges: { label: string; tone: "going" | "saved" | "neutral" | "deadline" | "canceled" }[];
+  badges: { label: string; tone: "going" | "attended" | "saved" | "neutral" | "deadline" | "canceled" }[];
   meta: string;
   note: string | null;
   tone: "normal" | "past" | "canceled";
+  /** '다녀왔어요' 버튼: 시작 전·취소 행사는 null */
+  attendance: "attended" | "not_attended" | null;
 }
 
 export type CalendarView =
@@ -57,6 +60,7 @@ interface Entry {
   event: ParticipantEvent;
   application: ApplicationStatus | null;
   saved: boolean;
+  attended: boolean;
   /** 행사가 걸친 KST 날짜들 */
   days: string[];
   deadlineDay: string | null;
@@ -87,11 +91,13 @@ export function buildCalendarView(
   now: number,
   /** 저장한 행사 id (기본: 시연용 이용자의 기본 저장 목록) */
   savedIds: readonly string[] = persona.saved_event_ids ?? [],
+  /** '다녀왔어요'로 표시한 행사 id */
+  attendedIds: readonly string[] = [],
 ): CalendarView {
   const viewer = persona.viewer;
   if (!viewer) return { kind: "anon" };
 
-  const entries = collectEntries(persona, viewer, events, now, savedIds);
+  const entries = collectEntries(persona, viewer, events, now, savedIds, attendedIds);
   const today = toKstDate(now);
 
   // 날짜별 표시
@@ -103,6 +109,7 @@ export function buildCalendarView(
   for (const e of entries) {
     for (const d of e.days) {
       if (e.canceled) mark(d, "canceled");
+      else if (e.attended) mark(d, "attended");
       else if (isGoing(e)) mark(d, "going");
       if (e.saved && !e.canceled) mark(d, "saved");
     }
@@ -119,7 +126,7 @@ export function buildCalendarView(
   for (let i = 0; i < totalCells; i++) {
     const d = new Date(firstMs + (i - startOffset) * DAY_MS);
     const date = d.toISOString().slice(0, 10);
-    const order: DayMark[] = ["going", "saved", "canceled", "deadline"];
+    const order: DayMark[] = ["going", "attended", "saved", "canceled", "deadline"];
     cells.push({
       date,
       day: d.getUTCDate(),
@@ -166,10 +173,11 @@ function collectEntries(
   events: readonly ParticipantEvent[],
   now: number,
   savedIds: readonly string[],
+  attendedIds: readonly string[],
 ): Entry[] {
   const apps = new Map((persona.applications ?? []).map((a) => [a.event_id, a.status]));
   const saved = new Set(savedIds);
-  const ids = new Set([...apps.keys(), ...saved]);
+  const ids = new Set([...apps.keys(), ...saved, ...attendedIds]);
 
   return [...ids].flatMap((id) => {
     const event = events.find((e) => e.id === id);
@@ -177,7 +185,8 @@ function collectEntries(
     const timing = getEventTimingState(event, now);
     const canceled = event.status === "canceled";
     // 주류 기준 미충족(숨김) 행사는 저장 목록에서도 보여 주지 않는다. 내 신청 기록은 남긴다.
-    if (!apps.has(id) && evaluateEligibility(event, viewer, now).hidden) return [];
+    const attended = attendedIds.includes(id) && canMarkAttended(event, now);
+    if (!apps.has(id) && !attended && evaluateEligibility(event, viewer, now).hidden) return [];
     const days = eventDays(event);
     const isSaved = saved.has(id);
     const application = apps.get(id) ?? null;
@@ -187,7 +196,7 @@ function collectEntries(
       const ms = toMs(event.application_deadline);
       if (ms !== null && ms > now) deadlineDay = toKstDate(event.application_deadline_is_date_only ? ms - 1 : ms);
     }
-    return [{ event, application, saved: isSaved, days, deadlineDay, ended: timing.closed && !canceled, canceled }];
+    return [{ event, application, saved: isSaved, attended, days, deadlineDay, ended: timing.closed && !canceled, canceled }];
   });
 }
 
@@ -215,6 +224,7 @@ function toCard(e: Entry, date: string, now: number): CalendarCard {
   const badges: CalendarCard["badges"] = [];
   const onDeadlineOnly = e.deadlineDay === date && !e.days.includes(date);
   if (e.canceled) badges.push({ label: "행사 취소됨", tone: "canceled" });
+  else if (e.attended) badges.push({ label: "다녀왔어요", tone: "attended" });
   else if (e.ended) badges.push({ label: "지난 행사", tone: "neutral" });
   else if (isGoing(e)) badges.push({ label: "참여 예정", tone: "going" });
   if (e.application) badges.push({ label: APP_LABEL[e.application], tone: "neutral" });
@@ -250,6 +260,7 @@ function toCard(e: Entry, date: string, now: number): CalendarCard {
         ? "오늘이 신청 마감일이에요"
         : null,
     tone: e.canceled ? "canceled" : e.ended ? "past" : "normal",
+    attendance: canMarkAttended(e.event, now) ? (e.attended ? "attended" : "not_attended") : null,
   };
 }
 
