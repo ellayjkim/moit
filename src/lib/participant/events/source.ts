@@ -7,11 +7,13 @@ import { preferencesFromProfile } from "@/lib/shared/eligibility/preferences";
 import type { Preferences, Viewer } from "@/lib/shared/eligibility/types";
 import { isDemoMode } from "@/lib/participant/demo/demo-mode";
 import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
+import { buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
 import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
 
 export async function getPublicEvents(now: number): Promise<ParticipantEvent[]> {
-  return buildMockEvents(now);
+  // 내부 확인용 실제 행사(수집 시트)는 서버 설정 MOIT_INTERNAL_DATA=true(로그인 보호된 미리보기)에서만 더한다.
+  return isInternalData() ? [...buildMockEvents(now), ...buildSheetEvents()] : buildMockEvents(now);
 }
 
 export async function getActiveAds(): Promise<BrandAd[]> {
@@ -53,7 +55,7 @@ export async function getDemoPersona(): Promise<DemoPersona> {
  * DB 연동 후에는 본인 applications·saved_events에 연결된 events를 조회한다.
  */
 export async function getMyRecordEvents(now: number): Promise<ParticipantEvent[]> {
-  return [...buildMockEvents(now), buildCanceledDemoEvent(now)];
+  return [...(await getPublicEvents(now)), buildCanceledDemoEvent(now)];
 }
 
 export async function getPublicEventById(id: string, now: number): Promise<ParticipantEvent | null> {

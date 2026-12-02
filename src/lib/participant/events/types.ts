@@ -33,6 +33,10 @@ export interface ParticipantEvent extends EligibilityEvent {
   longitude: number | null;
   /** 시연용 가상 행사 — 실제 행사와 구분해 표시한다 */
   is_demo: boolean;
+  /** 팀 내부 확인용 실제 행사(수집 시트). MOIT_INTERNAL_DATA=true인 보호된 배포에서만 쓴다 */
+  is_internal?: boolean;
+  /** 날짜만 알고 시각을 모름 — 시각을 표시하지 않고 '시간 확인 필요'로 보여 준다 */
+  time_unknown?: boolean;
   /** 시연용 데이터 설명 (상세 화면의 '시연용' 안내) */
   demo_note?: string;
 }
@@ -46,4 +50,10 @@ export interface BrandAd {
   /** 클릭 시 이동. 없으면 링크 없음 */
   link_url: string | null;
   is_demo: boolean;
+}
+
+/** 데이터 구분 배지 문구: 시연용 가상 행사 / 내부 확인용 실제 행사 / 실제 공개 행사(null) */
+export function dataLabelOf(event: { is_demo: boolean; is_internal?: boolean }): string | null {
+  if (event.is_internal) return "내부 확인용";
+  return event.is_demo ? "시연용" : null;
 }

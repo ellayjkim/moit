@@ -71,7 +71,7 @@ function SavedRow({ item }: { item: SavedItemView }) {
           ) : (
             <ApplicationStateLabel label={item.status === "canceled" ? "행사 취소됨" : "지난 행사"} />
           )}
-          {item.isDemo && <DemoBadge />}
+          {item.isDemo && <DemoBadge label={item.dataLabel} />}
         </span>
         <span className={`block truncate text-sm font-bold ${item.status === "active" ? "" : "text-text-muted"}`}>{item.title}</span>
         <span className="block truncate text-xs text-text-muted">{item.meta}</span>

@@ -59,7 +59,7 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
           />
           {view.isDemo && (
             <span className="absolute top-2 right-2">
-              <DemoBadge />
+              <DemoBadge label={view.dataLabel} />
             </span>
           )}
         </div>
@@ -100,7 +100,7 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
 
         {view.demoNote && (
           <p className="mt-3 rounded-button bg-charcoal p-3 text-xs leading-relaxed text-surface">
-            <span className="mr-1.5 font-bold text-brand-lime">시연용</span>
+            <span className="mr-1.5 font-bold text-brand-lime">{view.dataLabel ?? "시연용"}</span>
             {view.demoNote}
           </p>
         )}

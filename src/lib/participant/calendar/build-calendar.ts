@@ -229,6 +229,8 @@ function toCard(e: Entry, date: string, now: number): CalendarCard {
   const time =
     start === null
       ? "일시 미정"
+      : e.event.time_unknown && !onDeadlineOnly
+        ? "시간 확인 필요"
       : onDeadlineOnly
         ? `행사 ${formatMonthDayWeekday(start)}`
         : end !== null && e.event.end_schedule_type === "scheduled" && toKstDate(start) === toKstDate(end - 1)

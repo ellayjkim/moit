@@ -24,7 +24,7 @@ import {
   type RegionGroupCode,
 } from "@/lib/participant/codes";
 import { formatEventSchedule, formatFee } from "@/lib/participant/format";
-import type { ParticipantEvent, PosterView } from "@/lib/participant/events/types";
+import { dataLabelOf, type ParticipantEvent, type PosterView } from "@/lib/participant/events/types";
 
 /** 화면에서 직접 고른 조건 (URL ?region=&category=&q=) */
 export interface ListQuery {
@@ -71,6 +71,8 @@ export interface EventCardView {
   /** 홍보 우대 대상일 때만 '홍보' 라벨 */
   promoted: boolean;
   isDemo: boolean;
+  /** '시연용' / '내부 확인용' 배지 문구 */
+  dataLabel: string | null;
   categoryLabel: string;
   schedule: string;
   place: string | null;
@@ -209,7 +211,8 @@ function toCard(
         })
       : null,
     promoted,
-    isDemo: event.is_demo,
+    isDemo: dataLabelOf(event) !== null,
+    dataLabel: dataLabelOf(event),
     categoryLabel: categoryLabel(event.category),
     schedule: formatEventSchedule(event),
     place: regionLabel(event.region_code),

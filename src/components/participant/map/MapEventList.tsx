@@ -107,7 +107,7 @@ function MapListRow({
           {card.promoted && <PromotionBadge />}
           <EligibilityBadge result={card.result} />
           {card.applicationLabel && <ApplicationStateLabel label={card.applicationLabel} />}
-          {card.isDemo && <DemoBadge />}
+          {card.isDemo && <DemoBadge label={card.dataLabel} />}
         </span>
         <span className="block truncate text-sm font-bold">{card.title}</span>
         <span className="block truncate text-xs text-text-muted">

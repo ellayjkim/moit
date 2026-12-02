@@ -32,7 +32,8 @@ export function EventPoster({
           fill
           sizes={sizes}
           // SVG는 이미지 최적화 대상이 아니다(Next 기본값으로 막힘) — 원본 그대로 쓴다.
-          unoptimized={poster.url.endsWith(".svg")}
+          // 내부 확인용 포스터(/api/…)는 이미지 최적화 캐시를 거치지 않는다(보호된 배포에서만 제공).
+          unoptimized={poster.url.endsWith(".svg") || poster.url.startsWith("/api/")}
           className="object-contain"
         />
       </div>

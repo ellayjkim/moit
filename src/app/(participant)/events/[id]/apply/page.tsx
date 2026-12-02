@@ -47,7 +47,7 @@ async function ApplyContent({ params }: Pick<PageProps<"/events/[id]/apply">, "p
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="truncate font-bold">{view.title}</p>
-              {view.isDemo && <DemoBadge />}
+              {view.isDemo && <DemoBadge label={view.dataLabel} />}
             </div>
             <p className="text-xs text-text-muted">{[schedule, fee].filter(Boolean).join(" · ")}</p>
           </div>

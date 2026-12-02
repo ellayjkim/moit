@@ -19,7 +19,7 @@ import {
   formatMonthDayWeekday,
   formatMonthDayWeekdayTime,
 } from "@/lib/participant/format";
-import type { ParticipantEvent, PosterView } from "./types";
+import { dataLabelOf, type ParticipantEvent, type PosterView } from "./types";
 
 export interface InfoRow {
   label: string;
@@ -44,6 +44,7 @@ export interface EventDetailView {
   officialUrl: string | null;
   poster: PosterView;
   isDemo: boolean;
+  dataLabel: string | null;
   demoNote: string | null;
   categoryLabel: string;
   result: EligibilityResult;
@@ -103,7 +104,8 @@ export function buildEventDetailView(
     organizer: event.organizer_name,
     officialUrl: event.official_url,
     poster: event.poster,
-    isDemo: event.is_demo,
+    isDemo: dataLabelOf(event) !== null,
+    dataLabel: dataLabelOf(event),
     demoNote: event.demo_note ?? null,
     categoryLabel: categoryLabel(event.category),
     result: judged.result,

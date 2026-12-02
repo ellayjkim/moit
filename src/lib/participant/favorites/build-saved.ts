@@ -1,7 +1,7 @@
 // 저장한 행사 목록 (마이 > 저장한 행사). 저장한 순서(최근 저장 먼저)로 보여 준다.
 import { evaluateEligibility, getApplicationLabel, type EligibilityResult, type Viewer } from "@/lib/shared/eligibility";
 import { regionLabel } from "@/lib/participant/codes";
-import type { ParticipantEvent, PosterView } from "@/lib/participant/events/types";
+import { dataLabelOf, type ParticipantEvent, type PosterView } from "@/lib/participant/events/types";
 import { formatEventSchedule, formatFee } from "@/lib/participant/format";
 
 export interface SavedItemView {
@@ -15,6 +15,7 @@ export interface SavedItemView {
   applicationLabel: string | null;
   meta: string;
   isDemo: boolean;
+  dataLabel: string | null;
 }
 
 export function buildSavedList(
@@ -45,7 +46,8 @@ export function buildSavedList(
               })
             : null,
         meta: [formatEventSchedule(event), regionLabel(event.region_code), formatFee(event.fee)].filter(Boolean).join(" · "),
-        isDemo: event.is_demo,
+        isDemo: dataLabelOf(event) !== null,
+        dataLabel: dataLabelOf(event),
       },
     ];
   });

@@ -49,7 +49,7 @@ export function MapPreviewCard({ item, loggedIn, onClose }: { item: MapItemView;
           <EventPoster poster={card.poster} compact sizes="72px" className="relative h-[92px] w-[72px]" />
           {card.isDemo && (
             <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 scale-90">
-              <DemoBadge />
+              <DemoBadge label={card.dataLabel} />
             </span>
           )}
         </div>
@@ -111,7 +111,7 @@ export function MapDetailPanel({ item, loggedIn, onClose }: { item: MapItemView;
             {detail.organizer && <p className="text-xs text-text-muted">주최 · {detail.organizer}</p>}
             {card.isDemo && (
               <span className="mt-1.5 inline-block">
-                <DemoBadge />
+                <DemoBadge label={card.dataLabel} />
               </span>
             )}
           </div>
