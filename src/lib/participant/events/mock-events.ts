@@ -217,9 +217,9 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
 }
 
 /**
- * 실제 행사 포스터를 쓴 시연용 데이터 (팀 수집 시트, 2026-12-01).
- * - 포스터에 적힌 정보만 쓰고, 없는 정보는 추측하지 않고 비워 둔다('확인 필요').
- * - 일정은 실제 그대로 둔다. 지난 행사는 F1 규칙대로 목록·상세에서 자동 제외된다.
+ * 포스터 이미지가 있는 가상 시연 행사 (포스터 비율·확인 필요·지난 행사 표시를 보여 주기 위한 샘플).
+ * 포스터와 행사 정보는 모두 직접 만든 가상 데이터다. 실제 행사 원본 포스터는 공개 경로에 두지 않는다
+ * (DATA_CONTRACT v1.0: 실제 포스터 원본은 비공개 Storage, 승인된 공개 권한 이미지만 제공).
  */
 function buildPosterDemoEvents(
   at: ReturnType<typeof makeAt>,
@@ -230,54 +230,50 @@ function buildPosterDemoEvents(
     {
       ...base,
       ...walkIn,
-      id: "real-press-on",
-      title: "PRESS ON — 판화미디어전공 졸업작품전",
-      organizer_name: "추계예술대학교 미술창작학부 판화미디어전공",
-      venue_name: "추계예술대학교 창조관 현대미술공간 C21 3~4층",
-      poster: { kind: "image", url: "/demo/posters/press-on.jpg", alt: "PRESS ON 졸업작품전 포스터" },
+      id: "demo-print-works",
+      title: "프린트 워크스 — 판화 전공 졸업작품전",
+      organizer_name: "가상대학교 판화 전공",
+      venue_name: "이대 앞 ○○갤러리",
+      poster: { kind: "image", url: "/demo/posters/sample-print-works.svg", alt: "가상 시연용 포스터: 프린트 워크스 졸업작품전" },
       category: "exhibition",
-      region_code: "seoul_other",
+      region_code: "idae",
       fee: 0,
-      // 포스터: 2026.12.11(금) – 12.17(목) 10:00 – 19:00, 지역사회에 개방
-      start_at: "2026-12-11T10:00:00+09:00",
-      end_at: "2026-12-17T19:00:00+09:00",
-      official_url: "https://www.instagram.com/presson.cufa/",
-      demo_note: "실제 행사 포스터와 일정이에요. 매일 10:00–19:00 운영이에요.",
+      start_at: at(10, "10:00"),
+      end_at: at(16, "19:00"),
+      demo_note: "가상 시연용 포스터와 정보예요. 매일 10:00–19:00 운영하는 여러 날 전시예요.",
     },
     {
       ...base,
       ...walkIn,
-      id: "real-yuldoguk-busking",
-      title: "율도국의 찾아가는 버스킹",
-      organizer_name: "추계예술대학교 밴드동아리 율도국",
-      venue_name: "신촌 명물쉼터",
-      poster: { kind: "image", url: "/demo/posters/yuldoguk-busking.jpg", alt: "율도국의 찾아가는 버스킹 포스터" },
+      id: "demo-street-busking",
+      title: "골목 버스킹 데이",
+      organizer_name: "연합 밴드 동아리",
+      venue_name: "신촌 ○○광장",
+      poster: { kind: "image", url: "/demo/posters/sample-street-busking.svg", alt: "가상 시연용 포스터: 골목 버스킹 데이" },
       category: "performance",
       region_code: "sinchon",
       fee: 0,
-      // 실제 일정 그대로(종료 행사). 홈·지도·상세에서는 자동 제외되고, 캘린더 지난 기록 등에 쓴다.
+      // 지난 행사 예시(고정 날짜). 홈·지도·상세에서는 자동 제외되고, 캘린더·신청 내역의 지난 기록에 쓴다.
       start_at: "2026-09-02T19:00:00+09:00",
       end_at: "2026-09-02T21:00:00+09:00",
-      official_url: "https://www.instagram.com/share/GkG7Zep0F",
-      demo_note: "실제 행사 포스터와 일정이에요(종료된 행사).",
+      demo_note: "가상 시연용 포스터와 정보예요(종료된 행사).",
     },
     {
       ...base,
       ...walkIn,
-      id: "real-curi-world",
-      title: "Curi World: 캐리비안의 쿠리",
-      organizer_name: "추계예술대학교 총학생회",
-      venue_name: "추계예술대학교 아벤투라 플라자",
-      poster: { kind: "image", url: "/demo/posters/curi-world.jpg", alt: "Curi World 캐리비안의 쿠리 예술제 포스터" },
+      id: "demo-art-festa",
+      title: "캠퍼스 아트 페스타",
+      organizer_name: "가상대학교 총학생회",
+      venue_name: "가상대학교 중앙 광장",
+      poster: { kind: "image", url: "/demo/posters/sample-art-festa.svg", alt: "가상 시연용 포스터: 캠퍼스 아트 페스타" },
       category: "festival",
       region_code: "seoul_other",
       fee: 0,
-      // 포스터에 시각이 없어 일시를 비워 둔다(확인 필요). 참여 대상도 포스터에 없다.
+      // 일시·참여 대상이 없는 등록 정보가 '확인 필요'로 보이는 예시
       start_at: null,
       end_at: null,
       eligibility: "unknown",
-      official_url: "https://www.instagram.com/share/EAb4masqB",
-      demo_note: "실제 행사 포스터를 쓴 시연용 데이터예요. 포스터에 시간·참여 대상이 없어 '확인 필요'로 두었어요. 실제 일정은 2026.05.08이었어요.",
+      demo_note: "가상 시연용 포스터와 정보예요. 일시·참여 대상이 없는 행사가 '확인 필요'로 보이는 예시예요.",
     },
   ];
 }
