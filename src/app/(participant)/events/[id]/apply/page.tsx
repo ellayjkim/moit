@@ -79,7 +79,11 @@ async function ApplyContent({ params }: Pick<PageProps<"/events/[id]/apply">, "p
           </dl>
         </section>
 
-        <ApplyForm requiresAgeNotice={view.action.requiresAgeNotice === true} label={view.action.label} />
+        <ApplyForm
+          requiresAgeNotice={view.action.requiresAgeNotice === true}
+          label={view.action.label}
+          ageNotice={view.ageNotice}
+        />
       </main>
     </>
   );

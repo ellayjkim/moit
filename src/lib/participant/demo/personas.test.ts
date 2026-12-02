@@ -52,3 +52,13 @@ describe("시연용 이용자", () => {
     }
   });
 });
+
+describe("시연 모드 스위치 (서버 설정)", async () => {
+  const { isDemoMode } = await import("./demo-mode");
+  it("MOIT_DEMO_MODE가 정확히 'true'일 때만 켜진다", () => {
+    expect(isDemoMode({ MOIT_DEMO_MODE: "true" })).toBe(true);
+    expect(isDemoMode({})).toBe(false);
+    expect(isDemoMode({ MOIT_DEMO_MODE: "1" })).toBe(false);
+    expect(isDemoMode({ NEXT_PUBLIC_MOIT_DEMO_MODE: "true" })).toBe(false);
+  });
+});
