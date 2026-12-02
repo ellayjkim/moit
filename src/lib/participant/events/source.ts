@@ -4,7 +4,8 @@
 // 서버 컴포넌트에서만 호출한다(생년월일 등 판정용 정보를 다루므로 클라이언트에서 import 금지).
 import { cookies } from "next/headers";
 import type { Viewer } from "@/lib/shared/eligibility/types";
-import { DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
+import { isDemoMode } from "@/lib/participant/demo/demo-mode";
+import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
 import { buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
 
@@ -30,7 +31,12 @@ export async function getViewerProfile(): Promise<{ nickname: string } | null> {
   return persona.nickname ? { nickname: persona.nickname } : null;
 }
 
+/**
+ * 시연용 이용자. 서버 설정 MOIT_DEMO_MODE=true일 때만 쿠키를 읽는다.
+ * 시연 모드가 아니면 쿠키와 관계없이 비로그인(실제 인증 연동 전 기본값)이다.
+ */
 export async function getDemoPersona(): Promise<DemoPersona> {
+  if (!isDemoMode()) return DEFAULT_PERSONA;
   return findPersona((await cookies()).get(DEMO_PERSONA_COOKIE)?.value);
 }
 
