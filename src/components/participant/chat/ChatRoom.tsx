@@ -18,10 +18,13 @@ export function ChatRoom({
   days,
   inputNotice,
   nickname,
+  presentation = false,
 }: {
   days: ChatDayGroup[];
   inputNotice: string | null;
   nickname: string | null;
+  /** 발표(경진대회) 모드: 시연 안내 문구를 숨긴다 (서버 설정 MOIT_PRESENTATION_MODE) */
+  presentation?: boolean;
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,10 +57,12 @@ export function ChatRoom({
           <ShieldCheck aria-hidden size={16} className="mt-0.5 flex-none text-brand-purple" />
           모두가 보는 공개 대화방이에요. 연락처·정확한 개인 위치는 공유하지 마세요. 불편한 메시지는 ⋮ 메뉴에서 신고·차단할 수 있어요.
         </p>
-        <p className="mx-auto flex items-center gap-1 rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">
-          <Wifi aria-hidden size={12} />
-          시연 모드 · 실시간 연결은 연동 예정이에요
-        </p>
+        {!presentation && (
+          <p className="mx-auto flex items-center gap-1 rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">
+            <Wifi aria-hidden size={12} />
+            시연 모드 · 실시간 연결은 연동 예정이에요
+          </p>
+        )}
 
         {days.length === 0 && !inputNotice && local.length === 0 && (
           <p className="py-8 text-center text-sm text-text-subtle">아직 대화가 없어요. 첫 메시지를 남겨 보세요.</p>
@@ -80,7 +85,7 @@ export function ChatRoom({
                 {m.body}
               </p>
             </div>
-            <span className="text-[10px] text-text-subtle">시연용 · 저장되지 않아 새로고침하면 사라져요</span>
+            {!presentation && <span className="text-[10px] text-text-subtle">시연용 · 저장되지 않아 새로고침하면 사라져요</span>}
           </div>
         ))}
         <div ref={endRef} />

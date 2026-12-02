@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildEventDetailView } from "@/lib/participant/events/build-detail";
 import { buildMockEvents } from "@/lib/participant/events/mock-events";
 import { buildHomeView } from "@/lib/participant/home/build-home";
@@ -60,5 +60,28 @@ describe("시연 모드 스위치 (서버 설정)", async () => {
     expect(isDemoMode({})).toBe(false);
     expect(isDemoMode({ MOIT_DEMO_MODE: "1" })).toBe(false);
     expect(isDemoMode({ NEXT_PUBLIC_MOIT_DEMO_MODE: "true" })).toBe(false);
+  });
+});
+
+describe("발표 모드 (서버 설정 MOIT_PRESENTATION_MODE)", async () => {
+  const { isPresentationMode } = await import("./demo-mode");
+  const { dataLabelOf } = await import("@/lib/participant/events/types");
+  const { buildMockAds } = await import("@/lib/participant/events/mock-events");
+  it("정확히 'true'일 때만 켜진다", () => {
+    expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true" })).toBe(true);
+    expect(isPresentationMode({})).toBe(false);
+    expect(isPresentationMode({ NEXT_PUBLIC_MOIT_PRESENTATION_MODE: "true" })).toBe(false);
+  });
+  it("켜면 시연용·내부 확인용 라벨과 광고 안내 문구를 숨기고, 끄면 그대로 표시한다", () => {
+    expect(dataLabelOf({ is_demo: true })).toBe("시연용");
+    expect(dataLabelOf({ is_demo: false, is_internal: true })).toBe("내부 확인용");
+    vi.stubEnv("MOIT_PRESENTATION_MODE", "true");
+    try {
+      expect(dataLabelOf({ is_demo: true })).toBeNull();
+      expect(dataLabelOf({ is_demo: false, is_internal: true })).toBeNull();
+      expect(buildMockAds()[0].body).not.toContain("시연");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

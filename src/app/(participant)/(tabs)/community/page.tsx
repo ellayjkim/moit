@@ -1,3 +1,4 @@
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -71,7 +72,8 @@ async function CommunityContent({ searchParams }: Pick<PageProps<"/community">, 
         </ul>
       )}
       <p className="mt-4 text-xs text-text-subtle">
-        커뮤니티 투표·댓글은 실제 행사 신청이나 참여 확정이 아니에요. 지금 보이는 글은 시연용 예시예요.
+        커뮤니티 투표·댓글은 실제 행사 신청이나 참여 확정이 아니에요.
+        {isPresentationMode() ? null : " 지금 보이는 글은 시연용 예시예요."}
       </p>
     </>
   );
@@ -112,7 +114,7 @@ function PostCard({ post }: { post: PostListItem }) {
           <span className="inline-flex h-5 items-center rounded-md bg-lavender px-1.5 text-[10px] font-bold text-brand-purple-deep">대학생</span>
         )}
         · {post.timeText}
-        <DemoBadge />
+        {!isPresentationMode() && <DemoBadge />}
       </p>
       <p className="mt-1.5 font-bold leading-snug">{post.title}</p>
       <p className="mt-1 line-clamp-2 text-sm text-text-muted">{post.excerpt}</p>

@@ -1,3 +1,4 @@
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -35,7 +36,9 @@ function AnonCalendar() {
         <CalendarDays aria-hidden size={24} />
       </span>
       <p className="font-bold">로그인하면 신청·저장한 행사가 달력에 모여요</p>
-      <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+      {!isPresentationMode() && (
+        <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+      )}
     </div>
   );
 }
@@ -74,7 +77,9 @@ function MemberCalendar({ view }: { view: Extract<CalendarView, { kind: "member"
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-text-subtle">‘다녀왔어요’ 기록은 추후 제공돼요. 시연용 이용자의 기록은 예시 데이터예요.</p>
+        <p className="mt-3 text-xs text-text-subtle">
+          ‘다녀왔어요’ 기록은 추후 제공돼요.{isPresentationMode() ? null : " 시연용 이용자의 기록은 예시 데이터예요."}
+        </p>
       </section>
     </div>
   );

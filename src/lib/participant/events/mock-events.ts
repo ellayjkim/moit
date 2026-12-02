@@ -1,6 +1,7 @@
 // 시연용 가상 행사·광고. 실제 행사와 구분해 '시연용'으로 표시한다(DEVELOPMENT_RULES 7장).
 // 날짜는 오늘(KST) 기준 상대값이라 언제 열어도 같은 상황이 재현된다. 좌표는 시연용 근사값이다.
 // Supabase 공개 행사 조회가 준비되면 source.ts에서 이 파일 대신 DB를 읽는다.
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import { DAY_MS, toKstDate } from "@/lib/shared/event-state/kst";
 import type { EligibilityEvent } from "@/lib/shared/eligibility/types";
 import type { BrandAd, ParticipantEvent } from "./types";
@@ -237,6 +238,17 @@ export function buildMockEvents(now: number): ParticipantEvent[] {
   ];
 }
 
+/** 발표 모드(MOIT_PRESENTATION_MODE)에서는 'SAMPLE'·안내 문구가 없는 포스터와 중립적인 이름을 쓴다 */
+function posterUrl(name: string): string {
+  return isPresentationMode() ? `/demo/posters/${name}.svg` : `/demo/posters/sample-${name}.svg`;
+}
+function posterAlt(title: string): string {
+  return isPresentationMode() ? `${title} 포스터` : `가상 시연용 포스터: ${title}`;
+}
+function campus(name: string): string {
+  return isPresentationMode() ? name.replace("가상대학교", "○○대학교") : name;
+}
+
 /**
  * 포스터 이미지가 있는 가상 시연 행사 (포스터 비율·확인 필요·지난 행사 표시를 보여 주기 위한 샘플).
  * 포스터와 행사 정보는 모두 직접 만든 가상 데이터다. 실제 행사 원본 포스터는 공개 경로에 두지 않는다
@@ -255,9 +267,9 @@ function buildPosterDemoEvents(
       latitude: 37.5596,
       longitude: 126.9443,
       title: "프린트 워크스 — 판화 전공 졸업작품전",
-      organizer_name: "가상대학교 판화 전공",
+      organizer_name: campus("가상대학교 판화 전공"),
       venue_name: "이대 앞 ○○갤러리",
-      poster: { kind: "image", url: "/demo/posters/sample-print-works.svg", alt: "가상 시연용 포스터: 프린트 워크스 졸업작품전" },
+      poster: { kind: "image", url: posterUrl("print-works"), alt: posterAlt("프린트 워크스 졸업작품전") },
       category: "exhibition",
       region_code: "idae",
       fee: 0,
@@ -274,7 +286,7 @@ function buildPosterDemoEvents(
       title: "골목 버스킹 데이",
       organizer_name: "연합 밴드 동아리",
       venue_name: "신촌 ○○광장",
-      poster: { kind: "image", url: "/demo/posters/sample-street-busking.svg", alt: "가상 시연용 포스터: 골목 버스킹 데이" },
+      poster: { kind: "image", url: posterUrl("street-busking"), alt: posterAlt("골목 버스킹 데이") },
       category: "performance",
       region_code: "sinchon",
       fee: 0,
@@ -291,9 +303,9 @@ function buildPosterDemoEvents(
       latitude: 37.5607,
       longitude: 126.9566,
       title: "캠퍼스 아트 페스타",
-      organizer_name: "가상대학교 총학생회",
-      venue_name: "가상대학교 중앙 광장",
-      poster: { kind: "image", url: "/demo/posters/sample-art-festa.svg", alt: "가상 시연용 포스터: 캠퍼스 아트 페스타" },
+      organizer_name: campus("가상대학교 총학생회"),
+      venue_name: campus("가상대학교 중앙 광장"),
+      poster: { kind: "image", url: posterUrl("art-festa"), alt: posterAlt("캠퍼스 아트 페스타") },
       category: "festival",
       region_code: "seoul_other",
       fee: 0,
@@ -342,7 +354,7 @@ export function buildMockAds(): BrandAd[] {
       id: "demo-ad-1",
       kicker: "BRAND PARTNERSHIP",
       title: "새로운 대학생활의 발견",
-      body: "제휴 브랜드 광고 자리예요 (시연용)",
+      body: isPresentationMode() ? "대학생을 위한 제휴 혜택을 만나 보세요" : "제휴 브랜드 광고 자리예요 (시연용)",
       link_url: null,
       is_demo: true,
     },

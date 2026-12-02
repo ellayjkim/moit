@@ -1,3 +1,4 @@
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,10 +56,12 @@ async function ChatContent({ params }: Pick<PageProps<"/events/[id]/chat">, "par
               <UserRound aria-hidden size={24} />
             </span>
             <p className="font-bold">로그인한 사용자만 번개팟을 읽고 쓸 수 있어요</p>
-            <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+            {!isPresentationMode() && (
+              <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+            )}
           </div>
         ) : (
-          <ChatRoom days={view.days} inputNotice={view.inputNotice} nickname={nickname} />
+          <ChatRoom days={view.days} inputNotice={view.inputNotice} nickname={nickname} presentation={isPresentationMode()} />
         )}
       </main>
     </>

@@ -98,7 +98,7 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
           </p>
         )}
 
-        {view.demoNote && (
+        {view.demoNote && view.dataLabel && (
           <p className="mt-3 rounded-button bg-charcoal p-3 text-xs leading-relaxed text-surface">
             <span className="mr-1.5 font-bold text-brand-lime">{view.dataLabel ?? "시연용"}</span>
             {view.demoNote}

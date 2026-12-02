@@ -1,3 +1,4 @@
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -43,7 +44,9 @@ function AnonMe() {
       >
         로그인하기
       </span>
-      <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+      {!isPresentationMode() && (
+        <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
+      )}
     </div>
   );
 }
@@ -58,7 +61,7 @@ function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-1.5 text-lg font-bold">
-            {view.nickname} <DemoBadge />
+            {view.nickname} {!isPresentationMode() && <DemoBadge />}
           </h1>
           <div className="mt-1 flex flex-wrap gap-1">
             <Tag>개인 사용자 모드</Tag>
@@ -141,7 +144,7 @@ function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
         <MenuRow icon={<MessageSquare aria-hidden size={18} />} label="내 커뮤니티 활동" />
         <MenuRow icon={<Ban aria-hidden size={18} />} label="차단한 사용자" />
       </ul>
-      <p className="text-xs text-text-subtle">‘시연용’ 이용자의 정보와 신청 내역은 예시 데이터예요.</p>
+      {!isPresentationMode() && <p className="text-xs text-text-subtle">‘시연용’ 이용자의 정보와 신청 내역은 예시 데이터예요.</p>}
     </div>
   );
 }

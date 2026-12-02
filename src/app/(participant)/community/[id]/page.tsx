@@ -1,3 +1,4 @@
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -52,7 +53,7 @@ async function PostContent({ params }: Pick<PageProps<"/community/[id]">, "param
                 {view.authorVerified && (
                   <span className="inline-flex h-5 items-center rounded-md bg-lavender px-1.5 text-[10px] font-bold text-brand-purple-deep">대학생</span>
                 )}
-                <DemoBadge />
+                {!isPresentationMode() && <DemoBadge />}
               </p>
               <p className="text-xs text-text-subtle">{view.timeText}</p>
             </div>

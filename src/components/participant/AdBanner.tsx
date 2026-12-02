@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { BrandAd } from "@/lib/participant/events/types";
 import { AdBadge, DemoBadge } from "./badges";
 
@@ -12,7 +13,7 @@ export function AdBanner({ ad }: { ad: BrandAd }) {
         <p className="truncate text-[15px] font-bold lg:text-lg">{ad.title}</p>
         <p className="truncate text-xs text-text-muted">{ad.body}</p>
       </div>
-      {ad.is_demo && <DemoBadge />}
+      {ad.is_demo && !isPresentationMode() && <DemoBadge />}
       {ad.link_url && <ExternalLink aria-hidden size={18} className="flex-none text-text-muted" />}
     </>
   );

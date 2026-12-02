@@ -1,3 +1,4 @@
+import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { EligibilityEvent } from "@/lib/shared/eligibility/types";
 
 /**
@@ -52,8 +53,12 @@ export interface BrandAd {
   is_demo: boolean;
 }
 
-/** 데이터 구분 배지 문구: 시연용 가상 행사 / 내부 확인용 실제 행사 / 실제 공개 행사(null) */
+/**
+ * 데이터 구분 배지 문구: 시연용 가상 행사 / 내부 확인용 실제 행사 / 실제 공개 행사(null).
+ * 발표 모드(MOIT_PRESENTATION_MODE=true)에서는 배지를 숨긴다(null).
+ */
 export function dataLabelOf(event: { is_demo: boolean; is_internal?: boolean }): string | null {
+  if (isPresentationMode()) return null;
   if (event.is_internal) return "내부 확인용";
   return event.is_demo ? "시연용" : null;
 }
