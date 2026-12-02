@@ -26,11 +26,11 @@ describe("buildSavedList", async () => {
   const events = [...buildMockEvents(NOW), buildCanceledDemoEvent(NOW)];
 
   it("저장 순서대로, 종료·취소는 링크 없이 상태만", () => {
-    const list = buildSavedList(VIEWERS.U, events, ["demo-canceled-boardgame", "demo-band-live", "real-yuldoguk-busking", "nope"], NOW);
+    const list = buildSavedList(VIEWERS.U, events, ["demo-canceled-boardgame", "demo-band-live", "demo-street-busking", "nope"], NOW);
     expect(list.map((i) => [i.id, i.status, i.href])).toEqual([
       ["demo-canceled-boardgame", "canceled", null],
       ["demo-band-live", "active", "/events/demo-band-live"],
-      ["real-yuldoguk-busking", "ended", null],
+      ["demo-street-busking", "ended", null],
     ]);
     expect(list[1]).toMatchObject({ result: "eligible", applicationLabel: "신청 중" });
   });

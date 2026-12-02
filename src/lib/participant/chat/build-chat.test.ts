@@ -12,9 +12,16 @@ const H = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 
 describe("getChatState (번개팟 이용 상태)", () => {
-  const base = { status: "active", ended_at: null } as Pick<ParticipantEvent, "status" | "ended_at">;
-  it("실제 종료 기록이 없으면 열림 (종료 미정·예정 종료만 지난 경우 포함)", () => {
+  type S = Pick<ParticipantEvent, "status" | "ended_at" | "end_at" | "end_schedule_type">;
+  const base: S = { status: "active", ended_at: null, end_at: iso(NOW + 2 * H), end_schedule_type: "scheduled" };
+  it("실제 종료 기록이 없고 예정 종료 전이면 열림, 종료 미정·상시 운영도 열림", () => {
     expect(getChatState(base, NOW)).toEqual({ kind: "open" });
+    expect(getChatState({ ...base, end_at: null, end_schedule_type: "undecided" }, NOW)).toEqual({ kind: "open" });
+    expect(getChatState({ ...base, end_at: null, end_schedule_type: "ongoing" }, NOW)).toEqual({ kind: "open" });
+  });
+  it("예정 종료가 지났는데 실제 종료가 기록되지 않으면 신규 쓰기 제한 (주최자 확인 대기)", () => {
+    expect(getChatState({ ...base, end_at: iso(NOW - H) }, NOW)).toEqual({ kind: "read_only", reason: "awaiting_end" });
+    expect(getChatState({ ...base, end_at: iso(NOW) }, NOW)).toEqual({ kind: "read_only", reason: "awaiting_end" });
   });
   it("실제 종료 후 24시간까지 쓰기, 그 뒤 30일까지 읽기, 이후 이용 불가", () => {
     expect(getChatState({ ...base, ended_at: iso(NOW - 23 * H) }, NOW)).toEqual({ kind: "open" });
@@ -22,8 +29,20 @@ describe("getChatState (번개팟 이용 상태)", () => {
     expect(getChatState({ ...base, ended_at: iso(NOW - 29 * 24 * H) }, NOW).kind).toBe("read_only");
     expect(getChatState({ ...base, ended_at: iso(NOW - 30 * 24 * H) }, NOW)).toEqual({ kind: "unavailable" });
   });
+  it("주최자가 실제 종료를 기록하면 그 시각부터 24시간 쓰기 가능", () => {
+    expect(getChatState({ ...base, end_at: iso(NOW - 3 * H), ended_at: iso(NOW - H) }, NOW)).toEqual({ kind: "open" });
+  });
+  it("확인 대기 중 입력창 안내", () => {
+    const view = buildChatView(
+      { ...byId("demo-band-live"), end_at: iso(NOW - H), start_at: iso(NOW - 3 * H) },
+      VIEWERS.U,
+      [],
+      NOW,
+    )!;
+    expect(view.inputNotice).toBe("예정 종료 시간이 지나 주최자가 종료를 확인할 때까지 새 메시지를 쓸 수 없어요");
+  });
   it("취소는 즉시 쓰기 불가", () => {
-    expect(getChatState({ status: "canceled", ended_at: null }, NOW)).toEqual({ kind: "read_only", reason: "canceled" });
+    expect(getChatState({ ...base, status: "canceled" }, NOW)).toEqual({ kind: "read_only", reason: "canceled" });
   });
 });
 
@@ -54,7 +73,7 @@ describe("buildChatView", () => {
   });
 
   it("보관 기간이 지난 방(9월 버스킹)과 주류 기준 미충족 이용자는 접근 불가", () => {
-    expect(buildChatView(byId("real-yuldoguk-busking"), VIEWERS.U, [], NOW)).toBeNull();
+    expect(buildChatView(byId("demo-street-busking"), VIEWERS.U, [], NOW)).toBeNull();
     expect(buildChatView(byId("demo-engineering-hof"), uBorn("2010-01-01"), [], NOW)).toBeNull();
   });
 

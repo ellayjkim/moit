@@ -33,7 +33,7 @@ export interface ParticipantEvent extends EligibilityEvent {
   longitude: number | null;
   /** 시연용 가상 행사 — 실제 행사와 구분해 표시한다 */
   is_demo: boolean;
-  /** 시연용 데이터 설명 (예: 실제 포스터 사용, 날짜 변경) */
+  /** 시연용 데이터 설명 (상세 화면의 '시연용' 안내) */
   demo_note?: string;
 }
 

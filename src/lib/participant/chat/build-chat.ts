@@ -73,7 +73,9 @@ export function buildChatView(
     : state.kind === "read_only"
       ? state.reason === "canceled"
         ? "행사가 취소되어 더 이상 메시지를 쓸 수 없어요"
-        : "행사가 끝나고 24시간이 지나 읽기만 할 수 있어요"
+        : state.reason === "awaiting_end"
+          ? "예정 종료 시간이 지나 주최자가 종료를 확인할 때까지 새 메시지를 쓸 수 없어요"
+          : "행사가 끝나고 24시간이 지나 읽기만 할 수 있어요"
       : null;
 
   return {
