@@ -139,3 +139,28 @@ describe("evaluateEligibility — 추가 확인", () => {
     expect(JSON.stringify(out)).not.toContain("2000-03-01");
   });
 });
+
+describe("evaluateEligibility — 대학·캠퍼스 (DATA_CONTRACT v1.0)", () => {
+  // 시연용 상하위 관계: 캠퍼스 → 상위 대학
+  const parents: Record<string, string> = { yonsei_seoul: "yonsei", yonsei_mirae: "yonsei", myongji_natural: "myongji" };
+  const options = { universityParentOf: (code: string) => parents[code] ?? null };
+  const verified = (code: string) => ({ ...VIEWERS.V_YONSEI, verified_university: code });
+  const specific = (code: string) => event({ eligibility: "specific_university", eligible_university: code });
+
+  it.each([
+    ["E42", "대학 전체 조건 + 검증 캠퍼스의 상위 대학 일치", "yonsei", "yonsei_mirae", "eligible", []],
+    ["E43", "캠퍼스 한정 + 대학만 확인", "yonsei_mirae", "yonsei", "unknown", ["UNIVERSITY_UNCONFIRMED"]],
+    ["E44", "캠퍼스 한정 + 같은 캠퍼스", "yonsei_mirae", "yonsei_mirae", "eligible", []],
+    ["E45", "캠퍼스 한정 + 같은 대학 다른 캠퍼스", "yonsei_mirae", "yonsei_seoul", "ineligible", ["SCHOOL_MISMATCH"]],
+    ["E46", "캠퍼스 한정 + 다른 대학", "myongji_natural", "yonsei", "ineligible", ["SCHOOL_MISMATCH"]],
+    ["E47", "대학 전체 조건 + 다른 대학 캠퍼스", "myongji", "yonsei_mirae", "ineligible", ["SCHOOL_MISMATCH"]],
+  ] as const)("%s %s", (_, __, required, viewerCode, result, reasons) => {
+    const out = evaluateEligibility(specific(required), verified(viewerCode), NOW, options);
+    expect(out.result).toBe(result);
+    expect(out.reasons).toEqual(reasons);
+  });
+
+  it("상하위 관계를 넘기지 않으면 코드끼리 그대로 비교 (기존 동작)", () => {
+    expect(evaluateEligibility(specific("yonsei"), verified("yonsei_mirae"), NOW).reasons).toEqual(["SCHOOL_MISMATCH"]);
+  });
+});
