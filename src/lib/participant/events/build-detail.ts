@@ -49,6 +49,8 @@ export interface EventDetailView {
   result: EligibilityResult;
   /** 현장 신분증 확인 필요 (연령 제한 행사) */
   onsiteIdCheck: boolean;
+  /** 연령 제한 안내에 쓸 기준. 주류 법적 기준 문구는 alcohol이 true일 때만 보인다. */
+  ageNotice: { alcohol: boolean; organizerMinAge: number | null } | null;
   applicationLabel: string | null;
   /** 참여 불가 이유(ineligible) 또는 확인이 필요한 점 */
   reasons: { tone: "ineligible" | "check"; text: string }[];
@@ -106,6 +108,10 @@ export function buildEventDetailView(
     categoryLabel: categoryLabel(event.category),
     result: judged.result,
     onsiteIdCheck: judged.age_check === "onsite_id_required",
+    ageNotice:
+      event.age_policy === "restricted"
+        ? { alcohol: event.alcohol_age_rule_applies, organizerMinAge: event.organizer_min_age }
+        : null,
     applicationLabel: getApplicationLabel(judged.application, {
       method: event.application_method,
       applicationStartAt: event.application_start_at,

@@ -9,6 +9,11 @@
   - 개인 사용자 화면의 목록·지도·상세(Claude)
   - F4 참가 신청 서버의 재검증(Codex)
 
+**v0.5 보완 2** (Codex PR #7 검토 12.02, DATA_CONTRACT v1.0 대학·캠퍼스)
+
+- 대학 전체 조건은 검증 소속의 상위 대학(캠퍼스면 그 상위 대학)과, 캠퍼스 한정 조건은 검증된 캠퍼스 코드와 비교한다. 대학만 검증되고 캠퍼스를 모르면 `UNIVERSITY_UNCONFIRMED`(3-2, E42~E47).
+- 상하위 관계는 `evaluateEligibility(event, viewer, now, { universityParentOf })`로 서버가 카탈로그에서 만들어 넘긴다(F1은 DB에 접근하지 않음).
+
 **v0.5 보완** (Codex 병합 전 검토 12.01 반영)
 
 - `advance` + 채널 `none`은 유효하지 않은 조합이다. `open`이 되지 않고 `unknown`으로 막는다(3-4 순서 2b, E27c).
@@ -181,8 +186,10 @@ interface PreferenceOutput {
 | `students_only` | 미인증 + `student`/`unknown`, 또는 비로그인 | needs_verification | `VERIFICATION_REQUIRED` |
 | `specific_university` | `eligible_university` 없음 | unknown | `ELIGIBILITY_UNKNOWN` |
 | `specific_university` | 인증 + 검증 대학 코드 없음 | unknown | `UNIVERSITY_UNCONFIRMED` |
-| `specific_university` | 인증 + 코드 일치 | 통과 | — |
-| `specific_university` | 인증 + 코드 불일치 | ineligible | `SCHOOL_MISMATCH` |
+| `specific_university` (대학 전체) | 인증 + 검증 소속의 대학(캠퍼스면 상위 대학) 일치 | 통과 | — |
+| `specific_university` (캠퍼스 한정) | 인증 + 검증 캠퍼스 일치 | 통과 | — |
+| `specific_university` (캠퍼스 한정) | 인증 + 대학만 검증(캠퍼스 미확인), 같은 대학 | unknown | `UNIVERSITY_UNCONFIRMED` |
+| `specific_university` | 인증 + 그 외 불일치 (다른 대학, 같은 대학 다른 캠퍼스) | ineligible | `SCHOOL_MISMATCH` |
 | `specific_university` | 미인증 + 자기 신고 `non_student` | ineligible | `STUDENT_REQUIRED` |
 | `specific_university` | 미인증 + 그 외, 또는 비로그인 | needs_verification | `VERIFICATION_REQUIRED` |
 | `unknown` | 누구나 | unknown | `ELIGIBILITY_UNKNOWN` |
@@ -480,6 +487,14 @@ interface PreferenceOutput {
 | E11 | 특정 학교, 학교 코드 없음 | V연세 | unknown | ELIGIBILITY_UNKNOWN | open |
 | E12 | 참여 대상 unknown | V연세 | unknown | ELIGIBILITY_UNKNOWN | open |
 | E41 | 특정 학교 = yonsei | V? | unknown | UNIVERSITY_UNCONFIRMED | open |
+| E42 | 특정 학교 = yonsei (대학 전체) | V연세 미래캠 (`yonsei_mirae` → `yonsei`) | eligible | — | open |
+| E43 | 특정 학교 = `yonsei_mirae` (캠퍼스 한정) | V연세 (대학만 검증) | unknown | UNIVERSITY_UNCONFIRMED | open |
+| E44 | 특정 학교 = `yonsei_mirae` | V연세 미래캠 | eligible | — | open |
+| E45 | 특정 학교 = `yonsei_mirae` | V연세 서울캠 (`yonsei_seoul`) | ineligible | SCHOOL_MISMATCH | open |
+| E46 | 특정 학교 = `myongji_natural` | V연세 | ineligible | SCHOOL_MISMATCH | open |
+| E47 | 특정 학교 = `myongji` (대학 전체) | V연세 미래캠 | ineligible | SCHOOL_MISMATCH | open |
+
+캠퍼스 코드 이름(`yonsei_mirae` 등)은 테스트용 예시다. 실제 코드는 STANDARD_CODES·universities 카탈로그 확정본을 따른다.
 
 **연령** (기준일 12.06)
 
