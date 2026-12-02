@@ -25,7 +25,7 @@ export function buildDemoMessages(eventId: string, now: number): ChatMessage[] {
         { id: "m5", author: "밤산책", verified_student: false, body: "혼자 가는데 같이 보실 분 계세요?", created_at: at(0, "10:41") },
         { id: "m6", author: "스팸계정", verified_student: false, body: "", created_at: at(0, "11:05"), hidden: true },
       ];
-    case "real-press-on":
+    case "demo-print-works":
       return [
         { id: "m1", author: "판화러버", verified_student: true, body: "졸업전 첫날 오프닝 있나요?", created_at: at(-1, "18:02") },
         { id: "m2", author: "동네주민", verified_student: false, body: "지역 주민도 들어갈 수 있다고 포스터에 적혀 있어요", created_at: at(-1, "18:40") },

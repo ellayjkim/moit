@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeftRight, Search } from "lucide-react";
-import { DemoPersonaMenu, DemoPersonaMenuFallback } from "./DemoPersonaMenu";
+import { DemoPersonaMenu } from "./DemoPersonaMenu";
 import { DesktopTabNav, DesktopTabNavView } from "./TabNav";
 
 /** 모바일: 워드마크 헤더(약 56px, 알림 아이콘 없음). PC: 워드마크 + 가로 메뉴 + 검색 + 모드 전환 */
@@ -37,7 +37,7 @@ export function AppHeader() {
             />
           </label>
         </form>
-        <Suspense fallback={<DemoPersonaMenuFallback />}>
+        <Suspense fallback={null}>
           <DemoPersonaMenu />
         </Suspense>
         {/* 모드 전환은 로그인(Codex) 연동 후 활성화한다. */}
