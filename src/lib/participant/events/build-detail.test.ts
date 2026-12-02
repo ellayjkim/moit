@@ -117,3 +117,20 @@ describe("buildEventDetailView", () => {
     expect(view.capacity).toBeNull();
   });
 });
+
+describe("연령 제한 안내 (주류 기준 문구는 주류 행사만)", () => {
+  it("주최자 최소 나이만 있는 행사에는 주류 기준이 없다", () => {
+    const view = buildEventDetailView(ev({ age_policy: "restricted", organizer_min_age: 20 }), VIEWERS.U, NOW)!;
+    expect(view.ageNotice).toEqual({ alcohol: false, organizerMinAge: 20 });
+    expect(row(view, "연령")?.value).not.toContain("주류");
+    expect(view.action).toMatchObject({ kind: "conditional_apply", requiresAgeNotice: true });
+  });
+  it("주류 행사는 주류 기준 문구", () => {
+    const view = buildEventDetailView(ev({ age_policy: "restricted", alcohol_age_rule_applies: true }), VIEWERS.U, NOW)!;
+    expect(view.ageNotice).toEqual({ alcohol: true, organizerMinAge: null });
+    expect(row(view, "연령")?.value).toContain("주류 관련 법적 기준");
+  });
+  it("연령 제한 없는 행사는 안내 없음", () => {
+    expect(buildEventDetailView(ev(), VIEWERS.U, NOW)!.ageNotice).toBeNull();
+  });
+});
