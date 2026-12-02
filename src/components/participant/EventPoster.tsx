@@ -26,7 +26,15 @@ export function EventPoster({
   if (poster.kind === "image") {
     return (
       <div className={`relative overflow-hidden rounded-xl bg-surface-muted ${className}`}>
-        <Image src={poster.url} alt={poster.alt} fill sizes={sizes} className="object-contain" />
+        <Image
+          src={poster.url}
+          alt={poster.alt}
+          fill
+          sizes={sizes}
+          // SVG는 이미지 최적화 대상이 아니다(Next 기본값으로 막힘) — 원본 그대로 쓴다.
+          unoptimized={poster.url.endsWith(".svg")}
+          className="object-contain"
+        />
       </div>
     );
   }

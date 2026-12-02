@@ -49,7 +49,7 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     applications: [
       { event_id: "demo-band-live", status: "submitted", applied_at: "2026-11-30T21:10:00+09:00" },
       { event_id: "demo-engineering-hof", status: "accepted", applied_at: "2026-11-28T13:02:00+09:00" },
-      { event_id: "real-yuldoguk-busking", status: "accepted", applied_at: "2026-08-30T19:40:00+09:00" },
+      { event_id: "demo-street-busking", status: "accepted", applied_at: "2026-08-30T19:40:00+09:00" },
     ],
   },
   {
