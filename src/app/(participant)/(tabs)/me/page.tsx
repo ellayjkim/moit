@@ -8,6 +8,7 @@ import { EventPoster } from "@/components/participant/EventPoster";
 import type { ApplicationItemView, MeView } from "@/lib/participant/me/build-me";
 import { loadMe } from "@/lib/participant/me/load-me";
 import { getMySafety } from "@/lib/participant/safety/safety";
+import { cancelApplication } from "@/lib/participant/applications/actions";
 
 export const metadata: Metadata = {
   title: "마이 · MOIT 모잇",
@@ -193,6 +194,20 @@ function ApplicationRow({ item }: { item: ApplicationItemView }) {
         </Link>
       ) : (
         <div className="flex items-center gap-3 py-3">{body}</div>
+      )}
+      {item.canCancel && (
+        <details className="group -mt-1 pb-3 pl-14">
+          <summary className="inline-flex h-8 cursor-pointer list-none items-center text-xs font-semibold text-text-subtle [&::-webkit-details-marker]:hidden">
+            신청 취소
+          </summary>
+          <form action={cancelApplication} className="mt-1 flex items-center gap-2 rounded-button bg-surface-muted p-2.5">
+            <input type="hidden" name="eventId" value={item.eventId} />
+            <span className="flex-1 text-xs text-text-muted">신청을 취소할까요? 다시 신청하면 승인 대기부터 시작해요.</span>
+            <button type="submit" className="h-8 flex-none rounded-button bg-charcoal px-3 text-xs font-bold text-surface">
+              취소하기
+            </button>
+          </form>
+        </details>
       )}
     </li>
   );

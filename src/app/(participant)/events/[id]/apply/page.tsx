@@ -31,7 +31,8 @@ async function ApplyContent({ params }: Pick<PageProps<"/events/[id]/apply">, "p
   const [view, profile] = await Promise.all([loadEventDetail(id), getViewerProfile()]);
   if (!view) notFound();
   // 화면에서 신청할 수 없는 상태면 상세로 돌려보낸다. 최종 판단은 F4 서버 재검증이다.
-  if (view.action.kind !== "apply" && view.action.kind !== "conditional_apply") redirect(`/events/${id}`);
+  // 이미 신청했으면(시연 기록 포함) 상세로 돌려보낸다.
+  if ((view.action.kind !== "apply" && view.action.kind !== "conditional_apply") || view.myApplication) redirect(`/events/${id}`);
 
   const schedule = view.rows.find((r) => r.label === "일시")?.value;
   const fee = view.rows.find((r) => r.label === "참가비")?.value;
@@ -80,6 +81,7 @@ async function ApplyContent({ params }: Pick<PageProps<"/events/[id]/apply">, "p
         </section>
 
         <ApplyForm
+          eventId={view.id}
           requiresAgeNotice={view.action.requiresAgeNotice === true}
           label={view.action.label}
           ageNotice={view.ageNotice}

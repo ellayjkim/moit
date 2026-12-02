@@ -4,6 +4,7 @@ import { getEventTimingState } from "@/lib/shared/event-state/timing";
 import { CATEGORIES, REGION_GROUPS, REGIONS, universityName } from "@/lib/participant/codes";
 import type { ApplicationStatus, DemoPersona, SavedPreferences } from "@/lib/participant/demo/personas";
 import type { ParticipantEvent, PosterView } from "@/lib/participant/events/types";
+import { canCancelApplication } from "@/lib/participant/applications/store";
 import { formatEventSchedule, formatFee, formatMonthDayWeekdayTime } from "@/lib/participant/format";
 
 export interface ApplicationItemView {
@@ -18,6 +19,8 @@ export interface ApplicationItemView {
   note: string | null;
   appliedText: string;
   ended: boolean;
+  /** 이용자가 신청을 취소할 수 있는지 (시작 전·승인 대기/승인) */
+  canCancel: boolean;
 }
 
 export type MeView =
@@ -95,6 +98,7 @@ export function buildMeView(
       note: event.status === "canceled" ? "주최자가 행사를 취소했어요" : ended ? null : note,
       appliedText: applied === null ? "" : `${formatMonthDayWeekdayTime(applied)} 신청`,
       ended,
+      canCancel: canCancelApplication(app, event, now),
     };
     return [{ item, start: toMs(event.start_at) ?? 0 }];
   });

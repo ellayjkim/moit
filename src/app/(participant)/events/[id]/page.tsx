@@ -13,6 +13,7 @@ import { EventPoster } from "@/components/participant/EventPoster";
 import type { EventDetailView } from "@/lib/participant/events/build-detail";
 import { loadChatPreview } from "@/lib/participant/chat/load-chat";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
+import { MyApplicationButton } from "@/components/participant/MyApplicationButton";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { getSavedEventIds } from "@/lib/participant/favorites/favorites";
 import { eventShareMetadata } from "@/lib/participant/share-metadata";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
 }
 
 // 행사 상세는 하단 탭이 없는 집중 화면이다(UI_GUIDE 3장). PC에서는 가로 메뉴를 보인다.
-export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
+export default function EventDetailPage({ params, searchParams }: PageProps<"/events/[id]">) {
   return (
     <>
       <div className="hidden lg:block">
@@ -32,14 +33,14 @@ export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
       </div>
       <DetailTopBar title="행사 상세" share="MOIT 행사" />
       <Suspense fallback={<DetailSkeleton />}>
-        <DetailContent params={params} />
+        <DetailContent params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params">) {
-  const { id } = await params;
+async function DetailContent({ params, searchParams }: Pick<PageProps<"/events/[id]">, "params" | "searchParams">) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const [view, chat, savedIds, persona] = await Promise.all([
     loadEventDetail(id),
     loadChatPreview(id),
@@ -49,6 +50,12 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
   if (!view) notFound();
 
   return (
+    <>
+    {sp.applied && view.myApplication && (
+      <p role="status" className="mx-auto mt-3 w-[calc(100%-2rem)] max-w-[960px] rounded-button bg-charcoal px-3.5 py-3 text-sm font-semibold text-surface lg:mt-6 lg:w-[calc(100%-3rem)]">
+        참가 신청이 완료됐어요. 주최자가 확인하면 마이 &gt; 참가 신청 내역에서 결과를 볼 수 있어요.
+      </p>
+    )}
     <main className="mx-auto w-full max-w-[960px] flex-1 pb-[calc(84px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[360px_1fr] lg:gap-10 lg:px-6 lg:py-8 lg:pb-12">
       <div className="flex justify-center bg-surface-muted py-5 lg:items-start lg:rounded-card lg:p-6">
         <div className="relative lg:sticky lg:top-24">
@@ -160,7 +167,7 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
         <div className="mt-6 hidden gap-2 lg:flex">
           <FavoriteButton eventId={view.id} saved={savedIds.includes(view.id)} loggedIn={persona.viewer !== null} />
           <div className="flex-1">
-            <ApplyButton action={view.action} />
+            {view.myApplication ? <MyApplicationButton status={view.myApplication} /> : <ApplyButton action={view.action} />}
           </div>
         </div>
       </div>
@@ -168,10 +175,11 @@ async function DetailContent({ params }: Pick<PageProps<"/events/[id]">, "params
       <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-surface px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] lg:hidden">
         <FavoriteButton eventId={view.id} saved={savedIds.includes(view.id)} loggedIn={persona.viewer !== null} />
         <div className="flex-1">
-          <ApplyButton action={view.action} />
+          {view.myApplication ? <MyApplicationButton status={view.myApplication} /> : <ApplyButton action={view.action} />}
         </div>
       </div>
     </main>
+    </>
   );
 }
 

@@ -6,7 +6,8 @@ import { cookies } from "next/headers";
 import { preferencesFromProfile } from "@/lib/shared/eligibility/preferences";
 import type { Preferences, Viewer } from "@/lib/shared/eligibility/types";
 import { isDemoMode } from "@/lib/participant/demo/demo-mode";
-import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoPersona, type SavedPreferences } from "@/lib/participant/demo/personas";
+import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoApplication, type DemoPersona, type SavedPreferences } from "@/lib/participant/demo/personas";
+import { DEMO_APPLICATIONS_COOKIE, mergeApplications, parseApplicationStore } from "@/lib/participant/applications/store";
 import { DEMO_PREFERENCES_COOKIE, parsePreferenceStore, preferencesFor } from "@/lib/participant/preferences/store";
 import { buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
 import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
@@ -44,6 +45,14 @@ export async function getMySavedProfile(): Promise<SavedPreferences | undefined>
   if (!persona.viewer) return undefined;
   const store = parsePreferenceStore((await cookies()).get(DEMO_PREFERENCES_COOKIE)?.value);
   return preferencesFor(store, persona.id, persona.saved);
+}
+
+/** 내 참가 신청 내역 (시연: 기본 내역 + 이 브라우저에서 신청·취소한 변경분). 비로그인은 빈 목록. */
+export async function getMyApplications(): Promise<DemoApplication[]> {
+  const persona = await getDemoPersona();
+  if (!persona.viewer) return [];
+  const changes = parseApplicationStore((await cookies()).get(DEMO_APPLICATIONS_COOKIE)?.value)[persona.id] ?? [];
+  return mergeApplications(persona.applications ?? [], changes);
 }
 
 /** 화면 표시용 이용자 정보 (닉네임 등). 생년월일은 포함하지 않는다. */
