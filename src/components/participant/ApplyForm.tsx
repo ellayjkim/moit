@@ -8,7 +8,16 @@ import { Check, ShieldCheck } from "lucide-react";
  * 연령 제한 행사는 안내 3줄 확인 체크 전까지 버튼이 비활성이다.
  * 신청 저장(F4)은 Codex 서버 API·로그인 연동 후 연결한다. 그 전에는 저장되지 않았다고 분명히 알린다.
  */
-export function ApplyForm({ requiresAgeNotice, label }: { requiresAgeNotice: boolean; label: string }) {
+export function ApplyForm({
+  requiresAgeNotice,
+  label,
+  ageNotice,
+}: {
+  requiresAgeNotice: boolean;
+  label: string;
+  /** 주류 법적 기준 문구는 alcohol이 true일 때만 */
+  ageNotice: { alcohol: boolean; organizerMinAge: number | null } | null;
+}) {
   const [acknowledged, setAcknowledged] = useState(false);
   const [notice, setNotice] = useState(false);
   const checkboxId = useId();
@@ -32,7 +41,10 @@ export function ApplyForm({ requiresAgeNotice, label }: { requiresAgeNotice: boo
             <ul className="mt-2.5 space-y-1.5 text-sm leading-relaxed">
               <li>※ 현장 신분증 확인 필수</li>
               <li>※ 신청 완료가 입장을 보장하지 않습니다.</li>
-              <li>※ 연령 기준은 주류 관련 법적 기준에 따릅니다.</li>
+              {ageNotice?.alcohol && <li>※ 연령 기준은 주류 관련 법적 기준에 따릅니다.</li>}
+              {ageNotice?.organizerMinAge != null && (
+                <li>※ 주최자가 정한 연령 기준(만 {ageNotice.organizerMinAge}세 이상)이 있어요.</li>
+              )}
             </ul>
             <p className="mt-2 text-xs text-text-muted">
               입력한 생년월일은 본인 확인이 아니에요. 정보가 다르면 마이 &gt; 내 정보에서 고쳐 주세요.

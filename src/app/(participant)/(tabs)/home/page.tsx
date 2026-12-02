@@ -86,8 +86,8 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/home">, "searchPar
         </div>
         <PersonalFilterCard />
         <p className="text-xs leading-relaxed text-text-subtle">
-          ‘홍보’는 참여 조건을 충족하는 행사에만 붙어요. ‘광고’는 행사와 별개인 제휴 배너예요. ‘시연용’은 예시로 만든
-          데이터이거나, 실제 포스터에 날짜 등을 바꾼 데이터예요.
+          ‘홍보’는 참여 조건을 충족하는 행사에만 붙어요. ‘광고’는 행사와 별개인 제휴 배너예요. ‘시연용’ 표시는 실제 행사가 아닌
+          가상 예시 데이터예요.
         </p>
       </aside>
     </div>
