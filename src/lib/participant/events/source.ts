@@ -6,7 +6,8 @@ import { cookies } from "next/headers";
 import { preferencesFromProfile } from "@/lib/shared/eligibility/preferences";
 import type { Preferences, Viewer } from "@/lib/shared/eligibility/types";
 import { isDemoMode } from "@/lib/participant/demo/demo-mode";
-import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoPersona } from "@/lib/participant/demo/personas";
+import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoPersona, type SavedPreferences } from "@/lib/participant/demo/personas";
+import { DEMO_PREFERENCES_COOKIE, parsePreferenceStore, preferencesFor } from "@/lib/participant/preferences/store";
 import { buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
 import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
@@ -30,9 +31,19 @@ export async function getViewer(): Promise<Viewer | null> {
 
 /** 로그인 이용자의 저장 선호(맞춤 필터 조건). 비로그인은 null. */
 export async function getSavedPreferences(): Promise<Preferences | null> {
+  const saved = await getMySavedProfile();
+  return saved ? preferencesFromProfile(saved) : null;
+}
+
+/**
+ * 로그인 이용자의 저장 선호 원본(profiles 형태). 비로그인은 undefined.
+ * 시연 중에는 마이 > 맞춤 조건 수정에서 바꾼 값(쿠키)이 있으면 그것을 쓴다.
+ */
+export async function getMySavedProfile(): Promise<SavedPreferences | undefined> {
   const persona = await getDemoPersona();
-  if (!persona.viewer || !persona.saved) return null;
-  return preferencesFromProfile(persona.saved);
+  if (!persona.viewer) return undefined;
+  const store = parsePreferenceStore((await cookies()).get(DEMO_PREFERENCES_COOKIE)?.value);
+  return preferencesFor(store, persona.id, persona.saved);
 }
 
 /** 화면 표시용 이용자 정보 (닉네임 등). 생년월일은 포함하지 않는다. */

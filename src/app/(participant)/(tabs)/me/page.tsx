@@ -82,7 +82,14 @@ function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
         <span className="text-xs font-semibold text-charcoal/70">연동 예정</span>
       </span>
 
-      <Card title="내 맞춤 조건" action={<Soon>수정</Soon>}>
+      <Card
+        title="내 맞춤 조건"
+        action={
+          <Link href="/me/preferences" className="-my-2 inline-flex h-9 items-center px-1 text-xs font-semibold text-brand-purple">
+            수정
+          </Link>
+        }
+      >
         <Row label="관심 분야">
           <Chips items={view.preferences.interests} />
         </Row>
