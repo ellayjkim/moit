@@ -14,24 +14,25 @@ export const metadata: Metadata = {
 };
 
 // 번개팟: 행사별 공개 대화방 (하단 탭 없는 집중 화면). 모집글·정원·DM 없음.
-export default function ChatPage({ params }: PageProps<"/events/[id]/chat">) {
+export default function ChatPage({ params, searchParams }: PageProps<"/events/[id]/chat">) {
   return (
     <>
       <div className="hidden lg:block">
         <AppHeader />
       </div>
       <Suspense fallback={<div className="m-4 h-72 animate-pulse rounded-card bg-surface-muted" aria-label="불러오는 중" />}>
-        <ChatContent params={params} />
+        <ChatContent params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function ChatContent({ params }: Pick<PageProps<"/events/[id]/chat">, "params">) {
-  const { id } = await params;
+async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id]/chat">, "params" | "searchParams">) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const chat = await loadChat(id);
   if (!chat) notFound();
-  const { view, nickname } = chat;
+  const { view, nickname, blockedCount } = chat;
+  const notice = sp.reported ? "신고가 접수됐어요. 운영자가 확인할게요." : sp.blocked ? "차단했어요. 이 사용자의 메시지는 더 이상 보이지 않아요." : null;
 
   return (
     <>
@@ -61,7 +62,15 @@ async function ChatContent({ params }: Pick<PageProps<"/events/[id]/chat">, "par
             )}
           </div>
         ) : (
-          <ChatRoom days={view.days} inputNotice={view.inputNotice} nickname={nickname} presentation={isPresentationMode()} />
+          <ChatRoom
+            eventId={view.eventId}
+            days={view.days}
+            inputNotice={view.inputNotice}
+            nickname={nickname}
+            presentation={isPresentationMode()}
+            notice={notice}
+            blockedCount={blockedCount}
+          />
         )}
       </main>
     </>

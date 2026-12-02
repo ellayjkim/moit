@@ -62,8 +62,14 @@ export function buildChatView(
       id: m.id,
       author: m.author,
       verifiedStudent: m.verified_student,
-      body: m.deleted || m.hidden ? null : m.body,
-      placeholder: m.deleted ? "작성자가 삭제한 메시지예요" : m.hidden ? "신고로 숨겨진 메시지예요" : null,
+      body: m.deleted || m.hidden || m.reported_by_me ? null : m.body,
+      placeholder: m.deleted
+        ? "작성자가 삭제한 메시지예요"
+        : m.hidden
+          ? "신고로 숨겨진 메시지예요"
+          : m.reported_by_me
+            ? "신고한 메시지예요. 운영자가 확인할게요"
+            : null,
       time: new Date(ms + KST_OFFSET_MS).toISOString().slice(11, 16),
     });
   }

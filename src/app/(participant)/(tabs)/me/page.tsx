@@ -7,6 +7,7 @@ import { DemoBadge } from "@/components/participant/badges";
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { ApplicationItemView, MeView } from "@/lib/participant/me/build-me";
 import { loadMe } from "@/lib/participant/me/load-me";
+import { getMySafety } from "@/lib/participant/safety/safety";
 
 export const metadata: Metadata = {
   title: "마이 · MOIT 모잇",
@@ -23,9 +24,9 @@ export default function MePage() {
 }
 
 async function MeContent() {
-  const view = await loadMe();
+  const [view, safety] = await Promise.all([loadMe(), getMySafety()]);
   if (view.kind === "anon") return <AnonMe />;
-  return <MemberMe view={view} />;
+  return <MemberMe view={view} blockedCount={safety.blocked.length} />;
 }
 
 function AnonMe() {
@@ -51,7 +52,7 @@ function AnonMe() {
   );
 }
 
-function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
+function MemberMe({ view, blockedCount }: { view: Extract<MeView, { kind: "member" }>; blockedCount: number }) {
   const { upcoming, past } = view.applications;
   return (
     <div className="flex flex-col gap-3">
@@ -149,7 +150,14 @@ function MemberMe({ view }: { view: Extract<MeView, { kind: "member" }> }) {
           </Link>
         </li>
         <MenuRow icon={<MessageSquare aria-hidden size={18} />} label="내 커뮤니티 활동" />
-        <MenuRow icon={<Ban aria-hidden size={18} />} label="차단한 사용자" />
+        <li className="border-b border-line last:border-0">
+          <Link href="/me/blocked" className="flex h-12 items-center gap-3 text-sm">
+            <Ban aria-hidden size={18} className="text-text-subtle" />
+            <span className="flex-1">차단한 사용자</span>
+            {blockedCount > 0 && <span className="font-display font-bold text-text-muted">{blockedCount}</span>}
+            <ChevronRight aria-hidden size={18} className="text-text-subtle" />
+          </Link>
+        </li>
       </ul>
       {!isPresentationMode() && <p className="text-xs text-text-subtle">‘시연용’ 이용자의 정보와 신청 내역은 예시 데이터예요.</p>}
     </div>

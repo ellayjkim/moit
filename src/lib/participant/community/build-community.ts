@@ -131,13 +131,33 @@ export interface PostDetailView {
   title: string;
   body: string;
   poll: PollView | null;
-  comments: { id: string; author: string; body: string; timeText: string }[];
+  comments: { id: string; author: string; body: string | null; timeText: string }[];
+}
+
+/** 신고·차단 반영: 차단한 사용자의 글·댓글은 빼고, 내가 신고한 글은 목록에서 빼고 댓글은 나에게만 가린다 */
+export interface ViewerSafety {
+  blocked: ReadonlySet<string>;
+  reported: ReadonlySet<string>;
+}
+
+export function visiblePosts(posts: readonly CommunityPost[], safety: ViewerSafety): CommunityPost[] {
+  return posts.filter((p) => !safety.blocked.has(p.author) && !safety.reported.has(`post:${p.id}`));
+}
+
+export function applyCommentSafety(post: CommunityPost, safety: ViewerSafety) {
+  const kept = post.comments.filter((c) => !safety.blocked.has(c.author));
+  return {
+    post: { ...post, comments: kept },
+    reportedCommentIds: kept.filter((c) => safety.reported.has(`comment:${post.id}:${c.id}`)).map((c) => c.id),
+    blockedCommentCount: post.comments.length - kept.length,
+  };
 }
 
 export function buildPostDetail(
   post: CommunityPost,
   myChoice: string | null,
   now: number,
+  reportedCommentIds: readonly string[] = [],
 ): PostDetailView {
   return {
     id: post.id,
@@ -148,7 +168,12 @@ export function buildPostDetail(
     title: post.title,
     body: post.body,
     poll: buildPoll(post, myChoice, now),
-    comments: post.comments.map((c) => ({ id: c.id, author: c.author, body: c.body, timeText: formatRelative(c.created_at, now) })),
+    comments: post.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: reportedCommentIds.includes(c.id) ? null : c.body,
+      timeText: formatRelative(c.created_at, now),
+    })),
   };
 }
 

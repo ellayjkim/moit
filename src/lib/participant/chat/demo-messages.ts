@@ -11,6 +11,8 @@ export interface ChatMessage {
   deleted?: boolean;
   /** 신고 처리로 숨김 */
   hidden?: boolean;
+  /** 내가 신고한 메시지 (나에게만 가린다) */
+  reported_by_me?: boolean;
 }
 
 export function buildDemoMessages(eventId: string, now: number): ChatMessage[] {

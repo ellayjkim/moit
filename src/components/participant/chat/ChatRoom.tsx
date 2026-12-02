@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Ban, EllipsisVertical, Flag, Send, ShieldCheck, Wifi } from "lucide-react";
+import { blockAuthor } from "@/lib/participant/safety/actions";
 import { MESSAGE_MAX_LENGTH, validateMessage, type ChatDayGroup, type ChatMessageView } from "@/lib/participant/chat/build-chat";
 
 interface LocalMessage {
@@ -15,16 +17,24 @@ interface LocalMessage {
  * 실시간 연결·저장(Codex Realtime) 전이라 내가 보낸 메시지는 이 화면에만 보이고 저장되지 않는다고 표시한다.
  */
 export function ChatRoom({
+  eventId,
   days,
   inputNotice,
   nickname,
   presentation = false,
+  notice = null,
+  blockedCount = 0,
 }: {
+  eventId: string;
   days: ChatDayGroup[];
   inputNotice: string | null;
   nickname: string | null;
   /** 발표(경진대회) 모드: 시연 안내 문구를 숨긴다 (서버 설정 MOIT_PRESENTATION_MODE) */
   presentation?: boolean;
+  /** 신고·차단 직후 안내 */
+  notice?: string | null;
+  /** 차단해서 가린 메시지 수 */
+  blockedCount?: number;
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +67,19 @@ export function ChatRoom({
           <ShieldCheck aria-hidden size={16} className="mt-0.5 flex-none text-brand-purple" />
           모두가 보는 공개 대화방이에요. 연락처·정확한 개인 위치는 공유하지 마세요. 불편한 메시지는 ⋮ 메뉴에서 신고·차단할 수 있어요.
         </p>
+        {notice && (
+          <p role="status" className="rounded-button bg-charcoal px-3 py-2.5 text-xs font-semibold text-surface">
+            {notice}
+          </p>
+        )}
+        {blockedCount > 0 && (
+          <p className="mx-auto text-[11px] text-text-subtle">
+            차단한 사용자의 메시지 {blockedCount}개는 보이지 않아요 ·{" "}
+            <Link href="/me/blocked" className="font-semibold text-brand-purple">
+              차단 관리
+            </Link>
+          </p>
+        )}
         {!presentation && (
           <p className="mx-auto flex items-center gap-1 rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">
             <Wifi aria-hidden size={12} />
@@ -72,7 +95,7 @@ export function ChatRoom({
           <section key={d.dateLabel} aria-label={d.dateLabel} className="flex flex-col gap-3">
             <p className="mx-auto rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">{d.dateLabel}</p>
             {d.messages.map((m) => (
-              <Message key={m.id} message={m} />
+              <Message key={m.id} message={m} target={`chat:${eventId}:${m.id}`} />
             ))}
           </section>
         ))}
@@ -137,7 +160,7 @@ export function ChatRoom({
   );
 }
 
-function Message({ message: m }: { message: ChatMessageView }) {
+function Message({ message: m, target }: { message: ChatMessageView; target: string }) {
   return (
     <div className="group/msg flex flex-col gap-1">
       <p className="flex items-center gap-1 text-xs font-bold">
@@ -163,15 +186,20 @@ function Message({ message: m }: { message: ChatMessageView }) {
             >
               <EllipsisVertical aria-hidden size={16} />
             </summary>
-            <div className="absolute bottom-9 left-0 z-10 w-44 rounded-button border border-line bg-surface p-1 shadow-lg">
-              <span aria-disabled="true" className="flex h-10 items-center gap-2 px-2.5 text-sm text-text-disabled">
+            <div className="absolute right-0 bottom-9 z-10 w-44 rounded-button border border-line bg-surface p-1 shadow-lg">
+              <Link
+                href={`/report?target=${encodeURIComponent(target)}`}
+                className="flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm hover:bg-surface-muted"
+              >
                 <Flag aria-hidden size={15} />
                 신고하기
-              </span>
-              <span aria-disabled="true" className="flex h-10 items-center gap-2 px-2.5 text-sm text-text-disabled">
-                <Ban aria-hidden size={15} />이 사용자 차단
-              </span>
-              <p className="px-2.5 pb-1.5 text-[11px] text-text-subtle">신고·차단은 연동 후 사용할 수 있어요</p>
+              </Link>
+              <form action={blockAuthor}>
+                <input type="hidden" name="target" value={target} />
+                <button type="submit" className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-danger hover:bg-surface-muted">
+                  <Ban aria-hidden size={15} />이 사용자 차단
+                </button>
+              </form>
             </div>
           </details>
         )}
