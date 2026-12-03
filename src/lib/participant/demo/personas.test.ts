@@ -61,6 +61,12 @@ describe("시연 모드 스위치 (서버 설정)", async () => {
     expect(isDemoMode({ MOIT_DEMO_MODE: "1" })).toBe(false);
     expect(isDemoMode({ NEXT_PUBLIC_MOIT_DEMO_MODE: "true" })).toBe(false);
   });
+
+  it("Vercel Production 배포에서는 값과 관계없이 꺼진다 (Preview·로컬은 값대로)", () => {
+    expect(isDemoMode({ MOIT_DEMO_MODE: "true", VERCEL_ENV: "production" })).toBe(false);
+    expect(isDemoMode({ MOIT_DEMO_MODE: "true", VERCEL_ENV: "preview" })).toBe(true);
+    expect(isDemoMode({ MOIT_DEMO_MODE: "true", NODE_ENV: "production" })).toBe(true); // 로컬 next start
+  });
 });
 
 describe("발표 모드 (서버 설정 MOIT_PRESENTATION_MODE)", async () => {
@@ -71,6 +77,7 @@ describe("발표 모드 (서버 설정 MOIT_PRESENTATION_MODE)", async () => {
     expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true" })).toBe(true);
     expect(isPresentationMode({})).toBe(false);
     expect(isPresentationMode({ NEXT_PUBLIC_MOIT_PRESENTATION_MODE: "true" })).toBe(false);
+    expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true", VERCEL_ENV: "production" })).toBe(false); // Production 강제 비활성
   });
   it("켜면 시연용·내부 확인용 라벨과 광고 안내 문구를 숨기고, 끄면 그대로 표시한다", () => {
     expect(dataLabelOf({ is_demo: true })).toBe("시연용");

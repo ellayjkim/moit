@@ -33,6 +33,8 @@ describe("수집 시트 해석", () => {
     expect(isInternalData({ MOIT_INTERNAL_DATA: "true" })).toBe(true);
     expect(isInternalData({})).toBe(false);
     expect(isInternalData({ NEXT_PUBLIC_MOIT_INTERNAL_DATA: "true" })).toBe(false);
+    expect(isInternalData({ MOIT_INTERNAL_DATA: "true", VERCEL_ENV: "production" })).toBe(false); // Production 강제 비활성
+    expect(isInternalData({ MOIT_INTERNAL_DATA: "true", VERCEL_ENV: "preview" })).toBe(true);
   });
 
   it("일정: 하루·기간, 잘못된 값은 null", () => {
