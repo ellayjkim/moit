@@ -3,6 +3,7 @@
 // - 시트에 없는 정보(시작 시각·참여 대상·연령·신청 방법)는 추측하지 않고 확인 필요로 둔다.
 // - 포스터는 public/이 아닌 posters/ 폴더에 있고, /api/participant/internal-posters로만 내보낸다.
 // 원문 갱신: node src/lib/participant/internal-data/import-sheet.mjs
+import { isProductionDeployment } from "@/lib/participant/demo/demo-mode";
 import { DAY_MS, parseDate } from "@/lib/shared/event-state/kst";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
 import sheet from "./sheet-events.json";
@@ -34,10 +35,13 @@ export function venueCoordinates(venue: string): { latitude: number; longitude: 
   return p && typeof p.lat === "number" && typeof p.lng === "number" ? { latitude: p.lat, longitude: p.lng } : null;
 }
 
-/** 서버 설정: 내부 확인용 실제 행사 데이터·포스터 사용 여부 (NEXT_PUBLIC 금지) */
+/** 서버 설정: 내부 확인용 실제 행사 데이터·포스터 사용 여부 (NEXT_PUBLIC 금지). Vercel Production에서는 강제로 끈다. */
 export function isInternalData(env: Record<string, string | undefined> = process.env): boolean {
-  return env.MOIT_INTERNAL_DATA === "true";
+  return env.MOIT_INTERNAL_DATA === "true" && !isProductionDeployment(env);
 }
+
+/** 내부 포스터 경로. 링크 공유 미리보기(OG)·공유 캐시에 쓰지 않는다 */
+export const INTERNAL_POSTER_PATH = "/api/participant/internal-posters/";
 
 const CATEGORY: Record<string, string> = {
   일일호프: "day_hof",
@@ -100,7 +104,7 @@ export function sheetRowToEvent(row: SheetRow): ParticipantEvent {
     organizer_name: row.organizer || null,
     venue_name: row.venue || null,
     poster: row.poster_file
-      ? { kind: "image", url: `/api/participant/internal-posters/${row.poster_file}`, alt: `${row.title} 포스터` }
+      ? { kind: "image", url: `${INTERNAL_POSTER_PATH}${row.poster_file}`, alt: `${row.title} 포스터` }
       : { kind: "block", tone: "muted", kicker: "MOIT", headline: row.title.slice(0, 12) },
     application_url: null,
     official_url: source,
