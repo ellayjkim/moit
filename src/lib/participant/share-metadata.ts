@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import type { PostDetailView } from "@/lib/participant/community/build-community";
 import type { EventDetailView } from "@/lib/participant/events/build-detail";
+import { INTERNAL_POSTER_PATH } from "@/lib/participant/internal-data/sheet-events";
 
 const SITE = "MOIT 모잇";
 /** 포스터 이미지가 없을 때 쓰는 기본 공유 이미지 */
@@ -20,7 +21,11 @@ export function eventShareMetadata(view: EventDetailView): Metadata {
     120,
   );
   // 메신저 미리보기는 SVG를 지원하지 않으므로 래스터(jpg·png 등) 포스터만 쓴다.
-  const usePoster = view.poster.kind === "image" && !view.poster.url.toLowerCase().endsWith(".svg");
+  // 내부 확인용 실제 포스터는 미리보기(OG)에 넣지 않는다(운영 API 계약: OG·공유 캐시 제외).
+  const usePoster =
+    view.poster.kind === "image" &&
+    !view.poster.url.toLowerCase().endsWith(".svg") &&
+    !view.poster.url.startsWith(INTERNAL_POSTER_PATH);
   const image =
     usePoster && view.poster.kind === "image"
       ? { url: view.poster.url, alt: view.poster.alt }
