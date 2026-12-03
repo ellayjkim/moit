@@ -2,10 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Ban, EllipsisVertical, Flag, Send, ShieldCheck, Trash2, Wifi } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Ban, EllipsisVertical, Flag, RefreshCw, Send, ShieldCheck, Trash2, Wifi, WifiOff } from "lucide-react";
 import { deleteChatMessage, sendChatMessage } from "@/lib/participant/chat/actions";
 import { blockAuthor } from "@/lib/participant/safety/actions";
+import {
+  canSend,
+  connectionNotice,
+  onOffline,
+  onOnline,
+  onRefreshed,
+  RECONNECTED_NOTICE_MS,
+  type ChatConnection,
+} from "@/lib/participant/chat/connection";
+import { formatTime } from "@/lib/participant/format";
 import { MESSAGE_MAX_LENGTH, validateMessage, type ChatDayGroup, type ChatMessageView } from "@/lib/participant/chat/build-chat";
 
 /** 시연: 실시간 연결(Realtime) 전이라 화면이 보이는 동안 이 간격으로 새 메시지를 다시 불러온다 */
@@ -47,13 +57,47 @@ export function ChatRoom({
     endRef.current?.scrollIntoView({ block: "end" });
   }, [count]);
 
-  // 화면이 보이는 동안 새 메시지를 다시 불러온다 (쓰는 중인 입력은 그대로 남는다)
+  // 연결 상태: 끊김 → 다시 연결 중(빠진 메시지 불러오기) → 다시 연결됨
+  const [conn, setConn] = useState<ChatConnection>({ kind: "live" });
+  const [refreshing, startRefresh] = useTransition();
+  const [wasRefreshing, setWasRefreshing] = useState(false);
+  if (refreshing !== wasRefreshing) {
+    setWasRefreshing(refreshing);
+    if (!refreshing) setConn(onRefreshed);
+  }
+  const refresh = useCallback(() => startRefresh(() => router.refresh()), [router]);
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [router]);
+    const offline = () => setConn((s) => onOffline(s, Date.now()));
+    const online = () => {
+      setConn(onOnline);
+      refresh();
+    };
+    // 다른 앱에 갔다 돌아오면 바로 새 메시지를 불러온다
+    const visible = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) refresh();
+    };
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    document.addEventListener("visibilitychange", visible);
+    // 화면이 보이고 연결돼 있는 동안 새 메시지를 다시 불러온다 (쓰는 중인 입력은 그대로 남는다)
+    const timer = setInterval(visible, REFRESH_MS);
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+      document.removeEventListener("visibilitychange", visible);
+      clearInterval(timer);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (conn.kind !== "reconnected") return;
+    const timer = setTimeout(() => setConn({ kind: "live" }), RECONNECTED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [conn]);
+
+  const connection = connectionNotice(conn, formatTime);
+  const sendable = canSend(conn);
 
   return (
     <>
@@ -99,6 +143,27 @@ export function ChatRoom({
       </div>
 
       <div className="flex-none border-t border-line bg-surface px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
+        {connection && (
+          <p
+            role="status"
+            className={`mb-2 flex items-center gap-1.5 rounded-button px-3 py-2 text-xs font-semibold ${
+              connection.tone === "warning"
+                ? "bg-status-unknown-bg text-status-unknown-fg"
+                : connection.tone === "ok"
+                  ? "bg-status-eligible-bg text-status-eligible-fg"
+                  : "bg-lavender text-brand-purple-deep"
+            }`}
+          >
+            {connection.tone === "warning" ? (
+              <WifiOff aria-hidden size={14} className="flex-none" />
+            ) : connection.tone === "info" ? (
+              <RefreshCw aria-hidden size={14} className="flex-none animate-spin" />
+            ) : (
+              <Wifi aria-hidden size={14} className="flex-none" />
+            )}
+            {connection.text}
+          </p>
+        )}
         {inputNotice ? (
           <p role="status" className="flex h-11 items-center justify-center rounded-button bg-surface-muted text-sm text-text-muted">
             {inputNotice}
@@ -107,6 +172,10 @@ export function ChatRoom({
           <form
             action={sendChatMessage}
             onSubmit={(e) => {
+              if (!sendable) {
+                e.preventDefault();
+                return;
+              }
               const problem = validateMessage(text);
               if (problem) {
                 e.preventDefault();
@@ -141,8 +210,8 @@ export function ChatRoom({
               </label>
               <button
                 type="submit"
-                aria-label="보내기"
-                disabled={!text.trim()}
+                aria-label={sendable ? "보내기" : "연결되면 보낼 수 있어요"}
+                disabled={!text.trim() || !sendable}
                 className="flex h-11 w-11 flex-none items-center justify-center rounded-button bg-brand-lime text-charcoal ring-1 ring-inset ring-charcoal disabled:bg-surface-muted disabled:text-text-disabled disabled:ring-0"
               >
                 <Send aria-hidden size={18} />
