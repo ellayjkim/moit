@@ -1,10 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useId, useState } from "react";
-import { ChartColumn, Plus, X } from "lucide-react";
+import { ChartColumn, Lock, Plus, X } from "lucide-react";
 import { POST_TYPES, validateDraft } from "@/lib/participant/community/build-community";
 import type { PostType } from "@/lib/participant/community/demo-posts";
-import { createPost } from "@/lib/participant/community/actions";
+import { createPost, updatePost } from "@/lib/participant/community/actions";
+import type { EditablePost } from "@/lib/participant/community/load-community";
 
 const input = "w-full rounded-button border border-line px-3 outline-none focus:border-brand-purple";
 
@@ -12,16 +13,17 @@ const input = "w-full rounded-button border border-line px-3 outline-none focus:
  * 글쓰기 (시안 06). 모든 글에 선택 투표(0~1개, 단일 선택, 선택지 2~6개, 마감 일시).
  * 화면에서 먼저 검사하고, 서버(createPost)가 같은 규칙으로 다시 검사해 저장한다. 연동 후에는 Codex 글 작성 API로 저장한다.
  */
-export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
-  const [type, setType] = useState<PostType>("plan");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [withPoll, setWithPoll] = useState(false);
-  const [question, setQuestion] = useState("");
-  const [options, setOptions] = useState(["", ""]);
-  const [closesAt, setClosesAt] = useState("");
+export function ComposeForm({ loggedIn, edit }: { loggedIn: boolean; edit?: EditablePost }) {
+  const [type, setType] = useState<PostType>(edit?.type ?? "plan");
+  const [title, setTitle] = useState(edit?.title ?? "");
+  const [body, setBody] = useState(edit?.body ?? "");
+  const [withPoll, setWithPoll] = useState(edit?.poll != null);
+  const [question, setQuestion] = useState(edit?.poll?.question ?? "");
+  const [options, setOptions] = useState(edit?.poll?.options ?? ["", ""]);
+  const [closesAt, setClosesAt] = useState(edit?.poll?.closesAt ?? "");
   const [errors, setErrors] = useState<string[]>([]);
-  const [server, formAction, pending] = useActionState(createPost, { errors: [] });
+  const [server, formAction, pending] = useActionState(edit ? updatePost : createPost, { errors: [] });
+  const locked = edit?.pollLocked === true;
   const [serverSeen, setServerSeen] = useState(server);
   const ids = { title: useId(), body: useId(), question: useId(), closes: useId() };
 
@@ -38,7 +40,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
       onSubmit={(e) => {
         // 입력값을 상태로 쥐고 있어서 <form action>의 자동 초기화 대신 직접 보낸다
         e.preventDefault();
-        const found = validateDraft({ title, body, poll: withPoll ? { question, options, closesAt } : null });
+        const found = validateDraft({ title, body, poll: withPoll && !locked ? { question, options, closesAt } : null });
         setErrors(found);
         if (found.length > 0) return;
         const data = new FormData(e.currentTarget);
@@ -46,7 +48,8 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
       }}
     >
       <input type="hidden" name="type" value={type} />
-      <input type="hidden" name="withPoll" value={withPoll ? "1" : "0"} />
+      <input type="hidden" name="withPoll" value={withPoll && !locked ? "1" : "0"} />
+      {edit && <input type="hidden" name="postId" value={edit.postId} />}
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 lg:px-0">
         <div role="radiogroup" aria-label="게시판" className="flex gap-1.5">
           {POST_TYPES.map((t) => (
@@ -97,7 +100,22 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
           className={`${input} py-3 leading-relaxed`}
         />
 
-        {!withPoll ? (
+        {locked && edit?.poll ? (
+          <section aria-label="투표 (수정 불가)" className="flex flex-col gap-1.5 rounded-card bg-surface-muted p-3.5">
+            <span className="flex items-center gap-1.5 text-sm font-bold">
+              <Lock aria-hidden size={14} />
+              {edit.poll.question}
+            </span>
+            <ul className="flex flex-wrap gap-1">
+              {edit.poll.options.map((o) => (
+                <li key={o} className="inline-flex h-7 items-center rounded-chip bg-surface px-2.5 text-xs font-semibold text-text-muted">
+                  {o}
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-text-subtle">투표가 시작됐거나 마감돼서 질문·선택지·마감 일시는 고칠 수 없어요.</p>
+          </section>
+        ) : !withPoll ? (
           <button
             type="button"
             onClick={() => setWithPoll(true)}
@@ -208,7 +226,7 @@ export function ComposeForm({ loggedIn }: { loggedIn: boolean }) {
           disabled={!loggedIn || pending}
           className="flex h-[52px] w-full items-center justify-center rounded-button bg-brand-lime font-bold text-charcoal ring-1 ring-inset ring-charcoal disabled:bg-surface-muted disabled:text-text-disabled disabled:ring-0"
         >
-          {!loggedIn ? "로그인하면 글을 쓸 수 있어요" : pending ? "등록하는 중…" : "등록하기"}
+          {!loggedIn ? "로그인하면 글을 쓸 수 있어요" : edit ? (pending ? "고치는 중…" : "수정하기") : pending ? "등록하는 중…" : "등록하기"}
         </button>
       </div>
     </form>

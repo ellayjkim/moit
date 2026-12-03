@@ -117,3 +117,42 @@ describe("시연용 커뮤니티 저장", () => {
     expect(newId(NOW, () => 0.5)).toMatch(/^u[a-z0-9]{5,}$/);
   });
 });
+
+describe("글 고치기·작성자 투표 마감", async () => {
+  const { closePoll, editPost, hasVotesOn, isoToKstLocal, mergeCommunity, EMPTY_STORE: EMPTY, sanitizeCommunityStore } = await import("./store");
+  const NOW_ISO = "2026-12-03T03:00:00.000Z";
+  const base = {
+    id: "post-uabcd1",
+    persona: "student",
+    author: "모잇러",
+    verified: false,
+    type: "plan" as const,
+    title: "제목",
+    body: "본문",
+    created_at: "2026-12-03T01:00:00.000Z",
+    poll: { question: "올래요?", options: ["네", "아니요"], closes_at: "2026-12-10T14:59:00.000Z" },
+  };
+  const store = { ...EMPTY, posts: [base] };
+
+  it("내 글만 고친다. 'keep'이면 투표는 그대로, 아니면 바꾸거나 뺀다", () => {
+    const kept = editPost(store, base.id, "student", { type: "survey", title: "새 제목", body: "새 본문", poll: "keep" }, NOW_ISO);
+    expect(kept.posts[0]).toMatchObject({ type: "survey", title: "새 제목", body: "새 본문", edited_at: NOW_ISO, poll: base.poll });
+    expect(editPost(store, base.id, "yonsei", { type: "plan", title: "x", body: "y", poll: null }, NOW_ISO)).toEqual(store);
+    expect(editPost(store, base.id, "student", { type: "plan", title: "x", body: "y", poll: null }, NOW_ISO).posts[0].poll).toBeNull();
+  });
+
+  it("작성자 마감: 내 글의 투표만, 화면에서는 '작성자가 마감' 상태", () => {
+    expect(closePoll(store, base.id, "yonsei", NOW_ISO)).toEqual(store);
+    const closed = closePoll(store, base.id, "student", NOW_ISO);
+    expect(closed.posts[0].poll_closed_at).toBe(NOW_ISO);
+    expect(mergeCommunity([], closed)[0].poll?.closed_by_author).toBe(true);
+    // 쿠키에서 다시 읽어도 유지
+    expect(sanitizeCommunityStore(JSON.parse(JSON.stringify(closed))).posts[0].poll_closed_at).toBe(NOW_ISO);
+  });
+
+  it("표가 하나라도 있으면 잠금, datetime-local 변환은 KST", () => {
+    expect(hasVotesOn({ yonsei: { [base.id]: "o1" } }, base.id)).toBe(true);
+    expect(hasVotesOn({ yonsei: { other: "o1" } }, base.id)).toBe(false);
+    expect(isoToKstLocal("2026-12-10T14:59:00.000Z")).toBe("2026-12-10T23:59");
+  });
+});

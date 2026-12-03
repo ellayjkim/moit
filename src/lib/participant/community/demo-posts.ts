@@ -42,6 +42,8 @@ export interface CommunityPost {
   is_demo: true;
   /** 이 브라우저에서 시연용 이용자가 쓴 글이면 그 이용자 id (내 글 삭제·작성자 결과용) */
   persona_id?: string;
+  /** 고친 글이면 마지막으로 고친 시각 */
+  edited_at?: string;
 }
 
 export function buildDemoPosts(now: number): CommunityPost[] {

@@ -13,8 +13,8 @@ import {
   visiblePosts,
   type CommunityQuery,
 } from "./build-community";
-import { getCommunityPosts } from "./source";
-import { applyBrowserVotes, authorPollResults } from "./store";
+import { getCommunityPosts, getCommunityStore } from "./source";
+import { applyBrowserVotes, authorPollResults, hasVotesOn, isoToKstLocal } from "./store";
 import { getAllVotes } from "./votes";
 
 const nicknameOf = (id: string) => DEMO_PERSONAS.find((p) => p.id === id)?.nickname ?? null;
@@ -50,6 +50,32 @@ export async function loadPost(id: string) {
     /** 차단한 사용자의 글 · 내가 신고한 글 (본문 대신 안내) */
     hiddenReason: safety.blocked.has(post.author) ? ("blocked" as const) : safety.reported.has(`post:${post.id}`) ? ("reported" as const) : null,
     blockedCommentCount,
+  };
+}
+
+export interface EditablePost {
+  postId: string;
+  type: "plan" | "survey";
+  title: string;
+  body: string;
+  poll: { question: string; options: string[]; closesAt: string } | null;
+  /** 표가 있거나 마감한 투표: 질문·선택지·마감 일시를 고칠 수 없다 */
+  pollLocked: boolean;
+}
+
+/** 글 고치기 화면. 이 브라우저에서 내가 쓴 글이 아니면 null */
+export async function loadEditablePost(id: string): Promise<EditablePost | null> {
+  await connection();
+  const [persona, store, allVotes] = await Promise.all([getDemoPersona(), getCommunityStore(), getAllVotes()]);
+  const post = store.posts.find((p) => p.id === id && p.persona === persona.id);
+  if (!persona.viewer || !post) return null;
+  return {
+    postId: post.id,
+    type: post.type,
+    title: post.title,
+    body: post.body,
+    poll: post.poll && { question: post.poll.question, options: post.poll.options, closesAt: isoToKstLocal(post.poll.closes_at) },
+    pollLocked: post.poll !== null && (hasVotesOn(allVotes, post.id) || post.poll_closed_at !== undefined),
   };
 }
 

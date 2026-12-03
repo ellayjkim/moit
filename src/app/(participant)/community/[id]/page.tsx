@@ -10,7 +10,7 @@ import { CommentForm } from "@/components/participant/community/CommentForm";
 import { PollCard } from "@/components/participant/community/PollCard";
 import { SafetyActions, SafetyNotice } from "@/components/participant/SafetyActions";
 import { DetailTopBar } from "@/components/participant/DetailTopBar";
-import { deleteComment, deletePost } from "@/lib/participant/community/actions";
+import { closePollEarly, deleteComment, deletePost } from "@/lib/participant/community/actions";
 import { loadPost } from "@/lib/participant/community/load-community";
 import { postShareMetadata } from "@/lib/participant/share-metadata";
 
@@ -50,6 +50,11 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
             글을 올렸어요. 댓글과 투표가 모이면 여기서 확인해요.
           </p>
         )}
+        {sp.edited && view.mine && (
+          <p role="status" className="mx-4 mt-4 rounded-button bg-status-eligible-bg p-3 text-sm font-semibold text-status-eligible-fg lg:mx-0">
+            글을 고쳤어요.
+          </p>
+        )}
         {(sp.reported || sp.blocked) && (
           <div className="px-4 pt-4 lg:px-0">
             <SafetyNotice reported={sp.reported} blocked={sp.blocked} />
@@ -80,10 +85,17 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
                   )}
                   {!isPresentationMode() && <DemoBadge />}
                 </p>
-                <p className="text-xs text-text-subtle">{view.timeText}</p>
+                <p className="text-xs text-text-subtle">
+                  {view.timeText}
+                  {view.edited && " · 수정됨"}
+                </p>
               </div>
               {view.mine ? (
-                <details className="relative ml-auto">
+                <span className="ml-auto flex items-center">
+                <Link href={`/community/${view.id}/edit`} className="inline-flex h-9 items-center px-1.5 text-xs font-semibold text-brand-purple">
+                  수정
+                </Link>
+                <details className="relative">
                   <summary className="inline-flex h-9 cursor-pointer list-none items-center px-1 text-xs font-semibold text-text-subtle [&::-webkit-details-marker]:hidden">
                     삭제
                   </summary>
@@ -98,6 +110,7 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
                     </button>
                   </form>
                 </details>
+                </span>
               ) : (
                 canAct(view.author) && (
                   <span className="ml-auto">
@@ -111,6 +124,20 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
             {view.poll && <PollCard postId={view.id} poll={view.poll} loggedIn={loggedIn} />}
             {view.poll && authorResults && (
               <section aria-label="작성자 결과" className="rounded-card bg-surface-muted p-3.5">
+                {view.poll.open && (
+                  <details className="mb-2.5">
+                    <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-button border border-charcoal bg-surface px-3 text-xs font-bold [&::-webkit-details-marker]:hidden">
+                      투표 지금 마감하기
+                    </summary>
+                    <form action={closePollEarly} className="mt-1.5 flex items-center gap-2 rounded-button bg-surface p-2.5">
+                      <input type="hidden" name="postId" value={view.id} />
+                      <span className="flex-1 text-xs text-text-muted">마감하면 다시 열 수 없고, 더 이상 투표·변경할 수 없어요.</span>
+                      <button type="submit" className="h-8 flex-none rounded-button bg-charcoal px-3 text-xs font-bold text-surface">
+                        마감하기
+                      </button>
+                    </form>
+                  </details>
+                )}
                 <p className="text-xs font-bold">
                   투표한 사람 <span className="font-normal text-text-subtle">· 작성자인 나만 볼 수 있어요</span>
                 </p>

@@ -128,6 +128,8 @@ export interface PostDetailView {
   author: string;
   authorVerified: boolean;
   timeText: string;
+  /** 고친 글이면 true ('수정됨' 표시) */
+  edited: boolean;
   title: string;
   body: string;
   poll: PollView | null;
@@ -168,6 +170,7 @@ export function buildPostDetail(
     author: post.author,
     authorVerified: post.author_verified_student,
     timeText: formatRelative(post.created_at, now),
+    edited: post.edited_at !== undefined,
     title: post.title,
     body: post.body,
     poll: buildPoll(post, myChoice, now),

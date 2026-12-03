@@ -27,6 +27,10 @@ export interface StoredPost {
   body: string;
   created_at: string;
   poll: StoredPoll | null;
+  /** 마지막으로 고친 시각 */
+  edited_at?: string;
+  /** 작성자가 투표를 먼저 마감한 시각 */
+  poll_closed_at?: string;
 }
 
 export interface StoredComment {
@@ -75,7 +79,9 @@ function sanitizePost(v: unknown): StoredPost | null {
     !str(p.title, 60) ||
     !str(p.body, DEMO_LIMITS.body) ||
     !iso(p.created_at) ||
-    poll === undefined
+    poll === undefined ||
+    (p.edited_at !== undefined && !iso(p.edited_at)) ||
+    (p.poll_closed_at !== undefined && !iso(p.poll_closed_at))
   ) {
     return null;
   }
@@ -89,6 +95,8 @@ function sanitizePost(v: unknown): StoredPost | null {
     body: p.body,
     created_at: p.created_at,
     poll,
+    ...(p.edited_at !== undefined && { edited_at: p.edited_at as string }),
+    ...(poll && p.poll_closed_at !== undefined && { poll_closed_at: p.poll_closed_at as string }),
   };
 }
 
@@ -166,6 +174,48 @@ export function removePost(store: CommunityStore, postId: string, persona: strin
   return { posts: store.posts.filter((p) => p.id !== postId), comments: store.comments.filter((c) => c.post !== postId) };
 }
 
+/** 내가 쓴 글 고치기. 투표는 pollChange가 "keep"이면 그대로(첫 투표 이후 잠금), 아니면 바꾸거나(null이면 뺀다) */
+export function editPost(
+  store: CommunityStore,
+  postId: string,
+  persona: string,
+  patch: { type: PostType; title: string; body: string; poll: StoredPoll | null | "keep" },
+  nowIso: string,
+): CommunityStore {
+  return {
+    ...store,
+    posts: store.posts.map((p) => {
+      if (p.id !== postId || p.persona !== persona) return p;
+      const next: StoredPost = { ...p, type: patch.type, title: patch.title, body: patch.body, edited_at: nowIso };
+      if (patch.poll !== "keep") {
+        next.poll = patch.poll;
+        delete next.poll_closed_at;
+      }
+      return next;
+    }),
+  };
+}
+
+/** 작성자 투표 마감. 내가 쓴 글이고 아직 마감하지 않은 투표만 */
+export function closePoll(store: CommunityStore, postId: string, persona: string, nowIso: string): CommunityStore {
+  return {
+    ...store,
+    posts: store.posts.map((p) =>
+      p.id === postId && p.persona === persona && p.poll && !p.poll_closed_at ? { ...p, poll_closed_at: nowIso } : p,
+    ),
+  };
+}
+
+/** 이 글에 표가 하나라도 있으면 질문·선택지를 잠근다 (UI_GUIDE 6장) */
+export function hasVotesOn(allVotes: Readonly<Record<string, Readonly<Record<string, string>>>>, postId: string): boolean {
+  return Object.values(allVotes).some((votes) => votes[postId] !== undefined);
+}
+
+/** ISO 시각 → datetime-local 값(KST) */
+export function isoToKstLocal(value: string): string {
+  return new Date(Date.parse(value) + 9 * 3_600_000).toISOString().slice(0, 16);
+}
+
 /** 내가 쓴 댓글만 지운다. */
 export function removeComment(store: CommunityStore, commentId: string, persona: string): CommunityStore {
   return { ...store, comments: store.comments.filter((c) => !(c.id === commentId && c.persona === persona)) };
@@ -200,11 +250,12 @@ export function mergeCommunity(base: readonly CommunityPost[], store: CommunityS
       question: p.poll.question,
       options: p.poll.options.map((label, i) => ({ id: `o${i + 1}`, label, votes: 0 })),
       closes_at: p.poll.closes_at,
-      closed_by_author: false,
+      closed_by_author: p.poll_closed_at !== undefined,
     },
     comments: [],
     is_demo: true,
     persona_id: p.persona,
+    ...(p.edited_at && { edited_at: p.edited_at }),
   }));
   return [...stored, ...base].map((post) => {
     const extra = store.comments
