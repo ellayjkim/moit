@@ -41,7 +41,10 @@ async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id
         <div className="flex flex-none items-center gap-2 border-b border-line px-4 py-2.5">
           <Zap aria-hidden size={16} className="text-brand-purple" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold">{view.eventTitle}</p>
+            <h1 className="truncate text-sm font-bold">
+              <span className="sr-only">번개팟: </span>
+              {view.eventTitle}
+            </h1>
             <p className="text-[11px] text-text-subtle">행사별 공개 대화방 · 메시지 {view.messageCount}</p>
           </div>
           {view.eventHref && (

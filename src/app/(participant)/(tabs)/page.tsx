@@ -33,6 +33,7 @@ async function MapContent({ searchParams }: Pick<PageProps<"/">, "searchParams">
   return (
     <>
       <RefreshAt at={view.nextRefreshAt} />
+      <h1 className="sr-only">지도에서 행사 찾기</h1>
       <div className="flex-none border-b border-line px-4 pt-3 pb-2 lg:flex lg:items-center lg:gap-3 lg:px-5">
         <div className="flex items-center gap-2 lg:contents">
           <form action="/" role="search" className="flex-1 lg:hidden">
