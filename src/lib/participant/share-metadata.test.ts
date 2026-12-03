@@ -25,6 +25,11 @@ describe("링크 공유 미리보기", () => {
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
+  it("행사: 내부 확인용 실제 포스터는 미리보기에 넣지 않는다", () => {
+    const view = { ...detail("demo-print-works"), poster: { kind: "image" as const, url: "/api/participant/internal-posters/sheet-0123456789.jpg", alt: "포스터" } };
+    expect(eventShareMetadata(view).openGraph?.images).toEqual([{ url: DEFAULT_SHARE_IMAGE, alt: "MOIT 모잇" }]);
+  });
+
   it("행사: 포스터 이미지가 없으면 기본 이미지, 판정 문구는 넣지 않음", () => {
     const meta = eventShareMetadata(detail("demo-band-live"));
     expect(meta.openGraph?.images).toEqual([{ url: DEFAULT_SHARE_IMAGE, alt: "MOIT 모잇" }]);
