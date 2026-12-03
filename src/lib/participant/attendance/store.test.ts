@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { NOW } from "@/lib/shared/eligibility/test-fixtures";
-import { canMarkAttended, parseAttendanceStore, toggleAttended } from "./store";
+import { canMarkAttended, keepsAttendance, parseAttendanceStore, toggleAttended } from "./store";
 
 describe("시연용 다녀왔어요 기록", () => {
-  it("시작한, 취소되지 않은 행사만", () => {
-    expect(canMarkAttended({ start_at: "2026-09-02T19:00:00+09:00", status: "active" }, NOW)).toBe(true);
-    expect(canMarkAttended({ start_at: "2027-01-01T19:00:00+09:00", status: "active" }, NOW)).toBe(false);
-    expect(canMarkAttended({ start_at: "2026-09-02T19:00:00+09:00", status: "canceled" }, NOW)).toBe(false);
-    expect(canMarkAttended({ start_at: null, status: "active" }, NOW)).toBe(false);
+  it("실제 종료 처리(ended_at)된, 취소되지 않은 행사만 새로 표시한다", () => {
+    expect(canMarkAttended({ status: "ended", ended_at: "2026-09-02T21:10:00+09:00" }, NOW)).toBe(true);
+    expect(canMarkAttended({ status: "active", ended_at: null }, NOW)).toBe(false); // 시작만 했고 종료 처리 전
+    expect(canMarkAttended({ status: "ended", ended_at: "2027-01-01T21:00:00+09:00" }, NOW)).toBe(false);
+    expect(canMarkAttended({ status: "canceled", ended_at: "2026-09-02T21:10:00+09:00" }, NOW)).toBe(false);
+  });
+
+  it("기록 뒤 취소된 행사는 새로 표시할 수 없지만 기록은 남아 해제할 수 있다", () => {
+    expect(keepsAttendance({ status: "canceled", ended_at: null }, NOW)).toBe(true);
+    expect(keepsAttendance({ status: "active", ended_at: null }, NOW)).toBe(false);
   });
 
   it("표시 ↔ 취소, 쿠키의 잘못된 값은 버린다", () => {

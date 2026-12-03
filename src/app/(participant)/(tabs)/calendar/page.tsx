@@ -79,7 +79,7 @@ function MemberCalendar({ view, query }: { view: Extract<CalendarView, { kind: "
           </ul>
         )}
         <p className="mt-3 text-xs text-text-subtle">
-          행사가 시작된 뒤 ‘다녀왔어요’를 눌러 나만의 기록을 남겨요. 신청했다고 자동으로 기록되지는 않아요.
+          주최자가 행사를 종료 처리한 뒤 ‘다녀왔어요’를 눌러 나만의 기록을 남겨요. 신청했다고 자동으로 기록되지는 않고, 남긴 기록은 언제든 지울 수 있어요.
           {isPresentationMode() ? null : " 시연용 이용자의 기록은 예시 데이터예요."}
         </p>
       </section>

@@ -99,12 +99,16 @@ describe("buildCalendarView — 다녀왔어요 (자기 기록)", () => {
     return v;
   };
 
-  it("시작한 행사에만 버튼이 있고, 신청했다고 자동 기록되지 않는다", () => {
+  it("실제 종료 처리된 행사에만 버튼이 있고, 신청했다고 자동 기록되지 않는다", () => {
     const busking = at("2026-09-02", []).cards.find((c) => c.eventId === "demo-street-busking")!;
     expect(busking.attendance).toBe("not_attended");
     expect(busking.badges.map((b) => b.label)).toContain("지난 행사");
     const band = at("2026-12-06", []).cards.find((c) => c.eventId === "demo-band-live")!;
     expect(band.attendance).toBeNull(); // 시작 전
+    // 오늘 11시에 시작했지만 종료 처리 전: 예전 규칙으로 남은 기록도 '다녀왔어요'로 보이지 않는다
+    const started = at("2026-12-01", ["demo-small-scenes"]).cards.find((c) => c.eventId === "demo-small-scenes")!;
+    expect(started.attendance).toBeNull();
+    expect(started.badges.map((b) => b.label)).not.toContain("다녀왔어요");
     const canceled = at("2026-12-12", []).cards.find((c) => c.eventId === "demo-canceled-boardgame")!;
     expect(canceled.attendance).toBeNull(); // 취소된 행사
   });
@@ -117,7 +121,7 @@ describe("buildCalendarView — 다녀왔어요 (자기 기록)", () => {
     expect(card.badges[0]).toEqual({ label: "다녀왔어요", tone: "attended" });
   });
 
-  it("시작 전 행사의 기록은 무시한다", () => {
+  it("종료 처리 전 행사의 기록은 무시한다", () => {
     const v = at("2026-12-06", ["demo-band-live"]);
     expect(v.cards.find((c) => c.eventId === "demo-band-live")!.badges.map((b) => b.label)).not.toContain("다녀왔어요");
   });

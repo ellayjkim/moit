@@ -1,5 +1,7 @@
 // 시연용 '다녀왔어요' 자기 기록(쿠키) — 순수 함수. 연동 후에는 event_attendances(user_id, event_id) API로 바꾼다.
-// 규칙(CONTRACT_REVIEW round2 ④): 행사 시작 이후에만 본인이 표시, 신청 여부와 무관, 신청했다고 자동 기록하지 않는다.
+// 규칙(PARTICIPANT_API_CONTRACT, 2026-12-03): 실제 종료 처리(ended_at)된 행사에만 새로 표시할 수 있다.
+// 신청·저장 여부와 무관하고, 신청했다고 자동 기록하지 않는다. 취소 행사는 새로 표시할 수 없지만,
+// 이미 남긴 기록은 본인이 언제든 해제할 수 있다(행사 공개 상태와 별개).
 // 쿠키 값: { [시연용 이용자 id]: 행사 id[] }
 import { toMs } from "@/lib/shared/event-state/kst";
 
@@ -24,10 +26,17 @@ export function parseAttendanceStore(raw: string | undefined): AttendanceStore {
   }
 }
 
-/** 기록할 수 있는 행사: 시작 시각이 있고 이미 시작했으며 취소되지 않은 행사 */
-export function canMarkAttended(event: { start_at: string | null; status: string }, now: number): boolean {
-  const start = toMs(event.start_at);
-  return event.status !== "canceled" && start !== null && start <= now;
+type AttendanceEvent = { status: string; ended_at: string | null };
+
+/** 새로 기록할 수 있는 행사: 취소되지 않았고, 주최자가 실제 종료 처리한(ended_at이 지난) 행사. 시작만 한 행사는 안 된다. */
+export function canMarkAttended(event: AttendanceEvent, now: number): boolean {
+  const ended = toMs(event.ended_at);
+  return event.status !== "canceled" && ended !== null && ended <= now;
+}
+
+/** 이미 남긴 기록을 보여 줄 행사: 지금 기록할 수 있는 행사 + 기록 뒤 취소된 행사(기록은 남고 해제만 가능) */
+export function keepsAttendance(event: AttendanceEvent, now: number): boolean {
+  return canMarkAttended(event, now) || event.status === "canceled";
 }
 
 export function toggleAttended(ids: readonly string[], id: string): string[] {

@@ -8,7 +8,7 @@ import { regionLabel } from "@/lib/participant/codes";
 import type { ApplicationStatus, DemoPersona } from "@/lib/participant/demo/personas";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
 import { daysUntil, formatDday, formatMonthDayWeekday } from "@/lib/participant/format";
-import { canMarkAttended } from "@/lib/participant/attendance/store";
+import { canMarkAttended, keepsAttendance } from "@/lib/participant/attendance/store";
 
 export type DayMark = "going" | "attended" | "saved" | "canceled" | "deadline";
 
@@ -185,7 +185,7 @@ function collectEntries(
     const timing = getEventTimingState(event, now);
     const canceled = event.status === "canceled";
     // 주류 기준 미충족(숨김) 행사는 저장 목록에서도 보여 주지 않는다. 내 신청 기록은 남긴다.
-    const attended = attendedIds.includes(id) && canMarkAttended(event, now);
+    const attended = attendedIds.includes(id) && keepsAttendance(event, now);
     if (!apps.has(id) && !attended && evaluateEligibility(event, viewer, now).hidden) return [];
     const days = eventDays(event);
     const isSaved = saved.has(id);
@@ -260,7 +260,7 @@ function toCard(e: Entry, date: string, now: number): CalendarCard {
         ? "오늘이 신청 마감일이에요"
         : null,
     tone: e.canceled ? "canceled" : e.ended ? "past" : "normal",
-    attendance: canMarkAttended(e.event, now) ? (e.attended ? "attended" : "not_attended") : null,
+    attendance: e.attended ? "attended" : canMarkAttended(e.event, now) ? "not_attended" : null,
   };
 }
 
