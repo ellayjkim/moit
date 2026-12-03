@@ -68,7 +68,7 @@ describe("시연용 커뮤니티 저장", () => {
     for (let i = 0; i < 12; i++) store = addPost(store, post(`p${String(i).padStart(3, "0")}`, i, { body: hangul() }));
     store = addComment(store, comment("cold", "post-up000", 0.5));
     const { chunks, store: kept } = encodeCommunityStore(store);
-    expect(chunks.join("").length).toBeLessThanOrEqual(3600 * 3);
+    expect(chunks.join("").length).toBeLessThanOrEqual(3600 * 2);
     expect(kept.posts[0].id).toBe("post-up011"); // 최신 글은 남는다
     expect(kept.posts.some((p) => p.id === "post-up000")).toBe(false);
     expect(kept.comments.some((c) => c.post === "post-up000")).toBe(false);

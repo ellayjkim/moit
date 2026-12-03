@@ -1,12 +1,12 @@
 // 시연용 커뮤니티 글·댓글 저장 (쿠키, 순수 함수). 로그인·DB 연동 후에는 Codex의 글·댓글 API로 바꾼다.
 // 같은 브라우저에서 시연용 이용자를 바꿔도 서로의 글·댓글이 보이도록 이용자별이 아니라 하나의 목록에 둔다.
-// 쿠키 한 개는 4KB 안팎이라 압축(deflate) 후 base64url로 나눠 여러 쿠키에 담고, 넘치면 오래된 것부터 뺀다.
-import { deflateRawSync, inflateRawSync } from "node:zlib";
+// 쿠키 한 개는 4KB 안팎이라 압축해 나눠 담고(chunked-cookie), 넘치면 오래된 것부터 뺀다.
+import { packWithin, unpackChunks } from "@/lib/participant/demo/chunked-cookie";
 import type { CommunityPost, PostType } from "./demo-posts";
 
 export const DEMO_COMMUNITY_COOKIE = "moit_demo_community";
-export const COMMUNITY_COOKIE_CHUNKS = 3;
-const CHUNK_SIZE = 3600;
+/** 요청 헤더 한도(번개팟 등 다른 시연 쿠키 포함)를 생각해 2조각(약 7KB)까지 */
+export const COMMUNITY_COOKIE_CHUNKS = 2;
 
 /** 시연 저장 한도 (제품 규칙은 validateDraft — 본문 2,000자, 댓글 300자) */
 export const DEMO_LIMITS = { posts: 12, comments: 40, body: 2000, comment: 300 } as const;
@@ -110,20 +110,17 @@ function sanitizeComment(v: unknown): StoredComment | null {
 
 /** 쿠키 조각들을 이어 풀어낸다. 형식이 틀린 항목은 버린다. */
 export function decodeCommunityStore(chunks: ReadonlyArray<string | undefined>): CommunityStore {
-  const raw = chunks.filter((c): c is string => typeof c === "string").join("");
-  if (!raw) return { posts: [], comments: [] };
-  try {
-    const value: unknown = JSON.parse(inflateRawSync(Buffer.from(raw, "base64url")).toString("utf8"));
-    if (!value || typeof value !== "object") return { posts: [], comments: [] };
-    const v = value as Record<string, unknown>;
-    const posts = (Array.isArray(v.posts) ? v.posts : []).map(sanitizePost).filter((p): p is StoredPost => p !== null);
-    const comments = (Array.isArray(v.comments) ? v.comments : [])
-      .map(sanitizeComment)
-      .filter((c): c is StoredComment => c !== null);
-    return { posts: dedupe(posts), comments: dedupe(comments) };
-  } catch {
-    return { posts: [], comments: [] };
-  }
+  return sanitizeCommunityStore(unpackChunks(chunks));
+}
+
+export function sanitizeCommunityStore(value: unknown): CommunityStore {
+  if (!value || typeof value !== "object") return { posts: [], comments: [] };
+  const v = value as Record<string, unknown>;
+  const posts = (Array.isArray(v.posts) ? v.posts : []).map(sanitizePost).filter((p): p is StoredPost => p !== null);
+  const comments = (Array.isArray(v.comments) ? v.comments : [])
+    .map(sanitizeComment)
+    .filter((c): c is StoredComment => c !== null);
+  return { posts: dedupe(posts), comments: dedupe(comments) };
 }
 
 function dedupe<T extends { id: string }>(items: T[]): T[] {
@@ -133,35 +130,26 @@ function dedupe<T extends { id: string }>(items: T[]): T[] {
 
 const byNewest = <T extends { created_at: string }>(a: T, b: T) => Date.parse(b.created_at) - Date.parse(a.created_at);
 
-function pack(store: CommunityStore): string {
-  return deflateRawSync(Buffer.from(JSON.stringify(store), "utf8")).toString("base64url");
-}
-
 /**
  * 쿠키에 담을 조각들. 개수 한도와 쿠키 용량을 넘으면 가장 오래된 글·댓글부터 뺀다.
  * 지워진 글의 댓글도 함께 정리한다.
  */
 export function encodeCommunityStore(store: CommunityStore): { chunks: string[]; store: CommunityStore } {
-  let posts = [...store.posts].sort(byNewest).slice(0, DEMO_LIMITS.posts);
-  let comments = [...store.comments].sort(byNewest).slice(0, DEMO_LIMITS.comments);
-  for (;;) {
-    const kept = { posts, comments };
-    const packed = pack(kept);
-    if (packed.length <= CHUNK_SIZE * COMMUNITY_COOKIE_CHUNKS) {
-      const chunks: string[] = [];
-      for (let i = 0; i < packed.length; i += CHUNK_SIZE) chunks.push(packed.slice(i, i + CHUNK_SIZE));
-      return { chunks, store: kept };
-    }
+  const start: CommunityStore = {
+    posts: [...store.posts].sort(byNewest).slice(0, DEMO_LIMITS.posts),
+    comments: [...store.comments].sort(byNewest).slice(0, DEMO_LIMITS.comments),
+  };
+  const { chunks, value } = packWithin(start, COMMUNITY_COOKIE_CHUNKS, ({ posts, comments }) => {
     // 더 오래된 쪽을 하나 뺀다
     const lastPost = posts.at(-1);
     const lastComment = comments.at(-1);
+    if (!lastPost && !lastComment) return null;
     if (lastPost && (!lastComment || Date.parse(lastPost.created_at) <= Date.parse(lastComment.created_at))) {
-      posts = posts.slice(0, -1);
-      comments = comments.filter((c) => c.post !== lastPost.id);
-    } else {
-      comments = comments.slice(0, -1);
+      return { posts: posts.slice(0, -1), comments: comments.filter((c) => c.post !== lastPost.id) };
     }
-  }
+    return { posts, comments: comments.slice(0, -1) };
+  });
+  return { chunks, store: value ?? { posts: [], comments: [] } };
 }
 
 export function addPost(store: CommunityStore, post: StoredPost): CommunityStore {

@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Ban, EllipsisVertical, Flag, Send, ShieldCheck, Wifi } from "lucide-react";
+import { Ban, EllipsisVertical, Flag, Send, ShieldCheck, Trash2, Wifi } from "lucide-react";
+import { deleteChatMessage, sendChatMessage } from "@/lib/participant/chat/actions";
 import { blockAuthor } from "@/lib/participant/safety/actions";
 import { MESSAGE_MAX_LENGTH, validateMessage, type ChatDayGroup, type ChatMessageView } from "@/lib/participant/chat/build-chat";
 
-interface LocalMessage {
-  id: string;
-  body: string;
-  time: string;
-}
+/** 시연: 실시간 연결(Realtime) 전이라 화면이 보이는 동안 이 간격으로 새 메시지를 다시 불러온다 */
+const REFRESH_MS = 10_000;
 
 /**
  * 번개팟 대화 (시안 v2 · 번개팟 대화방).
- * 실시간 연결·저장(Codex Realtime) 전이라 내가 보낸 메시지는 이 화면에만 보이고 저장되지 않는다고 표시한다.
+ * 보내기·삭제는 서버(sendChatMessage·deleteChatMessage)가 다시 확인하고 저장한다(시연 쿠키).
+ * 연동 후에는 Codex 메시지 API·Realtime 구독으로 바꾼다.
  */
 export function ChatRoom({
   eventId,
@@ -36,29 +36,24 @@ export function ChatRoom({
   /** 차단해서 가린 메시지 수 */
   blockedCount?: number;
 }) {
+  const router = useRouter();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [local, setLocal] = useState<LocalMessage[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
+  const count = days.reduce((n, d) => n + d.messages.length, 0);
 
+  // 메시지가 늘면(처음 열 때 포함) 맨 아래로
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [local.length]);
+  }, [count]);
 
-  function send() {
-    const problem = validateMessage(text);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    const now = new Date();
-    setLocal((l) => [
-      ...l,
-      { id: `local-${now.getTime()}`, body: text.trim(), time: now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }) },
-    ]);
-    setText("");
-    setError(null);
-  }
+  // 화면이 보이는 동안 새 메시지를 다시 불러온다 (쓰는 중인 입력은 그대로 남는다)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [router]);
 
   return (
     <>
@@ -83,34 +78,23 @@ export function ChatRoom({
         {!presentation && (
           <p className="mx-auto flex items-center gap-1 rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">
             <Wifi aria-hidden size={12} />
-            시연 모드 · 실시간 연결은 연동 예정이에요
+            시연 모드 · 10초마다 새 메시지를 불러와요
           </p>
         )}
 
-        {days.length === 0 && !inputNotice && local.length === 0 && (
+        {days.length === 0 && !inputNotice && (
           <p className="py-8 text-center text-sm text-text-subtle">아직 대화가 없어요. 첫 메시지를 남겨 보세요.</p>
         )}
 
         {days.map((d) => (
           <section key={d.dateLabel} aria-label={d.dateLabel} className="flex flex-col gap-3">
             <p className="mx-auto rounded-chip bg-surface-muted px-2.5 py-1 text-[11px] text-text-subtle">{d.dateLabel}</p>
-            {d.messages.map((m) => (
-              <Message key={m.id} message={m} target={`chat:${eventId}:${m.id}`} />
-            ))}
+            {d.messages.map((m) =>
+              m.mine ? <MyMessage key={m.id} message={m} eventId={eventId} /> : <Message key={m.id} message={m} target={`chat:${eventId}:${m.id}`} />,
+            )}
           </section>
         ))}
 
-        {local.map((m) => (
-          <div key={m.id} className="flex flex-col items-end gap-1">
-            <div className="flex items-end gap-1.5">
-              <span className="text-[10px] text-text-disabled">{m.time}</span>
-              <p className="max-w-[270px] rounded-[16px_4px_16px_16px] bg-brand-purple px-3 py-2.5 text-sm leading-snug break-words whitespace-pre-wrap text-surface">
-                {m.body}
-              </p>
-            </div>
-            {!presentation && <span className="text-[10px] text-text-subtle">시연용 · 저장되지 않아 새로고침하면 사라져요</span>}
-          </div>
-        ))}
         <div ref={endRef} />
       </div>
 
@@ -121,11 +105,20 @@ export function ChatRoom({
           </p>
         ) : (
           <form
+            action={sendChatMessage}
             onSubmit={(e) => {
-              e.preventDefault();
-              send();
+              const problem = validateMessage(text);
+              if (problem) {
+                e.preventDefault();
+                setError(problem);
+                return;
+              }
+              setError(null);
+              // 보낸 뒤 입력칸을 비운다 (FormData는 제출 순간에 이미 만들어진다)
+              setTimeout(() => setText(""), 0);
             }}
           >
+            <input type="hidden" name="eventId" value={eventId} />
             {error && (
               <p role="alert" className="mb-1.5 text-xs text-danger">
                 {error}
@@ -135,6 +128,8 @@ export function ChatRoom({
               <label className="flex-1">
                 <span className="sr-only">메시지</span>
                 <input
+                  name="body"
+                  autoComplete="off"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value.slice(0, MESSAGE_MAX_LENGTH + 1));
@@ -157,6 +152,41 @@ export function ChatRoom({
         )}
       </div>
     </>
+  );
+}
+
+function MyMessage({ message: m, eventId }: { message: ChatMessageView; eventId: string }) {
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex items-end gap-1.5">
+        {m.body !== null && (
+          <details className="relative">
+            <summary
+              aria-label="내 메시지 메뉴"
+              className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-chip text-text-subtle hover:bg-surface-muted [&::-webkit-details-marker]:hidden"
+            >
+              <EllipsisVertical aria-hidden size={16} />
+            </summary>
+            <form action={deleteChatMessage} className="absolute bottom-9 left-0 z-10 w-36 rounded-button border border-line bg-surface p-1 shadow-lg">
+              <input type="hidden" name="eventId" value={eventId} />
+              <input type="hidden" name="messageId" value={m.id} />
+              <button type="submit" className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-danger hover:bg-surface-muted">
+                <Trash2 aria-hidden size={15} />
+                삭제하기
+              </button>
+            </form>
+          </details>
+        )}
+        <span className="text-[10px] text-text-disabled">{m.time}</span>
+        {m.body !== null ? (
+          <p className="max-w-[270px] rounded-[16px_4px_16px_16px] bg-brand-purple px-3 py-2.5 text-sm leading-snug break-words whitespace-pre-wrap text-surface">
+            {m.body}
+          </p>
+        ) : (
+          <p className="rounded-[16px_4px_16px_16px] px-3 py-2.5 text-sm text-text-disabled ring-1 ring-inset ring-line">{m.placeholder}</p>
+        )}
+      </div>
+    </div>
   );
 }
 

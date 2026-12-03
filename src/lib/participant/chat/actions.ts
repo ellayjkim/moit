@@ -1,0 +1,52 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { newId } from "@/lib/participant/community/store";
+import { getDemoPersona } from "@/lib/participant/events/source";
+import { validateMessage } from "./build-chat";
+import { loadChat } from "./load-chat";
+import { getChatStore, writeChatStore } from "./source";
+import { addMessage, deleteMessage } from "./store";
+
+const EVENT_ID = /^[a-z0-9-]{1,80}$/;
+
+/**
+ * 번개팟 메시지 보내기 (Server Action, 시연용). 화면과 같은 규칙으로 다시 확인한다:
+ * 로그인, 볼 수 있는 행사(주류 기준 미충족 숨김 제외), 쓰기 가능한 상태(취소·종료 후 읽기 전용 제외), 500자.
+ * 연동 후에는 POST /api/shared/events/:id/messages 로 바꾼다.
+ */
+export async function sendChatMessage(formData: FormData) {
+  const eventId = String(formData.get("eventId") ?? "");
+  if (!EVENT_ID.test(eventId)) redirect("/home");
+  const body = String(formData.get("body") ?? "");
+  const [persona, chat] = await Promise.all([getDemoPersona(), loadChat(eventId)]);
+  if (!chat) redirect("/home");
+  if (persona.viewer && persona.nickname && chat.view.loggedIn && chat.view.inputNotice === null && validateMessage(body) === null) {
+    const now = Date.now();
+    await writeChatStore(
+      addMessage(await getChatStore(), {
+        id: newId(now),
+        event: eventId,
+        persona: persona.id,
+        author: persona.nickname,
+        verified: persona.viewer.student_verified,
+        body: body.trim(),
+        created_at: new Date(now).toISOString(),
+      }),
+    );
+  }
+  redirect(`/events/${eventId}/chat`);
+}
+
+/** 내 메시지 삭제 → '작성자가 삭제한 메시지예요'로 남는다 */
+export async function deleteChatMessage(formData: FormData) {
+  const eventId = String(formData.get("eventId") ?? "");
+  const messageId = String(formData.get("messageId") ?? "");
+  if (!EVENT_ID.test(eventId)) redirect("/home");
+  const persona = await getDemoPersona();
+  const store = await getChatStore();
+  if (persona.viewer && store.messages.some((m) => m.id === messageId && m.persona === persona.id && m.event === eventId)) {
+    await writeChatStore(deleteMessage(store, messageId, persona.id));
+  }
+  redirect(`/events/${eventId}/chat`);
+}

@@ -13,6 +13,8 @@ export interface ChatMessage {
   hidden?: boolean;
   /** 내가 신고한 메시지 (나에게만 가린다) */
   reported_by_me?: boolean;
+  /** 이 브라우저에서 시연용 이용자가 보낸 메시지면 그 이용자 id (내 메시지 표시·삭제용) */
+  persona_id?: string;
 }
 
 export function buildDemoMessages(eventId: string, now: number): ChatMessage[] {

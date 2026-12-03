@@ -1,6 +1,7 @@
 // 신고 대상 확인 (서버 전용). 대상 문자열을 실제 메시지·글·댓글로 풀어 작성자와 미리보기를 얻는다.
 // 작성자 이름은 화면 입력을 믿지 않고 항상 여기서 다시 찾는다.
 import { buildDemoMessages } from "@/lib/participant/chat/demo-messages";
+import { mergeChat, type ChatStore } from "@/lib/participant/chat/store";
 import { buildDemoPosts, type CommunityPost } from "@/lib/participant/community/demo-posts";
 import { isReportTarget } from "./store";
 
@@ -13,12 +14,21 @@ export interface ResolvedTarget {
   backHref: string;
 }
 
-/** posts: 커뮤니티 글 목록 (이 브라우저에서 쓴 글 포함). 생략하면 기본 시연 글만 본다. */
-export function resolveTarget(target: unknown, now: number, posts?: readonly CommunityPost[]): ResolvedTarget | null {
+/**
+ * posts: 커뮤니티 글 목록 (이 브라우저에서 쓴 글 포함), chat: 이 브라우저에서 보낸 번개팟 메시지.
+ * 생략하면 기본 시연 데이터만 본다.
+ */
+export function resolveTarget(
+  target: unknown,
+  now: number,
+  posts?: readonly CommunityPost[],
+  chat?: ChatStore,
+): ResolvedTarget | null {
   if (!isReportTarget(target)) return null;
   const [kind, a, b] = target.split(":");
   if (kind === "chat") {
-    const m = buildDemoMessages(a, now).find((x) => x.id === b);
+    const base = buildDemoMessages(a, now);
+    const m = (chat ? mergeChat(base, chat, a) : base).find((x) => x.id === b);
     if (!m || m.deleted || m.hidden) return null;
     return { target, kind, author: m.author, preview: m.body, backHref: `/events/${a}/chat` };
   }

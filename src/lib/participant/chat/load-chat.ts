@@ -4,7 +4,8 @@ import { getDemoPersona, getMyRecordEvents } from "@/lib/participant/events/sour
 import { buildChatPreview, buildChatView } from "./build-chat";
 import { getMySafetyFilter } from "@/lib/participant/safety/safety";
 import type { SafetyFilter } from "@/lib/participant/safety/store";
-import { buildDemoMessages, type ChatMessage } from "./demo-messages";
+import type { ChatMessage } from "./demo-messages";
+import { getChatMessages } from "./source";
 
 /** 차단한 사용자의 메시지는 빼고, 내가 신고한 메시지는 나에게만 가린다 */
 export function applySafety(eventId: string, messages: readonly ChatMessage[], filter: SafetyFilter) {
@@ -19,15 +20,20 @@ export async function loadChat(eventId: string) {
   await connection();
   const now = Date.now();
   // 취소·종료 행사의 방도 보관 기간 동안 읽을 수 있어야 하므로 내 기록용 조회(종료·취소 포함)를 쓴다.
-  const [events, persona, filter] = await Promise.all([getMyRecordEvents(now), getDemoPersona(), getMySafetyFilter()]);
+  const [events, persona, filter, all] = await Promise.all([
+    getMyRecordEvents(now),
+    getDemoPersona(),
+    getMySafetyFilter(),
+    getChatMessages(eventId, now),
+  ]);
   const event = events.find((e) => e.id === eventId);
   if (!event) return null;
-  const { messages, blockedCount } = applySafety(eventId, buildDemoMessages(eventId, now), filter);
-  const view = buildChatView(event, persona.viewer, messages, now);
+  const { messages, blockedCount } = applySafety(eventId, all, filter);
+  const view = buildChatView(event, persona.viewer, messages, now, persona.viewer ? persona.id : null);
   return view ? { view, nickname: persona.nickname, blockedCount: view.loggedIn ? blockedCount : 0 } : null;
 }
 
 export async function loadChatPreview(eventId: string) {
   await connection();
-  return buildChatPreview(buildDemoMessages(eventId, Date.now()));
+  return buildChatPreview(await getChatMessages(eventId, Date.now()));
 }

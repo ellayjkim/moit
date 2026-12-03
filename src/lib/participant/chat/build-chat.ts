@@ -16,6 +16,8 @@ export interface ChatMessageView {
   body: string | null;
   placeholder: string | null;
   time: string;
+  /** 이 브라우저에서 내가 보낸 메시지 (오른쪽 말풍선·삭제) */
+  mine: boolean;
 }
 
 export interface ChatDayGroup {
@@ -44,6 +46,8 @@ export function buildChatView(
   viewer: Viewer | null,
   messages: readonly ChatMessage[],
   now: number,
+  /** 지금 시연용 이용자 id (내 메시지 구분). 없으면 null */
+  me: string | null = null,
 ): ChatView | null {
   const state = getChatState(event, now);
   if (state.kind === "unavailable") return null;
@@ -71,6 +75,7 @@ export function buildChatView(
             ? "신고한 메시지예요. 운영자가 확인할게요"
             : null,
       time: new Date(ms + KST_OFFSET_MS).toISOString().slice(11, 16),
+      mine: me !== null && m.persona_id === me,
     });
   }
 
