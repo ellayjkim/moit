@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { DEMO_PERSONAS } from "@/lib/participant/demo/personas";
+import { buildMockEvents } from "@/lib/participant/events/mock-events";
+import type { ParticipantEvent } from "@/lib/participant/events/types";
+import { evaluateEligibility } from "@/lib/shared/eligibility";
+import { NOW } from "@/lib/shared/eligibility/test-fixtures";
+import { fromApiCategory, safeUrl, toApiCategory } from "./codes";
+import type { EventCandidate, MyProfile } from "./contract";
+import {
+  applicationsFromApi,
+  errorText,
+  eventFromCandidate,
+  preferencesFromApi,
+  preferencesToApi,
+  reportBodyFrom,
+  unwrap,
+  viewerFromProfile,
+} from "./map";
+
+/** 화면 행사를 계약 형식으로 (테스트용 역변환) */
+function toCandidate(e: ParticipantEvent): EventCandidate {
+  return {
+    id: e.id,
+    title: e.title,
+    start_at: e.start_at,
+    status: e.status,
+    category: toApiCategory(e.category),
+    description: null,
+    university: null,
+    organizer_name: e.organizer_name ?? "",
+    poster_url: e.poster.kind === "image" ? e.poster.url : null,
+    end_at: e.end_at,
+    end_schedule_type: e.end_schedule_type,
+    venue: e.venue_name,
+    address: null,
+    latitude: e.latitude,
+    longitude: e.longitude,
+    region_code: e.region_code,
+    fee: e.fee,
+    eligibility: e.eligibility,
+    eligible_university: e.eligible_university,
+    eligibility_note: null,
+    age_policy: e.age_policy,
+    age_note: null,
+    alcohol_age_rule_applies: e.alcohol_age_rule_applies,
+    organizer_min_age: e.organizer_min_age,
+    application_start_at: e.application_start_at,
+    application_deadline: e.application_deadline,
+    application_deadline_is_date_only: e.application_deadline_is_date_only,
+    application_method: e.application_method,
+    application_channel: e.application_channel,
+    application_url: e.application_url,
+    sns_url: e.official_url,
+    source_url: null,
+    capacity_limit: e.capacity_limit,
+    current_count: e.current_count,
+    remaining_count: e.capacity_limit !== null && e.current_count !== null ? e.capacity_limit - e.current_count : null,
+    updated_at: e.updated_at ?? "2026-11-30T00:00:00+09:00",
+    data_scope: e.is_demo ? "demo" : "live",
+    promotion: e.promotion?.active ? { active: true, promoted_at: e.promotion.promoted_at, active_until: e.promotion.active_until } : null,
+  };
+}
+
+describe("운영 API 어댑터", () => {
+  it("카테고리 코드: 일일호프·주점 ↔ one_day_pub·university_pub, 왕복해도 같다", () => {
+    expect(toApiCategory("day_hof")).toBe("one_day_pub");
+    expect(toApiCategory("pub")).toBe("university_pub");
+    expect(fromApiCategory("one_day_pub")).toBe("day_hof");
+    for (const c of ["performance", "exhibition", "festival", "day_hof", "pub", "flea_market"]) expect(fromApiCategory(toApiCategory(c))).toBe(c);
+    expect(toApiCategory("모르는값")).toBe("other");
+  });
+
+  it("시연 행사를 계약 형식으로 받아도 모든 시연 이용자의 F1 판정이 같다", () => {
+    // 계약에 없는 '시작일 없이 접수 중 확인'·수동 마감 값을 쓰는 행사는 비교에서 뺀다 (최종 DTO에서 맞춘다)
+    const events = buildMockEvents(NOW).filter((e) => !e.application_open_confirmed && !e.applications_manually_closed_at);
+    expect(events.length).toBeGreaterThan(8);
+    for (const e of events) {
+      const mapped = eventFromCandidate(toCandidate(e));
+      for (const p of DEMO_PERSONAS) {
+        expect(evaluateEligibility(mapped, p.viewer, NOW), `${e.id} / ${p.id}`).toEqual(evaluateEligibility(e, p.viewer, NOW));
+      }
+    }
+  });
+
+  it("위험한 링크는 버리고, 포스터가 없으면 색 블록, data_scope demo는 시연 표시", () => {
+    expect(safeUrl("javascript:alert(1)")).toBeNull();
+    expect(safeUrl("//evil.example")).toBeNull();
+    expect(safeUrl("https://instagram.com/x")).toBe("https://instagram.com/x");
+    const base = toCandidate(buildMockEvents(NOW)[0]);
+    const e = eventFromCandidate({ ...base, poster_url: "javascript:x", application_url: "data:text/html,x", region_code: "gangnam", data_scope: "demo" });
+    expect(e.poster.kind).toBe("block");
+    expect(e.application_url).toBeNull();
+    expect(e.region_code).toBeNull(); // 화면이 모르는 지역은 '지역 확인 필요'
+    expect(e.is_demo).toBe(true);
+  });
+
+  it("프로필 → 판정 이용자: 검증 캠퍼스 > 검증 대학, 미인증이면 대학 코드를 넘기지 않는다", () => {
+    const profile: MyProfile = {
+      id: "u1",
+      nickname: "독수리",
+      university: "연세대학교",
+      student_status: "student",
+      student_verified: true,
+      verified_university: "연세대학교",
+      verified_affiliation: { university_code: "yonsei", campus_code: "yonsei_sinchon" },
+      interests: ["one_day_pub"],
+      preferred_regions: ["sinchon", "gangnam"],
+      preferred_max_fee: 0,
+    };
+    expect(viewerFromProfile(profile, "2004-05-10")).toEqual({
+      student_status: "student",
+      student_verified: true,
+      verified_university: "yonsei_sinchon",
+      birth_date: "2004-05-10",
+    });
+    expect(viewerFromProfile({ ...profile, verified_affiliation: { university_code: "yonsei", campus_code: null } }, null).verified_university).toBe("yonsei");
+    expect(viewerFromProfile({ ...profile, student_verified: false }, null).verified_university).toBeNull();
+    expect(preferencesFromApi(profile)).toEqual({ interests: ["day_hof"], preferred_regions: ["sinchon"], preferred_max_fee: 0 });
+    expect(preferencesToApi({ interests: ["pub"], preferred_regions: null, preferred_max_fee: null })).toEqual({
+      interests: ["university_pub"],
+      preferred_regions: [],
+      preferred_max_fee: null,
+    });
+  });
+
+  it("신청 내역: applied_at = created_at, 취소용 신청 ID를 함께 둔다", () => {
+    const [a] = applicationsFromApi([
+      {
+        id: "app-1",
+        event_id: "ev-1",
+        status: "submitted",
+        created_at: "2026-12-01T10:00:00+09:00",
+        updated_at: "2026-12-01T10:00:00+09:00",
+        age_check_requirement: "none",
+        event: { id: "ev-1", title: "t", start_at: null, status: "active", visibility: "under_review" },
+      },
+    ]);
+    expect(a).toEqual({ id: "app-1", event_id: "ev-1", status: "submitted", applied_at: "2026-12-01T10:00:00+09:00", event_visibility: "under_review" });
+  });
+
+  it("신고 대상·오류 코드", () => {
+    expect(reportBodyFrom("post:p1", "spam")).toEqual({ target_type: "community_post", target_id: "p1", reason: "spam" });
+    expect(reportBodyFrom("comment:p1:c2", "abuse", "  x ".repeat(300))?.detail?.length).toBeLessThanOrEqual(500);
+    expect(reportBodyFrom("chat:ev:m3", "scam")).toMatchObject({ target_type: "event_message", target_id: "m3" });
+    expect(reportBodyFrom("post:", "spam")).toBeNull();
+    expect(unwrap({ data: 1 })).toEqual({ ok: true, data: 1 });
+    expect(unwrap({ error: { code: "CAPACITY_FULL", message: "full" } })).toEqual({ ok: false, code: "CAPACITY_FULL", text: "정원이 다 찼어요." });
+    expect(errorText("NOT_OPEN_YET")).toBe("아직 신청 기간이 아니에요.");
+  });
+});
