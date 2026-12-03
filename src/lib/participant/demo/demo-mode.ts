@@ -18,7 +18,8 @@ export function isDemoMode(env: Env = process.env): boolean {
 /**
  * 발표 모드 (서버 설정). 창업 경진대회 등 발표 시연에서 '시연용'·'내부 확인용' 배지와 시연 안내 문구를 숨긴다.
  * 평소 배포에서는 켜지 않는다(DEVELOPMENT_RULES: 가상 데이터는 실제 행사와 구분해 표시).
+ * 표시만 바꾸고 권한·데이터에는 영향을 주지 않는다. Vercel Production에서는 강제로 끈다.
  */
-export function isPresentationMode(env: Record<string, string | undefined> = process.env): boolean {
-  return env.MOIT_PRESENTATION_MODE === "true";
+export function isPresentationMode(env: Env = process.env): boolean {
+  return env.MOIT_PRESENTATION_MODE === "true" && !isProductionDeployment(env);
 }

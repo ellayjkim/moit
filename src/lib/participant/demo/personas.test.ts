@@ -77,6 +77,7 @@ describe("발표 모드 (서버 설정 MOIT_PRESENTATION_MODE)", async () => {
     expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true" })).toBe(true);
     expect(isPresentationMode({})).toBe(false);
     expect(isPresentationMode({ NEXT_PUBLIC_MOIT_PRESENTATION_MODE: "true" })).toBe(false);
+    expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true", VERCEL_ENV: "production" })).toBe(false); // Production 강제 비활성
   });
   it("켜면 시연용·내부 확인용 라벨과 광고 안내 문구를 숨기고, 끄면 그대로 표시한다", () => {
     expect(dataLabelOf({ is_demo: true })).toBe("시연용");
