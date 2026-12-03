@@ -25,6 +25,8 @@ export interface DemoPersona {
   label: string;
   description: string;
   nickname: string | null;
+  /** 자기 신고 학교 이름 (profiles.university). 참여 판정에는 쓰지 않고, 인증 대학만 판정에 쓴다 */
+  university?: string | null;
   /** null = 비로그인 */
   viewer: Viewer | null;
   saved?: SavedPreferences;

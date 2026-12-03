@@ -14,20 +14,20 @@ export const metadata: Metadata = {
   title: "마이 · MOIT 모잇",
 };
 
-export default function MePage() {
+export default function MePage({ searchParams }: PageProps<"/me">) {
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pt-4 pb-8 lg:pt-8">
       <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface-muted" aria-label="불러오는 중" />}>
-        <MeContent />
+        <MeContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function MeContent() {
-  const [view, safety] = await Promise.all([loadMe(), getMySafety()]);
+async function MeContent({ searchParams }: Pick<PageProps<"/me">, "searchParams">) {
+  const [view, safety, sp] = await Promise.all([loadMe(), getMySafety(), searchParams]);
   if (view.kind === "anon") return <AnonMe />;
-  return <MemberMe view={view} blockedCount={safety.blocked.length} />;
+  return <MemberMe view={view} blockedCount={safety.blocked.length} profileSaved={sp.profile === "saved"} />;
 }
 
 function AnonMe() {
@@ -53,10 +53,23 @@ function AnonMe() {
   );
 }
 
-function MemberMe({ view, blockedCount }: { view: Extract<MeView, { kind: "member" }>; blockedCount: number }) {
+function MemberMe({
+  view,
+  blockedCount,
+  profileSaved,
+}: {
+  view: Extract<MeView, { kind: "member" }>;
+  blockedCount: number;
+  profileSaved: boolean;
+}) {
   const { upcoming, past } = view.applications;
   return (
     <div className="flex flex-col gap-3">
+      {profileSaved && (
+        <p role="status" className="rounded-button bg-status-eligible-bg p-3 text-sm font-semibold text-status-eligible-fg">
+          프로필을 저장했어요. 바뀐 학적·생년월일로 참여 가능 여부를 다시 판정해요.
+        </p>
+      )}
       <div className="flex items-center gap-3">
         <span className="flex h-13 w-13 flex-none items-center justify-center rounded-full bg-lavender text-brand-purple">
           <UserRound aria-hidden size={26} />
@@ -70,7 +83,9 @@ function MemberMe({ view, blockedCount }: { view: Extract<MeView, { kind: "membe
             <Tag>{view.verifiedLabel}</Tag>
           </div>
         </div>
-        <Soon>편집</Soon>
+        <Link href="/me/profile" className="-my-2 inline-flex h-10 flex-none items-center px-1 text-xs font-semibold text-brand-purple">
+          편집
+        </Link>
       </div>
 
       <span
@@ -256,15 +271,6 @@ function Chips({ items }: { items: string[] }) {
 function Tag({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex h-6 items-center rounded-md bg-surface-muted px-2 text-xs font-semibold text-text-muted">
-      {children}
-    </span>
-  );
-}
-
-/** 연동 전 비활성 동작 */
-function Soon({ children }: { children: ReactNode }) {
-  return (
-    <span aria-disabled="true" title="로그인·저장 연동 후 사용할 수 있어요" className="text-xs font-semibold text-text-disabled">
       {children}
     </span>
   );

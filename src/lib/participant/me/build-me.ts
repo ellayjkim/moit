@@ -67,6 +67,7 @@ export function buildMeView(
   const info: Extract<MeView, { kind: "member" }>["info"] = [
     { label: "생년월일", value: birth, note: "연령 제한 행사 판정에만 써요" },
     { label: "학적", value: studentText },
+    ...(persona.university ? [{ label: "학교", value: persona.university, note: "자기 신고 · 참여 판정에는 쓰지 않아요" }] : []),
     viewer.student_verified
       ? { label: "대학 인증", value: `${school ?? "학교"} · 인증 완료` }
       : { label: "대학 인증", value: "학교 메일 인증", badge: "제공 예정" },

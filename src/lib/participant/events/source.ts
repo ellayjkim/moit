@@ -9,6 +9,7 @@ import { isDemoMode } from "@/lib/participant/demo/demo-mode";
 import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoApplication, type DemoPersona, type SavedPreferences } from "@/lib/participant/demo/personas";
 import { DEMO_APPLICATIONS_COOKIE, mergeApplications, parseApplicationStore } from "@/lib/participant/applications/store";
 import { DEMO_PREFERENCES_COOKIE, parsePreferenceStore, preferencesFor } from "@/lib/participant/preferences/store";
+import { applyProfile, DEMO_PROFILE_COOKIE, parseProfileStore } from "@/lib/participant/profile/store";
 import { buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
 import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
@@ -67,7 +68,10 @@ export async function getViewerProfile(): Promise<{ nickname: string } | null> {
  */
 export async function getDemoPersona(): Promise<DemoPersona> {
   if (!isDemoMode()) return DEFAULT_PERSONA;
-  return findPersona((await cookies()).get(DEMO_PERSONA_COOKIE)?.value);
+  const store = await cookies();
+  const persona = findPersona(store.get(DEMO_PERSONA_COOKIE)?.value);
+  // 마이 > 프로필 편집에서 바꾼 닉네임·학적·생년월일 (판정에도 반영)
+  return applyProfile(persona, parseProfileStore(store.get(DEMO_PROFILE_COOKIE)?.value, Date.now()));
 }
 
 /**
