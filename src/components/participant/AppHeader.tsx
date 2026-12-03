@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeftRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { DemoPersonaMenu } from "./DemoPersonaMenu";
-import { DesktopTabNav, DesktopTabNavView } from "./TabNav";
+import { ModeDesktopTabNav, ModeSwitchButton } from "./ModeNav";
+import { DesktopTabNavView } from "./TabNav";
 
 /** 모바일: 워드마크 헤더(약 56px, 알림 아이콘 없음). PC: 워드마크 + 가로 메뉴 + 검색 + 모드 전환 */
 export function AppHeader() {
@@ -21,8 +22,8 @@ export function AppHeader() {
             className="h-7 w-auto lg:h-8"
           />
         </Link>
-        <Suspense fallback={<DesktopTabNavView pathname={null} />}>
-          <DesktopTabNav />
+        <Suspense fallback={<DesktopTabNavView tabs={null} pathname={null} />}>
+          <ModeDesktopTabNav />
         </Suspense>
         <div className="flex-1" />
         <form action="/home" role="search" className="hidden lg:block">
@@ -40,15 +41,9 @@ export function AppHeader() {
         <Suspense fallback={null}>
           <DemoPersonaMenu />
         </Suspense>
-        {/* 모드 전환은 로그인(Codex) 연동 후 활성화한다. */}
-        <span
-          aria-disabled="true"
-          title="로그인 후 사용할 수 있어요"
-          className="hidden h-10 items-center gap-1.5 rounded-chip border border-line px-4 text-sm font-semibold text-text-disabled lg:flex"
-        >
-          <ArrowLeftRight aria-hidden size={16} />
-          주최자 모드
-        </span>
+        <Suspense fallback={null}>
+          <ModeSwitchButton variant="header" />
+        </Suspense>
       </div>
     </header>
   );

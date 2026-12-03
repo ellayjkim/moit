@@ -2,13 +2,16 @@ import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { ArrowLeftRight, Ban, ChevronRight, Heart, MessageSquare, UserRound } from "lucide-react";
+import { Ban, CalendarDays, ChevronRight, ClipboardList, Heart, LayoutDashboard, MessageSquare, UserRound, type LucideIcon } from "lucide-react";
 import { DemoBadge } from "@/components/participant/badges";
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { ApplicationItemView, MeView } from "@/lib/participant/me/build-me";
 import { loadMe } from "@/lib/participant/me/load-me";
 import { getMySafety } from "@/lib/participant/safety/safety";
 import { cancelApplication } from "@/lib/participant/applications/actions";
+import { ModeSwitchButton } from "@/components/participant/ModeNav";
+import { MODE_LABEL, ORGANIZER_PAGES_READY, type AppMode } from "@/lib/participant/mode/mode";
+import { getMode } from "@/lib/participant/mode/source";
 
 export const metadata: Metadata = {
   title: "마이 · MOIT 모잇",
@@ -25,9 +28,17 @@ export default function MePage({ searchParams }: PageProps<"/me">) {
 }
 
 async function MeContent({ searchParams }: Pick<PageProps<"/me">, "searchParams">) {
-  const [view, safety, sp] = await Promise.all([loadMe(), getMySafety(), searchParams]);
+  const [view, safety, sp, { mode }] = await Promise.all([loadMe(), getMySafety(), searchParams, getMode()]);
   if (view.kind === "anon") return <AnonMe />;
-  return <MemberMe view={view} blockedCount={safety.blocked.length} profileSaved={sp.profile === "saved"} />;
+  return (
+    <MemberMe
+      view={view}
+      mode={mode}
+      blockedCount={safety.blocked.length}
+      profileSaved={sp.profile === "saved"}
+      modeSwitched={sp.mode === "switched"}
+    />
+  );
 }
 
 function AnonMe() {
@@ -55,19 +66,29 @@ function AnonMe() {
 
 function MemberMe({
   view,
+  mode,
   blockedCount,
   profileSaved,
+  modeSwitched,
 }: {
   view: Extract<MeView, { kind: "member" }>;
+  mode: AppMode;
   blockedCount: number;
   profileSaved: boolean;
+  modeSwitched: boolean;
 }) {
+  const organizer = mode === "organizer";
   const { upcoming, past } = view.applications;
   return (
     <div className="flex flex-col gap-3">
       {profileSaved && (
         <p role="status" className="rounded-button bg-status-eligible-bg p-3 text-sm font-semibold text-status-eligible-fg">
           프로필을 저장했어요. 바뀐 학적·생년월일로 참여 가능 여부를 다시 판정해요.
+        </p>
+      )}
+      {modeSwitched && organizer && !ORGANIZER_PAGES_READY && (
+        <p role="status" className="rounded-button bg-lavender p-3 text-sm font-semibold text-brand-purple-deep">
+          주최자 모드로 바꿨어요. 대시보드·행사 관리 화면은 준비 중이에요. 커뮤니티와 마이는 그대로 쓸 수 있어요.
         </p>
       )}
       <div className="flex items-center gap-3">
@@ -79,7 +100,7 @@ function MemberMe({
             {view.nickname} {!isPresentationMode() && <DemoBadge />}
           </h1>
           <div className="mt-1 flex flex-wrap gap-1">
-            <Tag>개인 사용자 모드</Tag>
+            <Tag>{MODE_LABEL[mode]}</Tag>
             <Tag>{view.verifiedLabel}</Tag>
           </div>
         </div>
@@ -88,36 +109,31 @@ function MemberMe({
         </Link>
       </div>
 
-      <span
-        role="button"
-        aria-disabled="true"
-        title="로그인·주최자 화면 연동 후 사용할 수 있어요"
-        className="flex h-14 items-center gap-2 rounded-button bg-brand-lime px-4 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
-      >
-        <ArrowLeftRight aria-hidden size={18} />
-        <span className="flex-1">주최자 모드로 전환</span>
-        <span className="text-xs font-semibold text-charcoal/70">연동 예정</span>
-      </span>
+      <ModeSwitchButton variant="card" />
 
-      <Card
-        title="내 맞춤 조건"
-        action={
-          <Link href="/me/preferences" className="-my-2 inline-flex h-9 items-center px-1 text-xs font-semibold text-brand-purple">
-            수정
-          </Link>
-        }
-      >
-        <Row label="관심 분야">
-          <Chips items={view.preferences.interests} />
-        </Row>
-        <Row label="선호 지역">
-          <Chips items={view.preferences.regions} />
-        </Row>
-        <Row label="예산" last>
-          {view.preferences.budget}
-        </Row>
-        <p className="mt-2 text-xs text-text-subtle">맞춤 필터를 켜면 이 조건으로 걸러 봐요. 날짜는 화면에서 그때그때 골라요.</p>
-      </Card>
+      {organizer && <OrganizerMenu />}
+
+      {!organizer && (
+        <Card
+          title="내 맞춤 조건"
+          action={
+            <Link href="/me/preferences" className="-my-2 inline-flex h-9 items-center px-1 text-xs font-semibold text-brand-purple">
+              수정
+            </Link>
+          }
+        >
+          <Row label="관심 분야">
+            <Chips items={view.preferences.interests} />
+          </Row>
+          <Row label="선호 지역">
+            <Chips items={view.preferences.regions} />
+          </Row>
+          <Row label="예산" last>
+            {view.preferences.budget}
+          </Row>
+          <p className="mt-2 text-xs text-text-subtle">맞춤 필터를 켜면 이 조건으로 걸러 봐요. 날짜는 화면에서 그때그때 골라요.</p>
+        </Card>
+      )}
 
       <Card title={<>내 정보 <span className="text-xs font-normal text-text-subtle">· 나만 볼 수 있어요</span></>}>
         {view.info.map((row, i) => (
@@ -131,40 +147,44 @@ function MemberMe({
         ))}
       </Card>
 
-      <Card title={<>참가 신청 내역 <span className="font-display text-brand-purple">{upcoming.length + past.length}</span></>}>
-        {upcoming.length + past.length === 0 ? (
-          <p className="py-3 text-sm text-text-subtle">아직 신청한 행사가 없어요.</p>
-        ) : (
-          <>
-            <ul>
-              {upcoming.map((a) => (
-                <ApplicationRow key={a.eventId} item={a} />
-              ))}
-            </ul>
-            {past.length > 0 && (
-              <>
-                <p className="mt-3 mb-1 text-xs font-semibold text-text-subtle">지난 행사</p>
-                <ul>
-                  {past.map((a) => (
-                    <ApplicationRow key={a.eventId} item={a} />
-                  ))}
-                </ul>
-              </>
-            )}
-          </>
-        )}
-        <p className="mt-2 text-xs text-text-subtle">알림은 없어요. 승인 여부는 여기서 확인해 주세요.</p>
-      </Card>
+      {!organizer && (
+        <Card title={<>참가 신청 내역 <span className="font-display text-brand-purple">{upcoming.length + past.length}</span></>}>
+          {upcoming.length + past.length === 0 ? (
+            <p className="py-3 text-sm text-text-subtle">아직 신청한 행사가 없어요.</p>
+          ) : (
+            <>
+              <ul>
+                {upcoming.map((a) => (
+                  <ApplicationRow key={a.eventId} item={a} />
+                ))}
+              </ul>
+              {past.length > 0 && (
+                <>
+                  <p className="mt-3 mb-1 text-xs font-semibold text-text-subtle">지난 행사</p>
+                  <ul>
+                    {past.map((a) => (
+                      <ApplicationRow key={a.eventId} item={a} />
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+          <p className="mt-2 text-xs text-text-subtle">알림은 없어요. 승인 여부는 여기서 확인해 주세요.</p>
+        </Card>
+      )}
 
       <ul className="rounded-card border border-line px-4">
-        <li className="border-b border-line">
-          <Link href="/me/saved" className="flex h-12 items-center gap-3 text-sm">
-            <Heart aria-hidden size={18} className="text-brand-purple" />
-            <span className="flex-1">저장한 행사</span>
-            <span className="font-display font-bold text-brand-purple">{view.savedCount}</span>
-            <ChevronRight aria-hidden size={18} className="text-text-subtle" />
-          </Link>
-        </li>
+        {!organizer && (
+          <li className="border-b border-line">
+            <Link href="/me/saved" className="flex h-12 items-center gap-3 text-sm">
+              <Heart aria-hidden size={18} className="text-brand-purple" />
+              <span className="flex-1">저장한 행사</span>
+              <span className="font-display font-bold text-brand-purple">{view.savedCount}</span>
+              <ChevronRight aria-hidden size={18} className="text-text-subtle" />
+            </Link>
+          </li>
+        )}
         <li className="border-b border-line">
           <Link href="/me/community" className="flex h-12 items-center gap-3 text-sm">
             <MessageSquare aria-hidden size={18} className="text-brand-purple" />
@@ -183,6 +203,37 @@ function MemberMe({
       </ul>
       {!isPresentationMode() && <p className="text-xs text-text-subtle">‘시연용’ 이용자의 정보와 신청 내역은 예시 데이터예요.</p>}
     </div>
+  );
+}
+
+const ORGANIZER_MENU: ReadonlyArray<{ href: string; label: string; icon: LucideIcon }> = [
+  { href: "/organizer", label: "주최자 대시보드", icon: LayoutDashboard },
+  { href: "/organizer/events", label: "내 행사 관리", icon: ClipboardList },
+  { href: "/organizer/calendar", label: "주최자 캘린더", icon: CalendarDays },
+];
+
+/** 주최자 모드 전용 메뉴 (화면은 Codex 담당. 준비 전에는 비활성) */
+function OrganizerMenu() {
+  return (
+    <ul className="rounded-card border border-line px-4" aria-label="주최자 메뉴">
+      {ORGANIZER_MENU.map(({ href, label, icon: Icon }) => (
+        <li key={href} className="border-b border-line last:border-0">
+          {ORGANIZER_PAGES_READY ? (
+            <Link href={href} className="flex h-12 items-center gap-3 text-sm">
+              <Icon aria-hidden size={18} className="text-brand-purple" />
+              <span className="flex-1">{label}</span>
+              <ChevronRight aria-hidden size={18} className="text-text-subtle" />
+            </Link>
+          ) : (
+            <span aria-disabled="true" className="flex h-12 items-center gap-3 text-sm text-text-disabled">
+              <Icon aria-hidden size={18} />
+              <span className="flex-1">{label}</span>
+              <span className="text-xs font-semibold">준비 중</span>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
