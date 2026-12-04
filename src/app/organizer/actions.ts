@@ -3,9 +3,11 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { failed, manageApplication, saveEventDraft, setApplicationClosure, transitionEvent } from "@/lib/supabase/g1";
-import { readEventForm } from "@/lib/organizer/event-form";
+import { eventFormIssues, readEventForm } from "@/lib/organizer/event-form";
 
 export async function saveDraftAction(id: string | null, form: FormData) {
+  const issues = eventFormIssues(form);
+  if (Object.keys(issues).length) return { ...failed("VALIDATION_ERROR"), issues };
   try {
     const result = await saveEventDraft(id, readEventForm(form), true);
     if ("data" in result) revalidatePath("/organizer");

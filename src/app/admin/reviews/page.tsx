@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { listAdminReviewQueue } from "@/lib/supabase/g1";
@@ -33,6 +34,10 @@ async function Queue({ searchParams }: Pick<PageProps<"/admin/reviews">, "search
     ...event, reviewUrl: event.has_poster ? await signReviewPoster(event.id) : null,
   })));
   return <>
+    <nav className="flex flex-wrap gap-2" aria-label="운영자 메뉴">
+      <Link className={outline} href="/admin/ads">브랜드 광고 관리</Link>
+      <Link className={outline} href="/admin/promotions">행사 홍보 운영</Link>
+    </nav>
     {query.error && <p role="alert" className="rounded-button bg-danger-bg p-3 text-danger">
       {query.error === "reason" ? "반려 이유를 입력해 주세요." : "검수를 완료하지 못했어요. 행사와 포스터 상태를 확인해 주세요."}
     </p>}

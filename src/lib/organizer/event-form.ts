@@ -9,6 +9,62 @@ export function kstFormValue(value?: string | null) {
   return value ? new Date(Date.parse(value) + 9 * 3600000).toISOString().slice(0, 16) : "";
 }
 
+export function eventFormIssues(form: FormData): Record<string, string> {
+  const issues: Record<string, string> = {};
+  const text = (field: string) => String(form.get(field) ?? "").trim();
+  const required = (field: string, message: string) => { if (!text(field)) issues[field] = message; };
+  required("title", "행사명을 입력해 주세요.");
+  required("organizer_name", "주최자 이름을 입력해 주세요.");
+  required("category", "카테고리를 선택해 주세요.");
+  required("end_schedule_type", "종료 일정 유형을 선택해 주세요.");
+  if (text("end_schedule_type") === "scheduled") required("end_at", "종료 일시를 입력해 주세요.");
+  for (const field of ["start_at", "end_at", "application_start_at", "application_deadline"]) {
+    const value = text(field);
+    const time = Date.parse(value + ":00+09:00");
+    if (value && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+      || !Number.isFinite(time) || kstFormValue(value + ":00+09:00") !== value)) {
+      issues[field] = "유효한 한국 시간 날짜와 시각을 입력해 주세요.";
+    }
+  }
+  const start = text("start_at");
+  const end = text("end_at");
+  if (start && end && end <= start) issues.end_at = "종료는 행사 시작보다 늦어야 해요.";
+  if (text("application_method") === "advance") {
+    const channel = text("application_channel");
+    if (channel === "external") required("application_url", "공식 신청 링크를 입력해 주세요.");
+    if (channel === "internal") {
+      required("limited", "정원 제한 여부를 선택해 주세요.");
+      const capacity = Number(text("capacity_limit"));
+      if (text("limited") === "yes" && (!Number.isInteger(capacity) || capacity < 1)) {
+        issues.capacity_limit = "최대 신청 인원을 1명 이상 정수로 입력해 주세요.";
+      }
+    }
+    const opens = text("application_start_at");
+    const dateOnly = text("deadline_precision") === "date";
+    const deadlineField = dateOnly ? "application_deadline_date" : "application_deadline";
+    const closes = text(deadlineField);
+    const date = dateOnly && closes ? new Date(closes + "T00:00:00Z") : null;
+    if (date && (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== closes)) {
+      issues[deadlineField] = "유효한 신청 마감일을 입력해 주세요.";
+    } else if (opens && closes && (dateOnly ? opens.slice(0, 10) > closes : opens >= closes)) {
+      issues[deadlineField] = "신청 마감은 신청 시작보다 늦어야 해요.";
+    }
+    if (opens && text("application_open_confirmed") === "on") {
+      issues.application_start_at = "신청 시작 시각을 넣거나 ‘시작일 없이 현재 접수 중’만 선택해 주세요.";
+    }
+  }
+  for (const field of ["source_url", "sns_url", "application_url"]) {
+    const value = text(field);
+    if (!value) continue;
+    try {
+      if (!["http:", "https:"].includes(new URL(value).protocol)) throw Error();
+    } catch {
+      issues[field] = "http:// 또는 https://로 시작하는 링크를 입력해 주세요.";
+    }
+  }
+  return issues;
+}
+
 export function readEventForm(form: FormData): EventDraftPatch {
   const text = (name: string) => String(form.get(name) ?? "").trim() || null;
   const timestamp = (name: string) => {

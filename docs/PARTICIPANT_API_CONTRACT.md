@@ -152,3 +152,23 @@ type Attendance = { event_id: Id; created_at: IsoTime }
 #22와 #23은 같은 문서 변경이다. 새 변경은 그 내용을 기준으로 이어 붙인다. `DATA_CONTRACT.md`에는 위 안전 정책과 운영 API 링크, `AGENTS.md`와 `DEVELOPMENT_RULES.md`에는 /me/preferences, /me/blocked, /report의 Claude UI 및 Codex 운영 API 경계를 추가한다.
 
 세 서버 스위치 `MOIT_DEMO_MODE`, `MOIT_INTERNAL_DATA`, `MOIT_PRESENTATION_MODE`는 기본 비활성이다. Production에서는 모두 강제 비활성이다. 내부 자료는 보호된 Preview에서 실제 세션과 별도 내부 권한을 매번 확인한 뒤에만 제공한다. 실제 원본은 비공개 Storage에 두고 공개 정적 파일·Production 빌드·OG·원본 URL·공유 캐시에 포함하지 않는다. 발표 모드는 표시만 바꾸고 시연 쿠키는 운영 DB와 권한에 영향을 주지 않는다. 직접 이미지·상세·공유·OG·캐시·과거 Preview를 비로그인·일반·내부 권한별로 검증한다.
+
+## #34 연동 메모
+
+- 통합 브랜치의 최종 조회 초안은 GET /api/shared/events 및 GET /api/shared/events/:id다. 후보 호환 경로는 기존 보수적 응답을 유지한다. 최종 DTO의 ended_at과 F1 결과를 사용하고, 접수 내부 입력은 공개 응답에서 제외한다.
+- DOB는 개인 정보 전용 화면의 본인 조회에만 유지한다. 지도·홈·상세 판정을 위해 브라우저에서 DOB를 가져오지 않고 최종 DTO의 판정을 사용한다. 운영 노출은 서버가 결정한다.
+- 페이지에서 제외된 행사만 들어 있었더라도 next_cursor가 있으면 다음 페이지를 조회한다. 유효한 세션으로 평가하지만 ID·역할은 브라우저 입력으로 받지 않는다.
+- 신청 취소 경로는 유지한다. 신규 신청 제출은 서버 함수 준비 단계이며 POST 경로는 합의·검증 후 활성화한다.
+
+## 운영 배너 및 #34 연동 보완
+
+- `GET /api/shared/ads` → `Result<{ id: Id; title: string; image_url: string; target_url: string; ends_at: IsoTime }[]>`. 로그인 불필요. 활성화된 live 광고를 `starts_at <= now < ends_at`에만 반환한다. 이미지 URL은 단기 서명 URL이라 저장하지 않고 다시 조회한다. 오류는 `INTERNAL_ERROR`다. 광고는 행사 홍보와 별도 배지·배치로 처리한다.
+- 실제 생년월일이 없는 주류 행사 이용자는 F1 확인 필요(`BIRTH_DATE_REQUIRED`), 홍보 우대 없음, 내부 신청 불가다. 확인된 법정 연령 미달 이용자는 최종 목록·상세에서 제외한다. 기존 후보 호환 경로는 모든 주류 행사를 계속 제외한다.
+
+## 공동 통합 순서
+
+1. 검토된 #7 → #8 → #9 → #10 → #11을 실제 base 기준으로 한 층씩 반영한다. 반영 직전 보호 규칙, 필수 체크, 승인, 최신 diff를 확인한다.
+2. #12의 Production 차단과 #24의 Preview 요청별 로그인·내부 권한 및 Production 산출물 원본 제외를 확인한 뒤 #12 이후의 스택을 실제 base 순으로 연결한다. #25와 해당 스택의 일괄 PR은 #24 해결 이전에 통합하지 않는다. 공유 문서 #23은 별도 확인한다.
+3. 승인된 F1과 통합 G1을 합친 뒤 격리 스택에서 기존 8개 G1 마이그레이션을 순서대로 적용한다. 다음으로 `20261205000100_g1_f1_boundary.sql` → `20261205000200_g1_promotions.sql` → `20261205000300_g1_ads.sql` → `20261205000400_g1_admin_promotions.sql`을 적용한다. 이미 적용된 마이그레이션은 다시 실행하지 않는다.
+4. 지도·홈·상세 데이터를 `GET /api/shared/events` 및 `GET /api/shared/events/:id`로 교체한다. 비공개, 취소, 주류 연령 미달을 UI에서도 같은 결과로 확인한다. 홈 배너는 `GET /api/shared/ads`의 `AdSummary[]`를 사용한다. 서명 URL은 단기 응답이며 영구 캐시하거나 DB에 저장하지 않는다. 홍보 마커는 일반 행사와 동일하게 유지한다.
+5. 인증 프로필·참가자/주최자 권한, 신청 마지막 한 자리 경쟁과 공개 철회 경합을 공동으로 재확인한다. 운영 F4 제출은 승인 후 별도 연결한다. `run-g1-f1-isolated.sh`는 제출 경로를 격리된 테스트 복사본에만 주입한다.

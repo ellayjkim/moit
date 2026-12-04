@@ -4,6 +4,7 @@ import {
   listEventCandidates, listFavorites, listMyApplications, manageApplication,
   setFavorite, updateMyProfile,
 } from "@/lib/supabase/g1";
+import { getPublicEvent, listPublicEvents } from "@/lib/supabase/f1-server";
 import { configuredAuthOrigin } from "@/lib/supabase/server";
 import type { Category, EventQuery, MyProfilePatch } from "@/types/g1-contract";
 
@@ -43,10 +44,14 @@ export async function GET(request: Request, { params }: Props) {
     case "profile/me/birth-date": return g1Response(await getMyBirthDate(true));
     case "favorites": return g1Response(await listFavorites(true));
     case "applications/me": return g1Response(await listMyApplications(true));
+    case "events":
     case "events/candidates": {
       const query = parseQuery(request.url);
-      return g1Response(query ? await listEventCandidates(query) : failed("VALIDATION_ERROR"));
+      return g1Response(query ? await (path === "events" ? listPublicEvents(query, true) : listEventCandidates(query)) : failed("VALIDATION_ERROR"));
     }
+  }
+  if (g1.length === 2 && g1[0] === "events" && uuid.test(g1[1])) {
+    return g1Response(await getPublicEvent(g1[1], true));
   }
   if (g1.length === 3 && uuid.test(g1[1]) && g1[0] === "events") {
     switch (g1[2]) {

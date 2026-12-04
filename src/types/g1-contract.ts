@@ -70,6 +70,7 @@ export interface PublicEventDto extends ServerEventDecision {
   poster_url: string | null;
   start_at: IsoTime | null;
   end_at: IsoTime | null;
+  ended_at?: IsoTime | null;
   end_schedule_type: EndSchedule;
   venue: string | null;
   address: string | null;

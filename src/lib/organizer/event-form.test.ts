@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readEventForm } from "./event-form";
+import { eventFormIssues, readEventForm } from "./event-form";
 
 function input() {
   const form = new FormData();
@@ -25,5 +25,28 @@ describe("organizer form", () => {
     form.set("limited", "yes");
     form.set("capacity_limit", "0");
     expect(() => readEventForm(form)).toThrow();
+  });
+});
+
+describe("field-level validation", () => {
+  it("keeps an incomplete draft saveable while checking required draft fields", () => {
+    const form = input();
+    expect(eventFormIssues(form)).toEqual({});
+    form.delete("category");
+    form.set("end_schedule_type", "scheduled");
+    expect(Object.keys(eventFormIssues(form))).toEqual(["category", "end_at"]);
+  });
+
+  it("rejects reversed KST dates and accepts a deadline on the same calendar day", () => {
+    const form = input();
+    form.set("end_schedule_type", "scheduled");
+    form.set("start_at", "2026-12-05T18:00");
+    form.set("end_at", "2026-12-05T17:00");
+    form.set("application_start_at", "2026-12-04T09:00");
+    form.set("deadline_precision", "date");
+    form.set("application_deadline_date", "2026-12-04");
+    expect(Object.keys(eventFormIssues(form))).toEqual(["end_at"]);
+    form.set("application_deadline_date", "2026-12-03");
+    expect(Object.keys(eventFormIssues(form))).toEqual(["end_at", "application_deadline_date"]);
   });
 });
