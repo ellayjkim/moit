@@ -10,13 +10,15 @@ import { DEFAULT_PERSONA, DEMO_PERSONA_COOKIE, findPersona, type DemoApplication
 import { DEMO_APPLICATIONS_COOKIE, mergeApplications, parseApplicationStore } from "@/lib/participant/applications/store";
 import { DEMO_PREFERENCES_COOKIE, parsePreferenceStore, preferencesFor } from "@/lib/participant/preferences/store";
 import { applyProfile, DEMO_PROFILE_COOKIE, parseProfileStore } from "@/lib/participant/profile/store";
-import { buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
+import { buildSheetDemoEvents, buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
 import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
 
 export async function getPublicEvents(now: number): Promise<ParticipantEvent[]> {
   // 내부 확인용 실제 행사(수집 시트)는 서버 설정 MOIT_INTERNAL_DATA=true(로그인 보호된 미리보기)에서만 더한다.
-  return isInternalData() ? [...buildMockEvents(now), ...buildSheetEvents()] : buildMockEvents(now);
+  // 시트의 가상 행사(가상·demo)는 시연용 데이터라 다른 시연 행사처럼 항상 더한다.
+  const demo = [...buildMockEvents(now), ...buildSheetDemoEvents()];
+  return isInternalData() ? [...demo, ...buildSheetEvents()] : demo;
 }
 
 export async function getActiveAds(): Promise<BrandAd[]> {

@@ -3,8 +3,12 @@ import { evaluateEligibility } from "@/lib/shared/eligibility";
 import { formatEventSchedule, formatEventScheduleFull } from "@/lib/participant/format";
 import { NOW } from "@/lib/shared/eligibility/test-fixtures";
 import {
+  buildSheetDemoEvents,
   buildSheetEvents,
   isInternalData,
+  parseSheetMethod,
+  parseSheetScope,
+  parseSheetTarget,
   parseSheetCategory,
   parseSheetFee,
   parseSheetRegion,
@@ -38,8 +42,10 @@ describe("수집 시트 해석", () => {
   });
 
   it("일정: 하루·기간, 잘못된 값은 null", () => {
-    expect(parseSheetSchedule("2026.12.04")).toEqual({ from: "2026-12-04", to: "2026-12-04" });
-    expect(parseSheetSchedule("2026.12.07 ~ 2026.12.12")).toEqual({ from: "2026-12-07", to: "2026-12-12" });
+    expect(parseSheetSchedule("2026.12.04")).toEqual({ from: "2026-12-04", to: "2026-12-04", fromTime: null, toTime: null });
+    expect(parseSheetSchedule("2026.12.07 ~ 2026.12.12")).toEqual({ from: "2026-12-07", to: "2026-12-12", fromTime: null, toTime: null });
+    expect(parseSheetSchedule("2026.12.06 19:00")).toEqual({ from: "2026-12-06", to: "2026-12-06", fromTime: "19:00", toTime: null });
+    expect(parseSheetSchedule("2026.12.11 18:00 ~ 23:00")).toEqual({ from: "2026-12-11", to: "2026-12-11", fromTime: "18:00", toTime: "23:00" });
     expect(parseSheetSchedule("12월 중")).toBeNull();
   });
 
@@ -61,7 +67,7 @@ describe("수집 시트 해석", () => {
   });
 
   it("행사 변환: 날짜만(시간 확인 필요), 모르는 조건은 확인 필요, 포스터는 내부 API 주소", () => {
-    const e = sheetRowToEvent(row());
+    const e = sheetRowToEvent(row({ category: "전시" }));
     expect(e).toMatchObject({
       start_at: "2026-12-04T00:00:00+09:00",
       end_at: "2026-12-04T15:00:00.000Z", // 다음 날 00:00 KST
@@ -70,7 +76,7 @@ describe("수집 시트 해석", () => {
       age_policy: "unknown",
       application_method: "unknown",
       fee: 5000,
-      category: "day_hof",
+      category: "exhibition",
       region_code: "sinchon",
       is_internal: true,
       is_demo: false,
@@ -97,9 +103,61 @@ describe("수집 시트 해석", () => {
     expect(sheetRowToEvent(row({ venue: "어딘가" })).latitude).toBeNull();
   });
 
-  it("시트 데이터 파일 전체가 변환된다", () => {
-    const events = buildSheetEvents();
-    expect(events.length).toBeGreaterThan(0);
-    expect(events.every((e) => e.is_internal && e.id.startsWith("sheet-"))).toBe(true);
+  it("구분 열: 비어 있거나 실제면 내부 확인용, 가상·demo는 시연용", () => {
+    expect(parseSheetScope("")).toBe("research");
+    expect(parseSheetScope("실제·내부 조사")).toBe("research");
+    expect(parseSheetScope("실제·참고 후보")).toBe("reference");
+    expect(parseSheetScope("가상·demo")).toBe("demo");
+  });
+
+  it("참여 대상: 명확한 문구만 읽고, 일일호프·주점은 법정 연령 기준", () => {
+    expect(parseSheetTarget("누구나", "performance")).toEqual({ eligibility: "public", age_policy: "unrestricted", alcohol_age_rule_applies: false });
+    expect(parseSheetTarget("일반 관람", "exhibition").eligibility).toBe("public");
+    expect(parseSheetTarget("02~07년생 대학생", "day_hof")).toEqual({ eligibility: "students_only", age_policy: "restricted", alcohol_age_rule_applies: true });
+    expect(parseSheetTarget("법정 주류 허용 연령 충족자", "day_hof").eligibility).toBe("public");
+    expect(parseSheetTarget("법정 주류 허용 연령 충족 대학생", "pub").eligibility).toBe("students_only");
+    expect(parseSheetTarget("법정 주류 허용 연령 충족 소속 대학 재학생", "pub").eligibility).toBe("unknown"); // 학교를 모름
+    expect(parseSheetTarget("관람 연령 확인 필요", "performance")).toEqual({ eligibility: "unknown", age_policy: "unknown", alcohol_age_rule_applies: false });
+    expect(parseSheetTarget("", "performance").eligibility).toBe("unknown");
+  });
+
+  it("참여 방식: 자유 참여는 신청 없음, 모잇 사전 신청만 서비스 안 신청", () => {
+    expect(parseSheetMethod("자유 참여")).toEqual({ method: "walk_in", channel: "none" });
+    expect(parseSheetMethod("자유 관람")).toEqual({ method: "walk_in", channel: "none" });
+    expect(parseSheetMethod("모잇 사전 신청")).toEqual({ method: "advance", channel: "internal" });
+    expect(parseSheetMethod("사전 신청 및 현장 예매")).toEqual({ method: "advance", channel: "external" });
+    expect(parseSheetMethod("사전 예매·잔여석 현장 판매")).toEqual({ method: "advance", channel: "external" });
+    expect(parseSheetMethod("")).toEqual({ method: "unknown", channel: "unknown" });
+  });
+
+  it("가상 행사: 시연용 표시, 시각·신청 반영, 포스터는 글자 포스터", () => {
+    const e = sheetRowToEvent(
+      row({ title: "신촌 윈터 나이트", schedule: "2026.12.11 18:00 ~ 23:00", target: "법정 주류 허용 연령 충족자", method: "모잇 사전 신청", scope: "가상·demo", venue: "신촌역 인근" }),
+    );
+    expect(e).toMatchObject({
+      is_demo: true,
+      is_internal: false,
+      start_at: "2026-12-11T18:00:00+09:00",
+      end_at: "2026-12-11T23:00:00+09:00",
+      time_unknown: false,
+      alcohol_age_rule_applies: true,
+      application_channel: "internal",
+      application_open_confirmed: true,
+      application_deadline: "2026-12-11T18:00:00+09:00",
+      poster: { kind: "block" },
+    });
+    expect(e.latitude).not.toBeNull();
+    expect(evaluateEligibility(e, { student_status: "student", student_verified: false, verified_university: null, birth_date: "2000-01-01" }, NOW).result).toBe("eligible");
+    expect(evaluateEligibility(e, { student_status: "student", student_verified: false, verified_university: null, birth_date: "2010-01-01" }, NOW).hidden).toBe(true);
+  });
+
+  it("시트 데이터 파일: 실제 행은 내부 확인용, 가상 행은 시연용으로 나뉜다", () => {
+    const real = buildSheetEvents();
+    const demo = buildSheetDemoEvents();
+    expect(real.length).toBeGreaterThan(0);
+    expect(demo.length).toBeGreaterThan(0);
+    expect(real.every((e) => e.is_internal && !e.is_demo && e.id.startsWith("sheet-"))).toBe(true);
+    expect(demo.every((e) => e.is_demo && !e.is_internal && e.poster.kind === "block")).toBe(true);
+    expect(new Set([...real, ...demo].map((e) => e.id)).size).toBe(real.length + demo.length);
   });
 });

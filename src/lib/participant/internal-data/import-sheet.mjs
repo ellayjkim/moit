@@ -112,6 +112,10 @@ async function main() {
       venue: col("장소"),
       fee: col("참가비"),
       source: col("출처"),
+      target: col("참여 대상"),
+      method: col("참여 방식"),
+      // 구분 열(실제·내부 조사 / 실제·참고 후보 / 가상·demo)은 머리글이 비어 있어 값으로 찾는다
+      scope: header.findIndex((_, i) => rows.slice(headerIndex + 1).some((r) => /^(실제|가상)·/.test((r[i] ?? "").trim()))),
     };
     const posters = extractPosterImages(join(work, "s.xlsx"), work);
 
@@ -136,6 +140,9 @@ async function main() {
         venue,
         fee: get(c.fee),
         source_url: get(c.source) || null,
+        target: get(c.target),
+        method: get(c.method),
+        scope: get(c.scope),
         poster_file: image ? savePoster(image, id) : null,
       });
     });
