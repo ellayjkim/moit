@@ -13,6 +13,7 @@ import {
   type NaverMap,
   type NaverMarker,
 } from "@/lib/participant/map/naver";
+import { formatDistance, distanceMeters, sortItems, type ListSort } from "@/lib/participant/map/nearby";
 import { selectionOffset } from "@/lib/participant/map/selection-offset";
 import { MapEventList } from "./MapEventList";
 import { MapDetailPanel, MapPreviewCard } from "./MapEventPanels";
@@ -54,12 +55,15 @@ export function MapExplorer({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
+  // 현재 위치: 화면에서 거리 계산에만 쓴다 (서버로 보내거나 저장하지 않는다)
+  const [here, setHere] = useState<LatLngLiteral | null>(null);
+  const [sort, setSort] = useState<ListSort>("recommended");
 
   // 조건이 바뀌어 목록에서 빠진 행사는 선택을 푼다.
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const visibleItems = useMemo(
-    () => (visibleIds ? items.filter((i) => visibleIds.has(i.id)) : items),
-    [items, visibleIds],
+    () => sortItems(visibleIds ? items.filter((i) => visibleIds.has(i.id)) : items, sort, here),
+    [items, visibleIds, sort, here],
   );
 
   useEffect(() => {
@@ -186,6 +190,8 @@ export function MapExplorer({
     setLocateMessage(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setSort("nearest");
         if (!maps || !mapRef.current) return;
         const here = new maps.LatLng(pos.coords.latitude, pos.coords.longitude);
         mapRef.current.panTo(here);
@@ -230,6 +236,33 @@ export function MapExplorer({
       )}
     </div>
   ) : null;
+  const distanceOf = here ? (item: MapItemView) => formatDistance(distanceMeters(here, item)) : undefined;
+  const sortBar = here ? (
+    <div className="mb-2 flex items-center gap-1.5 px-1">
+      <div role="radiogroup" aria-label="목록 정렬" className="flex gap-1">
+        {(
+          [
+            ["nearest", "가까운 순"],
+            ["recommended", "추천순"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={sort === value}
+            onClick={() => setSort(value)}
+            className={`inline-flex h-8 items-center rounded-chip px-3 text-xs font-semibold ${
+              sort === value ? "border border-charcoal bg-brand-lime text-charcoal" : "border border-line text-text-muted"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <span className="min-w-0 flex-1 truncate text-right text-[11px] text-text-subtle">위치는 거리 계산에만 쓰고 저장 안 해요</span>
+    </div>
+  ) : null;
   const coordinateNote =
     withoutCoordinates > 0 ? (
       <p className="mt-2 text-xs text-text-subtle">위치 정보가 없는 행사 {withoutCoordinates}개는 지도에 표시되지 않아요.</p>
@@ -250,8 +283,9 @@ export function MapExplorer({
       <aside className="hidden w-[380px] flex-none flex-col border-r border-line lg:flex">
         <div className="flex-none px-5 pt-4 pb-2">{countLabel}</div>
         <div className="flex-1 overflow-y-auto px-3 pb-4">
+          {sortBar}
           {filterNote}
-          <MapEventList items={visibleItems} selectedId={selectedId} onSelect={setSelectedId} />
+          <MapEventList items={visibleItems} selectedId={selectedId} onSelect={setSelectedId} distanceOf={distanceOf} />
           <div className="px-2">{coordinateNote}</div>
         </div>
       </aside>
@@ -306,8 +340,9 @@ export function MapExplorer({
                 </span>
               </button>
               <div className="flex-1 overflow-y-auto px-2 pb-3">
+                {sortBar}
                 {filterNote}
-                <MapEventList items={visibleItems} selectedId={selectedId} onSelect={select} />
+                <MapEventList items={visibleItems} selectedId={selectedId} onSelect={select} distanceOf={distanceOf} />
                 <div className="px-2">{coordinateNote}</div>
               </div>
             </section>

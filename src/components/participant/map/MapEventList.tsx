@@ -6,14 +6,19 @@ import { ApplicationStateLabel, DemoBadge, EligibilityBadge, PromotionBadge } fr
 import { EventPoster } from "../EventPoster";
 
 /** 지도 범위 안 행사 목록 (전체 → 선택 조건 확인 필요 → 참여할 수 없는 행사) */
+type DistanceOf = ((item: MapItemView) => string) | undefined;
+
 export function MapEventList({
   items,
   selectedId,
   onSelect,
+  distanceOf,
 }: {
   items: MapItemView[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** 현재 위치를 받았을 때만: 행사까지 거리 */
+  distanceOf?: DistanceOf;
 }) {
   const main = items.filter((i) => i.group === "main");
   const checkNeeded = items.filter((i) => i.group === "check_needed");
@@ -36,14 +41,14 @@ export function MapEventList({
       <ul>
         {main.map((item) => (
           <li key={item.id}>
-            <MapListRow item={item} selected={item.id === selectedId} onSelect={onSelect} />
+            <MapListRow item={item} selected={item.id === selectedId} onSelect={onSelect} distance={distanceOf?.(item)} />
           </li>
         ))}
       </ul>
-      <Group title="확인 필요" items={checkNeeded} selectedId={selectedId} onSelect={onSelect} />
-      <Group title="인증 시 참여 가능" items={verification} selectedId={selectedId} onSelect={onSelect} />
-      <Group title="선택 조건 확인 필요" items={directUnknown} selectedId={selectedId} onSelect={onSelect} />
-      <Group title="참여할 수 없는 행사" items={ineligible} selectedId={selectedId} onSelect={onSelect} />
+      <Group title="확인 필요" items={checkNeeded} selectedId={selectedId} onSelect={onSelect} distanceOf={distanceOf} />
+      <Group title="인증 시 참여 가능" items={verification} selectedId={selectedId} onSelect={onSelect} distanceOf={distanceOf} />
+      <Group title="선택 조건 확인 필요" items={directUnknown} selectedId={selectedId} onSelect={onSelect} distanceOf={distanceOf} />
+      <Group title="참여할 수 없는 행사" items={ineligible} selectedId={selectedId} onSelect={onSelect} distanceOf={distanceOf} />
     </div>
   );
 }
@@ -53,11 +58,13 @@ function Group({
   items,
   selectedId,
   onSelect,
+  distanceOf,
 }: {
   title: string;
   items: MapItemView[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  distanceOf?: DistanceOf;
 }) {
   if (items.length === 0) return null;
   return (
@@ -71,7 +78,7 @@ function Group({
       <ul className="bg-surface px-1">
         {items.map((item) => (
           <li key={item.id}>
-            <MapListRow item={item} selected={item.id === selectedId} onSelect={onSelect} showReason />
+            <MapListRow item={item} selected={item.id === selectedId} onSelect={onSelect} showReason distance={distanceOf?.(item)} />
           </li>
         ))}
       </ul>
@@ -84,14 +91,16 @@ function MapListRow({
   selected,
   onSelect,
   showReason = false,
+  distance,
 }: {
   item: MapItemView;
   selected: boolean;
   onSelect: (id: string) => void;
   showReason?: boolean;
+  distance?: string;
 }) {
   const { card } = item;
-  const meta = [card.schedule, card.place, card.fee].filter(Boolean).join(" · ");
+  const meta = [distance && `${distance} 거리`, card.schedule, card.place, card.fee].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
