@@ -17,7 +17,7 @@ export async function DemoPersonaMenu() {
   const current = await getDemoPersona();
   const presenting = isPresentationMode(); // 발표 모드: 이용자 전환은 남기고 '시연' 표시만 숨긴다
   return (
-    <DetailsMenu className="group relative">
+    <DetailsMenu className="group relative flex-none">
       <summary className={trigger} aria-label={`${presenting ? "이용자" : "시연용 이용자"}: ${current.label} (바꾸기)`}>
         {!presenting && <span className="rounded-chip bg-brand-lime px-1.5 py-0.5 text-[10px] font-bold text-charcoal">시연</span>}
         <UserRound aria-hidden size={14} />
