@@ -2,7 +2,6 @@
 // 맞춤 필터 ON이면 저장 선호(saved)도 적용한다(D9: 직접 조건은 항상, 저장 조건은 ON에서만).
 import {
   classifyForList,
-  evaluateEligibility,
   getApplicationLabel,
   getReasonMessage,
   INELIGIBLE_REASONS,
@@ -24,6 +23,7 @@ import {
   type RegionGroupCode,
 } from "@/lib/participant/codes";
 import { formatEventSchedule, formatFee } from "@/lib/participant/format";
+import { judgeEvent } from "@/lib/participant/events/judge";
 import { dataLabelOf, type ParticipantEvent, type PosterView } from "@/lib/participant/events/types";
 
 /** 화면에서 직접 고른 조건 (URL ?region=&category=&q=) */
@@ -138,7 +138,7 @@ export function classifyEvents(
   const ineligible: Raw[] = [];
 
   for (const event of events) {
-    const judged = evaluateEligibility(event, viewer, now);
+    const judged = judgeEvent(event, viewer, now);
     if (judged.application === null) continue; // 종료·취소 자동 제외
 
     const target = { ...event, searchTexts: [event.title, event.organizer_name, event.venue_name] };

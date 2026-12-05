@@ -5,10 +5,14 @@ import type { ParticipantEvent } from "@/lib/participant/events/types";
 import { evaluateEligibility } from "@/lib/shared/eligibility";
 import { NOW } from "@/lib/shared/eligibility/test-fixtures";
 import { fromApiCategory, safeUrl, toApiCategory } from "./codes";
-import type { EventCandidate, MyProfile } from "./contract";
+import type { AdSummary, EventCandidate, MyProfile, PublicEvent } from "./contract";
+import { judgeEvent } from "@/lib/participant/events/judge";
+import { buildEventDetailView } from "@/lib/participant/events/build-detail";
 import {
+  adsFromApi,
   applicationsFromApi,
   errorText,
+  eventFromPublic,
   eventFromCandidate,
   preferencesFromApi,
   preferencesToApi,
@@ -146,5 +150,60 @@ describe("운영 API 어댑터", () => {
     expect(unwrap({ data: 1 })).toEqual({ ok: true, data: 1 });
     expect(unwrap({ error: { code: "CAPACITY_FULL", message: "full" } })).toEqual({ ok: false, code: "CAPACITY_FULL", text: "정원이 다 찼어요." });
     expect(errorText("NOT_OPEN_YET")).toBe("아직 신청 기간이 아니에요.");
+  });
+});
+
+describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
+  const base = toCandidate(buildMockEvents(NOW)[0]);
+  const dto = (over: Partial<PublicEvent> = {}): PublicEvent => ({
+    ...base,
+    ended_at: null,
+    eligibility_result: "needs_verification",
+    eligibility_reasons: ["VERIFICATION_REQUIRED"],
+    application: null,
+    availability: "open",
+    age_check: "none",
+    ...over,
+  });
+
+  it("서버 F1 판정을 그대로 쓰고 화면 계산보다 우선한다", () => {
+    const e = eventFromPublic(dto());
+    const anyViewer = DEMO_PERSONAS[0].viewer;
+    expect(judgeEvent(e, anyViewer, NOW)).toEqual({
+      result: "needs_verification",
+      reasons: ["VERIFICATION_REQUIRED"],
+      application: "open",
+      age_check: "none",
+      hidden: false,
+    });
+  });
+
+  it("서버 판정이 없으면(시연 데이터) 같은 F1 모듈로 계산한다", () => {
+    const e = buildMockEvents(NOW)[0];
+    const viewer = DEMO_PERSONAS[1].viewer;
+    expect(judgeEvent(e, viewer, NOW)).toEqual(evaluateEligibility(e, viewer, NOW));
+  });
+
+  it("실제 종료 시각과 접수 상태를 화면 행사에 옮기고, 취소·종료(접수 null)는 상세를 만들지 않는다", () => {
+    expect(eventFromPublic(dto({ ended_at: "2026-12-01T00:00:00+09:00" })).ended_at).toBe("2026-12-01T00:00:00+09:00");
+    expect(buildEventDetailView(eventFromPublic(dto({ availability: null })), null, NOW)).toBeNull();
+    expect(buildEventDetailView(eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [] })), null, NOW)).not.toBeNull();
+  });
+
+  it("광고: 끝난 광고·안전하지 않은 링크는 빼고, 이미지 배너로 바꾼다", () => {
+    const ad = (over: Partial<AdSummary>): AdSummary => ({
+      id: "ad-1",
+      title: "제휴 브랜드",
+      image_url: "https://storage.example/ad.png?token=x",
+      target_url: "https://brand.example/",
+      ends_at: new Date(NOW + 86_400_000).toISOString(),
+      ...over,
+    });
+    const shown = adsFromApi(
+      [ad({}), ad({ id: "ended", ends_at: new Date(NOW - 1).toISOString() }), ad({ id: "js", target_url: "javascript:alert(1)" })],
+      NOW,
+    );
+    expect(shown.map((a) => a.id)).toEqual(["ad-1"]);
+    expect(shown[0]).toMatchObject({ image_url: "https://storage.example/ad.png?token=x", link_url: "https://brand.example/", is_demo: false });
   });
 });

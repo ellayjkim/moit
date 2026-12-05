@@ -1,10 +1,11 @@
 // 운영 API 응답 → 화면 모델 (순수 함수). 연동 때 events/source.ts 등 조회 창구만 이 함수들로 바꾸고 화면 코드는 그대로 둔다.
 import type { SavedPreferences } from "@/lib/participant/demo/personas";
-import type { ParticipantEvent, PosterView } from "@/lib/participant/events/types";
+import type { BrandAd, ParticipantEvent, PosterView } from "@/lib/participant/events/types";
 import type { ReportReason } from "@/lib/participant/safety/store";
 import type { Viewer } from "@/lib/shared/eligibility/types";
 import { fromApiCategory, fromApiRegion, safeUrl, toApiCategory } from "./codes";
 import type {
+  AdSummary,
   ApiApplicationStatus,
   ApiPreferences,
   ApplicationRecord,
@@ -13,6 +14,7 @@ import type {
   Favorite,
   LocalDate,
   MyProfile,
+  PublicEvent,
   ReportBody,
   Result,
 } from "./contract";
@@ -67,6 +69,34 @@ export function eventFromCandidate(e: EventCandidate): ParticipantEvent {
     region_code: fromApiRegion(e.region_code),
     promotion: e.promotion,
   };
+}
+
+/**
+ * 최종 공개 DTO → 화면 행사. 서버 F1 판정을 server_judgement로 실어 화면 계산보다 우선하게 한다(judgeEvent).
+ * 주류 연령 미달은 서버가 이미 뺐으므로 hidden은 false. 접수 내부 입력은 공개 응답에 없어 보수적으로 둔다.
+ */
+export function eventFromPublic(e: PublicEvent): ParticipantEvent {
+  return {
+    ...eventFromCandidate(e),
+    ended_at: e.ended_at,
+    server_judgement: {
+      result: e.eligibility_result,
+      reasons: e.eligibility_reasons,
+      application: e.availability,
+      age_check: e.age_check,
+      hidden: false,
+    },
+  };
+}
+
+/** 활성 광고 → 화면 배너. 끝난 광고·안전하지 않은 링크는 뺀다 */
+export function adsFromApi(ads: readonly AdSummary[], now: number): BrandAd[] {
+  return ads.flatMap((a) => {
+    const link = safeUrl(a.target_url);
+    const image = safeUrl(a.image_url);
+    if (!link || !image || !(Date.parse(a.ends_at) > now)) return [];
+    return [{ id: a.id, kicker: "BRAND PARTNERSHIP", title: a.title, body: "", link_url: link, image_url: image, is_demo: false }];
+  });
 }
 
 /**
