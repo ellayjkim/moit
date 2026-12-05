@@ -21,7 +21,7 @@ export async function ModeSwitchButton({ variant }: { variant: "header" | "card"
   const { mode, loggedIn } = await getMode();
   const target = mode === "organizer" ? "participant" : "organizer";
   const label = target === "organizer" ? "주최자 모드로 전환" : "개인 사용자 모드로 전환";
-  const header = "hidden h-10 items-center gap-1.5 rounded-chip border px-4 text-sm font-semibold lg:flex";
+  const header = "hidden h-10 flex-none items-center gap-1.5 whitespace-nowrap rounded-chip border px-4 text-sm font-semibold lg:flex";
   const card = "flex h-14 w-full items-center gap-2 rounded-button px-4 font-bold ring-1 ring-inset ring-charcoal";
 
   if (!loggedIn) {
@@ -34,7 +34,7 @@ export async function ModeSwitchButton({ variant }: { variant: "header" | "card"
     );
   }
   return (
-    <form action={switchMode} className={variant === "header" ? "hidden lg:block" : undefined}>
+    <form action={switchMode} className={variant === "header" ? "hidden flex-none lg:block" : undefined}>
       <input type="hidden" name="mode" value={target} />
       {variant === "header" ? (
         <button type="submit" className={`${header} border-line text-text hover:bg-surface-muted`} aria-label={label}>

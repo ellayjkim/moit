@@ -88,12 +88,12 @@ export function DesktopTabNav({ tabs }: { tabs: NavTab[] }) {
 /** PC 메뉴. tabs가 null이면 자리 표시 */
 export function DesktopTabNavView({ tabs, pathname }: { tabs: NavTab[] | null; pathname: string | null }) {
   return (
-    <nav aria-label="주요 메뉴" className="hidden lg:block">
+    <nav aria-label="주요 메뉴" className="hidden flex-none lg:block">
       <ul className="flex min-h-10 gap-1">
         {tabs?.map(({ href, label, icon, ready }) => {
           const Icon = ICONS[icon];
           const active = ready && isTabActive(pathname, href);
-          const base = "flex h-10 items-center gap-1.5 rounded-chip px-4 text-sm font-semibold";
+          const base = "flex h-10 items-center gap-1.5 whitespace-nowrap rounded-chip px-3 text-sm font-semibold xl:px-4";
           return (
             <li key={href}>
               {ready ? (
