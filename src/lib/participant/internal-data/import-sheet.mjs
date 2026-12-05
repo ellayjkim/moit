@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // 팀 수집 시트(구글 스프레드시트) → 내부 확인용 행사 원문(JSON) + 포스터(비공개 폴더) 가져오기.
 //
-// 사용: node src/lib/participant/internal-data/import-sheet.mjs
-// - 시트는 '링크가 있는 사용자 보기 가능'이어야 한다. 첫 번째 시트(gid=0)만 읽는다.
-// - 결과: sheet-events.json(원문 문자열 그대로), posters/<id>.jpg
-//   해석(날짜·참가비·지역·카테고리)은 sheet-events.ts에서 하므로 여기서는 추측하지 않는다.
-// - 포스터는 public/이 아닌 이 폴더에 둔다. 서버 설정 MOIT_INTERNAL_DATA=true일 때만 API로 내보낸다.
+// 사용: MOIT_SHEET_ID=<시트 ID> node src/lib/participant/internal-data/import-sheet.mjs
+// - 시트는 '링크가 있는 사용자 보기 가능'이어야 한다. 첫 번째 시트(gid=0)만 읽는다. 시트 ID는 저장소에 적지 않는다.
+// - 결과(원문 문자열 그대로, 해석은 sheet-events.ts):
+//   - 실제 행 → private/sheet-events.json, 포스터 → private/posters/<id>.jpg (.gitignore, 저장소·배포 제외 #24)
+//   - 가상 행 → sheet-demo-events.json (시연용, 저장소에 둔다. 포스터 없음)
+// - 포스터는 서버 설정 MOIT_INTERNAL_DATA=true인 확인된 비운영 환경에서만 API로 내보낸다.
 // - 실행할 때마다 추가·삭제·변경된 행을 출력한다.
 //
 // 의존 패키지 없이 Node 22 내장 fetch와 시스템 unzip(+ macOS sips가 있으면 포스터 축소)을 쓴다.
@@ -17,10 +18,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SHEET_ID = process.env.MOIT_SHEET_ID ?? "1sFxsitTeAaj8cytLpC_qcUYRqwAZxxCrYERSgZLS5Kc";
+const SHEET_ID = process.env.MOIT_SHEET_ID;
 const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT_JSON = join(HERE, "sheet-events.json");
-const POSTER_DIR = join(HERE, "posters");
+const PRIVATE_DIR = join(HERE, "private");
+const OUT_JSON = join(PRIVATE_DIR, "sheet-events.json");
+const DEMO_JSON = join(HERE, "sheet-demo-events.json");
+const POSTER_DIR = join(PRIVATE_DIR, "posters");
+const isDemoRow = (e) => (e.scope ?? "").trim().startsWith("가상");
 
 /** 따옴표를 지원하는 CSV 파서 */
 export function parseCsv(text) {
@@ -93,6 +97,11 @@ function savePoster(src, id) {
 }
 
 async function main() {
+  if (!SHEET_ID) {
+    console.error("MOIT_SHEET_ID 환경 변수에 시트 ID를 넣어 실행해 주세요 (저장소에 적지 않음).");
+    process.exitCode = 1;
+    return;
+  }
   const work = mkdtempSync(join(tmpdir(), "moit-sheet-"));
   try {
     const base = `https://docs.google.com/spreadsheets/d/${SHEET_ID}`;
@@ -143,7 +152,8 @@ async function main() {
         target: get(c.target),
         method: get(c.method),
         scope: get(c.scope),
-        poster_file: image ? savePoster(image, id) : null,
+        // 가상 행은 포스터를 쓰지 않는다(시연용 블록 포스터)
+        poster_file: image && !/^가상/.test(get(c.scope)) ? savePoster(image, id) : null,
       });
     });
 
@@ -151,14 +161,18 @@ async function main() {
     const keep = new Set(events.map((e) => e.poster_file).filter(Boolean));
     for (const f of readdirSync(POSTER_DIR)) if (!keep.has(f)) rmSync(join(POSTER_DIR, f));
 
-    const before = existsSync(OUT_JSON) ? JSON.parse(readFileSync(OUT_JSON, "utf8")).events : [];
+    const readEvents = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")).events : []);
+    const before = [...readEvents(OUT_JSON), ...readEvents(DEMO_JSON)];
     const key = (e) => JSON.stringify({ ...e, row: undefined });
     const prev = new Map(before.map((e) => [e.id, key(e)]));
     const added = events.filter((e) => !prev.has(e.id));
     const changed = events.filter((e) => prev.has(e.id) && prev.get(e.id) !== key(e));
     const removed = before.filter((e) => !events.some((x) => x.id === e.id));
 
-    writeFileSync(OUT_JSON, `${JSON.stringify({ sheet_id: SHEET_ID, events }, null, 2)}\n`);
+    const real = events.filter((e) => !isDemoRow(e));
+    const demo = events.filter(isDemoRow).map((e) => ({ ...e, poster_file: null }));
+    writeFileSync(OUT_JSON, `${JSON.stringify({ sheet_id: SHEET_ID, events: real }, null, 2)}\n`);
+    writeFileSync(DEMO_JSON, `${JSON.stringify({ events: demo }, null, 2)}\n`);
     console.log(`행사 ${events.length}건 (포스터 ${keep.size}장) — 추가 ${added.length}, 변경 ${changed.length}, 삭제 ${removed.length}`);
     for (const e of added) console.log(`  + ${e.title} (${e.schedule})`);
     for (const e of changed) console.log(`  ~ ${e.title} (${e.schedule})`);
