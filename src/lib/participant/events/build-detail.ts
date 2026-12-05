@@ -1,7 +1,6 @@
 // 행사 상세 뷰 모델. 서버에서 판정한 뒤 화면에 필요한 값만 넘긴다(생년월일 등은 넘기지 않음).
 import { toMs } from "@/lib/shared/event-state/kst";
 import {
-  evaluateEligibility,
   getApplicationLabel,
   getApplyAction,
   getReasonMessage,
@@ -19,6 +18,7 @@ import {
   formatMonthDayWeekday,
   formatMonthDayWeekdayTime,
 } from "@/lib/participant/format";
+import { judgeEvent } from "./judge";
 import { dataLabelOf, type ParticipantEvent, type PosterView } from "./types";
 
 export interface InfoRow {
@@ -70,7 +70,7 @@ export function buildEventDetailView(
   viewer: Viewer | null,
   now: number,
 ): EventDetailView | null {
-  const judged = evaluateEligibility(event, viewer, now);
+  const judged = judgeEvent(event, viewer, now);
   if (judged.hidden || judged.application === null) return null;
 
   const school = universityName(event.eligible_university);

@@ -1,6 +1,7 @@
 // 번개팟 뷰 모델. 메시지는 문자열로만 렌더한다(HTML 해석 안 함).
 import { toKstDate, toMs, KST_OFFSET_MS } from "@/lib/shared/event-state/kst";
-import { evaluateEligibility, type Viewer } from "@/lib/shared/eligibility";
+import type { Viewer } from "@/lib/shared/eligibility";
+import { judgeEvent } from "@/lib/participant/events/judge";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
 import { formatMonthDayWeekday } from "@/lib/participant/format";
 import { getChatState, type ChatState } from "./chat-state";
@@ -51,7 +52,7 @@ export function buildChatView(
 ): ChatView | null {
   const state = getChatState(event, now);
   if (state.kind === "unavailable") return null;
-  const judged = evaluateEligibility(event, viewer, now);
+  const judged = judgeEvent(event, viewer, now);
   if (judged.hidden) return null;
 
   const loggedIn = viewer !== null;

@@ -1,5 +1,5 @@
 import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
-import type { EligibilityEvent } from "@/lib/shared/eligibility/types";
+import type { EligibilityEvent, EligibilityOutput } from "@/lib/shared/eligibility/types";
 
 /**
  * 포스터 표시. 실제 행사는 이미지(원본 비율 유지, contain),
@@ -40,6 +40,11 @@ export interface ParticipantEvent extends EligibilityEvent {
   time_unknown?: boolean;
   /** 시연용 데이터 설명 (상세 화면의 '시연용' 안내) */
   demo_note?: string;
+  /**
+   * 운영 최종 DTO의 서버 F1 판정(세션 이용자 기준). 있으면 화면 계산보다 우선한다(judgeEvent).
+   * 클라이언트 계산은 화면 보조일 뿐 권한의 근거가 아니다.
+   */
+  server_judgement?: EligibilityOutput;
 }
 
 /** 브랜드 광고 (등록·노출 관리는 Codex, Claude는 활성 광고 노출만) */
@@ -50,6 +55,8 @@ export interface BrandAd {
   body: string;
   /** 클릭 시 이동. 없으면 링크 없음 */
   link_url: string | null;
+  /** 광고 이미지 (운영: 단기 서명 URL — 저장·장기 캐시 금지). 없으면 글자 배너 */
+  image_url?: string | null;
   is_demo: boolean;
 }
 

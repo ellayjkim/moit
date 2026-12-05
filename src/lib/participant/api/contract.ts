@@ -2,6 +2,8 @@
 // Codex가 src/types에 같은 타입을 올리면 이 파일은 그 타입 재수출로 바꾼다(필드명은 계약과 똑같이 쓴다).
 // 경로는 모두 /api/shared 아래, 결과는 Result<T>. 오류는 메시지가 아니라 code로 분기한다.
 
+import type { ApplicationState, EligibilityResult, ReasonCode } from "@/lib/shared/eligibility/types";
+
 export type Id = string;
 export type IsoTime = string;
 /** YYYY-MM-DD, KST 달력일 */
@@ -111,6 +113,23 @@ export type EventCandidate = Summary & {
   data_scope: "live" | "demo";
   promotion: { active: true; promoted_at: IsoTime; active_until: IsoTime } | null;
 };
+
+/**
+ * 최종 공개 행사 DTO (GET /api/shared/events, /events/:id). 계약 'F1·F4 전환'·'#34 연동 메모' 기준.
+ * 서버가 승인·공개·live와 주류 연령 미달 제외를 먼저 적용하고, 세션 이용자 기준 F1 결과를 붙인다.
+ * 확인 필요(Codex): application은 '내 신청', availability는 '접수 상태'로 읽었다. 이유 코드는 F1 ReasonCode와 같다고 본다.
+ */
+export type PublicEvent = EventCandidate & {
+  ended_at: IsoTime | null;
+  eligibility_result: EligibilityResult;
+  eligibility_reasons: ReasonCode[];
+  application: Application | null;
+  availability: ApplicationState | null;
+  age_check: ApiAgeCheck;
+};
+
+/** GET /api/shared/ads — 활성 광고(starts_at <= now < ends_at). image_url은 단기 서명 URL이라 저장하지 않는다 */
+export type AdSummary = { id: Id; title: string; image_url: string; target_url: string; ends_at: IsoTime };
 
 /** 후속 구현 계약 (확정 정책) */
 export type SubmitApplication = { event_id: Id; age_notice_acknowledged: boolean };

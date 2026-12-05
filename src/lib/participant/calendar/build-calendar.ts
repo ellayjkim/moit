@@ -3,7 +3,8 @@
 // '다녀왔어요'(자기 기록, P3): 시작한 행사에만 본인이 표시하고, 신청했다고 자동 기록하지 않는다.
 import { DAY_MS, KST_OFFSET_MS, parseDate, toKstDate, toMs } from "@/lib/shared/event-state/kst";
 import { getEventTimingState } from "@/lib/shared/event-state/timing";
-import { evaluateEligibility, type Viewer } from "@/lib/shared/eligibility";
+import type { Viewer } from "@/lib/shared/eligibility";
+import { judgeEvent } from "@/lib/participant/events/judge";
 import { regionLabel } from "@/lib/participant/codes";
 import type { ApplicationStatus, DemoPersona } from "@/lib/participant/demo/personas";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
@@ -186,7 +187,7 @@ function collectEntries(
     const canceled = event.status === "canceled";
     // 주류 기준 미충족(숨김) 행사는 저장 목록에서도 보여 주지 않는다. 내 신청 기록은 남긴다.
     const attended = attendedIds.includes(id) && keepsAttendance(event, now);
-    if (!apps.has(id) && !attended && evaluateEligibility(event, viewer, now).hidden) return [];
+    if (!apps.has(id) && !attended && judgeEvent(event, viewer, now).hidden) return [];
     const days = eventDays(event);
     const isSaved = saved.has(id);
     const application = apps.get(id) ?? null;

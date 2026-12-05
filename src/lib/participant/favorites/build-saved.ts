@@ -1,6 +1,7 @@
 // 저장한 행사 목록 (마이 > 저장한 행사). 저장한 순서(최근 저장 먼저)로 보여 준다.
-import { evaluateEligibility, getApplicationLabel, type EligibilityResult, type Viewer } from "@/lib/shared/eligibility";
+import { getApplicationLabel, type EligibilityResult, type Viewer } from "@/lib/shared/eligibility";
 import { regionLabel } from "@/lib/participant/codes";
+import { judgeEvent } from "@/lib/participant/events/judge";
 import { dataLabelOf, type ParticipantEvent, type PosterView } from "@/lib/participant/events/types";
 import { formatEventSchedule, formatFee } from "@/lib/participant/format";
 
@@ -27,7 +28,7 @@ export function buildSavedList(
   return savedIds.flatMap((id) => {
     const event = events.find((e) => e.id === id);
     if (!event) return [];
-    const judged = evaluateEligibility(event, viewer, now);
+    const judged = judgeEvent(event, viewer, now);
     if (judged.hidden) return []; // 주류 기준 미충족 행사는 저장 목록에서도 보이지 않는다
     const status = event.status === "canceled" ? "canceled" : judged.application === null ? "ended" : "active";
     return [
