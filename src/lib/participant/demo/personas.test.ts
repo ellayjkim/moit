@@ -55,17 +55,24 @@ describe("시연용 이용자", () => {
 
 describe("시연 모드 스위치 (서버 설정)", async () => {
   const { isDemoMode } = await import("./demo-mode");
+  const PREVIEW = { VERCEL: "1", VERCEL_ENV: "preview" };
   it("MOIT_DEMO_MODE가 정확히 'true'일 때만 켜진다", () => {
-    expect(isDemoMode({ MOIT_DEMO_MODE: "true" })).toBe(true);
-    expect(isDemoMode({})).toBe(false);
-    expect(isDemoMode({ MOIT_DEMO_MODE: "1" })).toBe(false);
-    expect(isDemoMode({ NEXT_PUBLIC_MOIT_DEMO_MODE: "true" })).toBe(false);
+    expect(isDemoMode({ ...PREVIEW, MOIT_DEMO_MODE: "true" })).toBe(true);
+    expect(isDemoMode({ ...PREVIEW })).toBe(false);
+    expect(isDemoMode({ ...PREVIEW, MOIT_DEMO_MODE: "1" })).toBe(false);
+    expect(isDemoMode({ ...PREVIEW, NEXT_PUBLIC_MOIT_DEMO_MODE: "true" })).toBe(false);
   });
 
-  it("Vercel Production 배포에서는 값과 관계없이 꺼진다 (Preview·로컬은 값대로)", () => {
-    expect(isDemoMode({ MOIT_DEMO_MODE: "true", VERCEL_ENV: "production" })).toBe(false);
-    expect(isDemoMode({ MOIT_DEMO_MODE: "true", VERCEL_ENV: "preview" })).toBe(true);
-    expect(isDemoMode({ MOIT_DEMO_MODE: "true", NODE_ENV: "production" })).toBe(true); // 로컬 next start
+  it("확인된 비운영 환경에서만 켜진다 (실패 닫힘)", () => {
+    const on = { MOIT_DEMO_MODE: "true" };
+    expect(isDemoMode({ ...on, VERCEL: "1", VERCEL_ENV: "production" })).toBe(false);
+    expect(isDemoMode({ ...on, VERCEL: "1" })).toBe(false); // Vercel인데 배포 구분 없음
+    expect(isDemoMode({ ...on, VERCEL_ENV: "staging" })).toBe(false); // 알 수 없는 배포
+    expect(isDemoMode({ ...on, NODE_ENV: "production" })).toBe(false); // Vercel 외 호스팅·로컬 next start
+    expect(isDemoMode({ ...on })).toBe(false); // 환경 정보 없음
+    expect(isDemoMode({ ...on, VERCEL: "1", VERCEL_ENV: "preview" })).toBe(true);
+    expect(isDemoMode({ ...on, VERCEL: "1", VERCEL_ENV: "development" })).toBe(true);
+    expect(isDemoMode({ ...on, NODE_ENV: "development" })).toBe(true); // 로컬 next dev
   });
 });
 
@@ -74,10 +81,11 @@ describe("발표 모드 (서버 설정 MOIT_PRESENTATION_MODE)", async () => {
   const { dataLabelOf } = await import("@/lib/participant/events/types");
   const { buildMockAds } = await import("@/lib/participant/events/mock-events");
   it("정확히 'true'일 때만 켜진다", () => {
-    expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true" })).toBe(true);
-    expect(isPresentationMode({})).toBe(false);
-    expect(isPresentationMode({ NEXT_PUBLIC_MOIT_PRESENTATION_MODE: "true" })).toBe(false);
+    expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true", VERCEL_ENV: "preview" })).toBe(true);
+    expect(isPresentationMode({ VERCEL_ENV: "preview" })).toBe(false);
+    expect(isPresentationMode({ NEXT_PUBLIC_MOIT_PRESENTATION_MODE: "true", VERCEL_ENV: "preview" })).toBe(false);
     expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true", VERCEL_ENV: "production" })).toBe(false); // Production 강제 비활성
+    expect(isPresentationMode({ MOIT_PRESENTATION_MODE: "true", NODE_ENV: "production" })).toBe(false); // 환경 미확인
   });
   it("켜면 시연용·내부 확인용 라벨과 광고 안내 문구를 숨기고, 끄면 그대로 표시한다", () => {
     expect(dataLabelOf({ is_demo: true })).toBe("시연용");
