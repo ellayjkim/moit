@@ -10,7 +10,7 @@ import { loadMe } from "@/lib/participant/me/load-me";
 import { getMySafety } from "@/lib/participant/safety/safety";
 import { cancelApplication } from "@/lib/participant/applications/actions";
 import { ModeSwitchButton } from "@/components/participant/ModeNav";
-import { MODE_LABEL, ORGANIZER_PAGES_READY, type AppMode } from "@/lib/participant/mode/mode";
+import { MODE_LABEL, ORGANIZER_PAGES_READY, type AppMode } from "@/lib/shared/mode/mode";
 import { getMode } from "@/lib/participant/mode/source";
 
 export const metadata: Metadata = {

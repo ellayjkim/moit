@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDemoPersona } from "@/lib/participant/events/source";
-import { MODE_COOKIE, parseTargetMode, pathAfterSwitch } from "./mode";
+import { MODE_COOKIE, parseTargetMode, pathAfterSwitch } from "@/lib/shared/mode/mode";
 
 /**
  * 모드 전환 (Server Action). 화면 표시용 쿠키만 바꾼다 — 주최자 기능의 권한은 Codex 서버가 따로 확인한다.

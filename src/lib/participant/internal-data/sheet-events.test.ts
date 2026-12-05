@@ -5,6 +5,7 @@ import { NOW } from "@/lib/shared/eligibility/test-fixtures";
 import {
   buildSheetDemoEvents,
   buildSheetEvents,
+  readPrivateSheetRows,
   isInternalData,
   parseSheetMethod,
   parseSheetScope,
@@ -17,6 +18,7 @@ import {
   venueCoordinates,
   type SheetRow,
 } from "./sheet-events";
+import demoSheetFile from "./sheet-demo-events.json";
 
 const row = (over: Partial<SheetRow> = {}): SheetRow => ({
   id: "sheet-0123456789",
@@ -34,9 +36,10 @@ const row = (over: Partial<SheetRow> = {}): SheetRow => ({
 
 describe("수집 시트 해석", () => {
   it("내부 데이터 스위치는 서버 설정 MOIT_INTERNAL_DATA=true일 때만", () => {
-    expect(isInternalData({ MOIT_INTERNAL_DATA: "true" })).toBe(true);
-    expect(isInternalData({})).toBe(false);
-    expect(isInternalData({ NEXT_PUBLIC_MOIT_INTERNAL_DATA: "true" })).toBe(false);
+    expect(isInternalData({ MOIT_INTERNAL_DATA: "true", NODE_ENV: "development" })).toBe(true);
+    expect(isInternalData({ MOIT_INTERNAL_DATA: "true", NODE_ENV: "production" })).toBe(false); // 환경 미확인 → 끔
+    expect(isInternalData({ NODE_ENV: "development" })).toBe(false);
+    expect(isInternalData({ NEXT_PUBLIC_MOIT_INTERNAL_DATA: "true", NODE_ENV: "development" })).toBe(false);
     expect(isInternalData({ MOIT_INTERNAL_DATA: "true", VERCEL_ENV: "production" })).toBe(false); // Production 강제 비활성
     expect(isInternalData({ MOIT_INTERNAL_DATA: "true", VERCEL_ENV: "preview" })).toBe(true);
   });
@@ -151,13 +154,25 @@ describe("수집 시트 해석", () => {
     expect(evaluateEligibility(e, { student_status: "student", student_verified: false, verified_university: null, birth_date: "2010-01-01" }, NOW).hidden).toBe(true);
   });
 
-  it("시트 데이터 파일: 실제 행은 내부 확인용, 가상 행은 시연용으로 나뉜다", () => {
-    const real = buildSheetEvents();
+  it("시트 데이터: 실제 행은 비공개 폴더에서만 읽고, 가상 행은 시연용으로 나뉜다", () => {
+    const rows: SheetRow[] = [
+      { id: "sheet-0000000001", row: 3, title: "실제 공연", category: "공연", organizer: "", schedule: "2026.12.20", venue: "", fee: "", source_url: null, poster_file: "sheet-0000000001.jpg", scope: "실제·내부 조사" },
+      { id: "sheet-0000000002", row: 4, title: "섞인 가상 행", category: "축제", organizer: "", schedule: "2026.12.20", venue: "", fee: "", source_url: null, poster_file: null, scope: "가상·demo" },
+    ];
+    const real = buildSheetEvents(rows);
     const demo = buildSheetDemoEvents();
-    expect(real.length).toBeGreaterThan(0);
+    expect(real.map((e) => e.id)).toEqual(["sheet-0000000001"]);
+    expect(readPrivateSheetRows("/nonexistent-moit-dir")).toEqual([]);
     expect(demo.length).toBeGreaterThan(0);
     expect(real.every((e) => e.is_internal && !e.is_demo && e.id.startsWith("sheet-"))).toBe(true);
     expect(demo.every((e) => e.is_demo && !e.is_internal && e.poster.kind === "block")).toBe(true);
     expect(new Set([...real, ...demo].map((e) => e.id)).size).toBe(real.length + demo.length);
+  });
+
+  it("저장소에 올라가는 시트 파일에는 가상 행만 있고 포스터 원본을 가리키지 않는다 (#24)", () => {
+    const committed = demoSheetFile.events as SheetRow[];
+    expect(committed.length).toBeGreaterThan(0);
+    expect(committed.every((r) => parseSheetScope(r.scope) === "demo" && r.poster_file === null)).toBe(true);
+    expect("sheet_id" in demoSheetFile).toBe(false);
   });
 });

@@ -3,13 +3,18 @@
 // - 시트의 '구분' 열: 실제·내부 조사 / 실제·참고 후보 → 내부 확인용(보호된 미리보기에서만),
 //   가상·demo → 시연용 가상 행사(다른 시연 행사처럼 항상 표시, '시연용' 표시).
 // - 참여 대상·참여 방식·시각은 명확한 문구만 규칙으로 읽고, 나머지는 추측하지 않고 확인 필요로 둔다.
-// - 포스터는 public/이 아닌 posters/ 폴더에 있고, /api/participant/internal-posters로만 내보낸다.
-// 원문 갱신: node src/lib/participant/internal-data/import-sheet.mjs
-import { isProductionDeployment } from "@/lib/participant/demo/demo-mode";
+// - 실제 행(원문)과 포스터 원본은 private/ 폴더(.gitignore)에만 두고 저장소·배포 산출물에 넣지 않는다(#24).
+//   서버가 요청 때 private/에서 읽고, 파일이 없으면(배포 환경) 실제 행은 빈 목록이다.
+//   포스터는 /api/participant/internal-posters로만 내보낸다.
+// - 가상 행(시연용)만 sheet-demo-events.json으로 저장소에 둔다.
+// 원문 갱신: MOIT_SHEET_ID=<시트 ID> node src/lib/participant/internal-data/import-sheet.mjs
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { isVerifiedNonProduction } from "@/lib/participant/demo/demo-mode";
 import { DAY_MS, parseDate } from "@/lib/shared/event-state/kst";
 import type { ApplicationChannel, ApplicationMethod, EligibilityScope } from "@/lib/shared/eligibility/types";
 import type { ParticipantEvent } from "@/lib/participant/events/types";
-import sheet from "./sheet-events.json";
+import demoSheet from "./sheet-demo-events.json";
 import venues from "./venue-places.json";
 
 export interface SheetRow {
@@ -54,9 +59,9 @@ export function venueCoordinates(venue: string): { latitude: number; longitude: 
   return p && typeof p.lat === "number" && typeof p.lng === "number" ? { latitude: p.lat, longitude: p.lng } : null;
 }
 
-/** 서버 설정: 내부 확인용 실제 행사 데이터·포스터 사용 여부 (NEXT_PUBLIC 금지). Vercel Production에서는 강제로 끈다. */
+/** 서버 설정: 내부 확인용 실제 행사 데이터·포스터 사용 여부 (NEXT_PUBLIC 금지). 확인된 비운영 환경에서만 켜진다. */
 export function isInternalData(env: Record<string, string | undefined> = process.env): boolean {
-  return env.MOIT_INTERNAL_DATA === "true" && !isProductionDeployment(env);
+  return env.MOIT_INTERNAL_DATA === "true" && isVerifiedNonProduction(env);
 }
 
 /** 내부 포스터 경로. 링크 공유 미리보기(OG)·공유 캐시에 쓰지 않는다 */
@@ -224,14 +229,25 @@ const KICKER: Record<string, string> = {
   flea_market: "FLEA MARKET",
 };
 
-const ROWS = sheet.events as SheetRow[];
+/** 저장소 밖(.gitignore) 비공개 폴더. 배포 산출물에 넣지 않는다(next.config.ts에 추적 등록 금지) */
+export const PRIVATE_DIR = path.join(process.cwd(), "src", "lib", "participant", "internal-data", "private");
 
-/** 내부 확인용 실제 행사 (MOIT_INTERNAL_DATA=true일 때만 호출) */
-export function buildSheetEvents(): ParticipantEvent[] {
-  return ROWS.filter((r) => parseSheetScope(r.scope) !== "demo").map(sheetRowToEvent);
+/** 비공개 폴더의 실제 행 원문. 파일이 없거나 깨졌으면 빈 목록 */
+export function readPrivateSheetRows(dir: string = PRIVATE_DIR): SheetRow[] {
+  try {
+    const data = JSON.parse(readFileSync(path.join(dir, "sheet-events.json"), "utf8")) as { events?: SheetRow[] };
+    return Array.isArray(data.events) ? data.events : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 내부 확인용 실제 행사 (isInternalData()일 때만 호출). 가상 행이 섞여 있어도 빼낸다 */
+export function buildSheetEvents(rows: SheetRow[] = readPrivateSheetRows()): ParticipantEvent[] {
+  return rows.filter((r) => parseSheetScope(r.scope) !== "demo").map(sheetRowToEvent);
 }
 
 /** 시트의 시연용 가상 행사 (다른 시연 행사처럼 항상 표시) */
 export function buildSheetDemoEvents(): ParticipantEvent[] {
-  return ROWS.filter((r) => parseSheetScope(r.scope) === "demo").map(sheetRowToEvent);
+  return (demoSheet.events as SheetRow[]).filter((r) => parseSheetScope(r.scope) === "demo").map(sheetRowToEvent);
 }

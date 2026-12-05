@@ -12,10 +12,11 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { isTabActive, type NavTab, type TabIcon } from "@/lib/participant/mode/mode";
+import { isTabActive, type NavTab, type TabIcon } from "@/lib/shared/mode/mode";
 
 // 모드별 5탭 (UI_GUIDE 3장). 탭 목록은 서버(ModeNav)가 모드 쿠키를 읽어 넘긴다.
-// 주최자 화면도 같은 내비게이션을 쓰므로 합의 후 components/shared로 옮긴다.
+// 개인 사용자·주최자 화면이 함께 쓰는 공통 내비게이션(표시 전용). 모드를 읽지 않고 탭 목록만 받는다.
+// 모드에 맞는 탭은 tabsFor(mode)(@/lib/shared/mode/mode)로 만든다.
 const ICONS: Record<TabIcon, LucideIcon> = {
   map: Map,
   home: House,

@@ -1,8 +1,8 @@
 import { ArrowLeftRight } from "lucide-react";
 import { switchMode } from "@/lib/participant/mode/actions";
-import { tabsFor } from "@/lib/participant/mode/mode";
+import { tabsFor } from "@/lib/shared/mode/mode";
 import { getMode } from "@/lib/participant/mode/source";
-import { BottomTabBar, DesktopTabNav } from "./TabNav";
+import { BottomTabBar, DesktopTabNav } from "@/components/shared/TabNav";
 
 // 모드 쿠키를 읽는 서버 컴포넌트들. 쿠키를 읽으므로 Suspense 안에서 쓴다.
 
