@@ -7,10 +7,11 @@ import { NOW } from "@/lib/shared/eligibility/test-fixtures";
 import { fromApiCategory, safeUrl, toApiCategory } from "./codes";
 import type { AdSummary, EventCandidate, MyProfile, PublicEvent } from "./contract";
 import { judgeEvent } from "@/lib/participant/events/judge";
-import { buildEventDetailView } from "@/lib/participant/events/build-detail";
+import { buildEventDetailView, linkAction } from "@/lib/participant/events/build-detail";
 import {
   adsFromApi,
   applicationsFromApi,
+  applicationsToDemo,
   errorText,
   eventFromPublic,
   eventFromCandidate,
@@ -160,8 +161,8 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
     ended_at: null,
     eligibility_result: "needs_verification",
     eligibility_reasons: ["VERIFICATION_REQUIRED"],
-    application: null,
-    availability: "open",
+    application: "open",
+    availability: "available",
     age_check: "none",
     ...over,
   });
@@ -186,8 +187,39 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
 
   it("실제 종료 시각과 접수 상태를 화면 행사에 옮기고, 취소·종료(접수 null)는 상세를 만들지 않는다", () => {
     expect(eventFromPublic(dto({ ended_at: "2026-12-01T00:00:00+09:00" })).ended_at).toBe("2026-12-01T00:00:00+09:00");
-    expect(buildEventDetailView(eventFromPublic(dto({ availability: null })), null, NOW)).toBeNull();
+    expect(buildEventDetailView(eventFromPublic(dto({ application: null, availability: "unavailable" })), null, NOW)).toBeNull();
     expect(buildEventDetailView(eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [] })), null, NOW)).not.toBeNull();
+  });
+
+  it("운영 행사: 서버 접수 가능 여부를 쓰고, 신청 제출(F4)은 닫고, 로그인은 /auth/login", () => {
+    const open = eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [] }));
+    expect(open.live).toEqual({ availability: "available" });
+    const view = buildEventDetailView(open, DEMO_PERSONAS[1].viewer, NOW);
+    expect(view?.action.enabled).toBe(false);
+    expect(view?.action.href).toBeUndefined();
+
+    const closed = eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [], availability: "unavailable" }));
+    expect(buildEventDetailView(closed, DEMO_PERSONAS[1].viewer, NOW)?.action).toMatchObject({ kind: "unavailable", enabled: false });
+
+    const login = { kind: "login", label: "로그인하기", enabled: true } as const;
+    expect(linkAction(login, "/events/x/apply", true).href).toBe("/auth/login");
+    expect(linkAction(login, "/events/x/apply", false).href).toBeUndefined();
+    const apply = { kind: "apply", label: "참가 신청하기", enabled: true } as const;
+    expect(linkAction(apply, "/events/x/apply", false)).toMatchObject({ enabled: true, href: "/events/x/apply" });
+    expect(linkAction(apply, "/events/x/apply", true)).toMatchObject({ enabled: false });
+  });
+
+  it("내 신청: 취소에 쓸 신청 ID를 함께 들고 있다", () => {
+    const record = {
+      id: "app-1",
+      event_id: "ev-1",
+      status: "submitted" as const,
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+      age_check_requirement: "none" as const,
+      event: { id: "ev-1", title: "행사", start_at: null, status: "active" as const, visibility: "published" as const },
+    };
+    expect(applicationsToDemo([record])).toEqual([{ id: "app-1", event_id: "ev-1", status: "submitted", applied_at: "2026-12-01T00:00:00Z" }]);
   });
 
   it("광고: 끝난 광고·안전하지 않은 링크는 빼고, 이미지 배너로 바꾼다", () => {

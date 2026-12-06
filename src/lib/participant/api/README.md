@@ -1,33 +1,43 @@
 # 운영 API 연동 어댑터 (participant)
 
-기준: Codex `PARTICIPANT_API_CONTRACT` (2026-12-03, G1 `fc94aaf`). 공유 환경에 API가 올라오면 **조회 창구만** 이 함수로 바꾸고 화면 코드는 그대로 둔다.
+기준: Codex `PARTICIPANT_API_CONTRACT`와 2026-12-07 회신(원격 `feature/organizer-integration-pr-prep` 9568b0f). 화면 코드는 `events/source.ts`만 부르고, 운영·시연 전환은 그 안에서 한다.
 
 | 파일 | 내용 |
 |---|---|
-| `contract.ts` | 계약 요청·응답 타입 (Codex가 `src/types`에 올리면 재수출로 교체) |
+| `contract.ts` | 계약 타입 — Codex 공식 타입(`@/types/g1-contract`, `@/lib/organizer/ads`) 재수출 |
 | `codes.ts` | 카테고리 `day_hof/pub ↔ one_day_pub/university_pub`, 지역 코드, 안전한 링크 |
+| `live-mode.ts`, `live.ts` | 운영 데이터 스위치, 운영 조회(서버 전용) |
 | `map.ts` | `PublicEvent`(최종 DTO)·`EventCandidate → ParticipantEvent`, `AdSummary[] → BrandAd[]`, `MyProfile → Viewer`, 선호 양방향, 신청·관심, 신고 본문, 오류 코드 문구 |
 
-## 교체 순서 (연동 때)
+## 데이터 스위치 (`live-mode.ts`)
 
-| 지금 (시연) | 바꿀 곳 | 운영 |
+- `isLiveData()` = 시연 모드 꺼짐 + `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY` 있음 → 운영 데이터(`live.ts`).
+- 시연 모드(Preview·로컬)는 지금처럼 시연 데이터·시연용 이용자. Supabase 미설정이면 시연 행사만 보이고 비로그인(기존 동작).
+- 운영 조회는 서버 함수 직접 호출(HTTP 아님): `@/lib/supabase/f1-server`, `@/lib/supabase/g1`, `@/lib/organizer/ads`. 서버 컴포넌트는 읽기 모드(`writeCookies=false`), 쓰기는 Server Action에서 `true`.
+
+## 연결 상태 (2026-12-07, Codex 원격 9568b0f 기준)
+
+| 화면 데이터 | 시연 | 운영 (`isLiveData`) |
 |---|---|---|
-| `getPublicEvents`·`getPublicEventById` (mock + 시트) | `events/source.ts` | `GET /api/shared/events`(`next_cursor` 끝까지)·`/events/:id` → `eventFromPublic` |
-| `getActiveAds` (시연 광고) | `events/source.ts` | `GET /api/shared/ads` → `adsFromApi` (서명 URL은 저장·캐시 금지) |
-| `getDemoPersona().viewer` | `events/source.ts` `getViewer` | `getMyProfile` + `getMyBirthDate` → `viewerFromProfile` |
-| 맞춤 조건 쿠키 | `preferences/actions.ts` | `updateMyProfile(preferencesToApi(..))` |
-| 신청 쿠키, 행사 ID 취소 | `applications/*` | `listMyApplications` / `submitApplication` / `manageApplication(신청ID,"cancel")` |
-| 관심 저장 쿠키 | `favorites/*` | `listFavorites` / `setFavorite` |
-| 닉네임 차단, 신고 쿠키 | `safety/*` | `setBlock(user_id)` / `submitReport(reportBodyFrom(..))` |
-| 다녀왔어요 쿠키 | `attendance/*` | `listMyAttendances` / `setAttendance` |
+| 지도·홈·목록 행사 | mock + 시트 | `listPublicEvents`(`next_cursor` 끝까지) → `eventFromPublic` ✅ |
+| 행사 상세 | mock + 시트 | `getPublicEvent` → `eventFromPublic` ✅ |
+| 홈 광고 | 시연 광고 | `listActiveAds` → `adsFromApi` (서명 URL 저장·캐시 금지) ✅ |
+| 이용자·판정 정보 | 시연용 이용자 쿠키 | `getSession`(가입 완료만) + `getMyProfile` + `getMyBirthDate` → `viewerFromProfile` ✅ |
+| 맞춤 조건 | 쿠키 | `updateMyProfile(preferencesToApi(..))` ✅ |
+| 프로필 편집 | 쿠키 | `updateMyProfile`(닉네임·학교·학적) + `correctMyBirthDate` ✅ |
+| 내 신청·취소 | 쿠키, 행사 ID | `listMyApplications` / `manageApplication(신청ID,"cancel")` ✅ |
+| 신청 제출(F4) | 쿠키 | **닫힘** — 공동 승인 뒤 연결. 상세 버튼은 '모잇 신청은 준비 중이에요' |
+| 관심 저장 | 쿠키 | `listFavorites` / `setFavorite` ✅ |
+| 로그인 버튼 | 비활성 | `/auth/login` ✅ |
+| 신고·차단·다녀왔어요·커뮤니티·번개팟 | 쿠키 | 서버 API 준비 후 (`reportBodyFrom` 등 어댑터만 있음) |
 
 ## 서버 F1 판정
 
-- 화면은 모두 `judgeEvent`(`events/judge.ts`)로 판정을 읽는다. 최종 DTO의 `eligibility_result`·`eligibility_reasons`·`availability`·`age_check`가 `server_judgement`로 실려 오면 그것을 쓰고, 없으면(시연·내부 데이터) 같은 F1 모듈로 계산한다.
+- 화면은 모두 `judgeEvent`(`events/judge.ts`)로 판정을 읽는다. 최종 DTO의 `eligibility_result`·`eligibility_reasons`·`application`·`age_check`가 `server_judgement`로 실려 오면 그것을 쓰고, 없으면(시연·내부 데이터) 같은 F1 모듈로 계산한다.
+- `application` = 행사 접수 상태(`open`·`full`… 취소·종료는 null), `availability` = `"available" | "unavailable"`(Codex 확인 2026-12-07). `availability`는 `ParticipantEvent.live`로 옮겨 신청 버튼에 쓴다.
 - 주류 연령 미달은 서버가 목록·상세에서 이미 빼므로 `hidden`은 false로 둔다.
 
-## Codex에 확인할 것 (최종 DTO)
+## 남은 확인
 
-- `application`은 '내 신청'(`Application | null`), `availability`는 '접수 상태'(`open`… 또는 취소·종료 시 null)로 읽었다. 반대면 `eventFromPublic`만 고친다.
-- `eligibility_reasons`는 F1 `ReasonCode` 문자열 배열로 본다.
-- 최종 DTO 타입이 `src/types`에 올라오면 `contract.ts`는 재수출로 바꾼다.
+- 신청했지만 비공개·취소로 바뀐 행사는 공개 조회에 없어 마이 신청 내역에서 빠진다. 신청 응답의 `event` 요약으로 보강할 예정.
+- 가입을 마치지 않은 로그인(`profile_complete=false`)은 비로그인으로 보인다. 로그인하기 → Codex 가입 완료 흐름으로 이어지는지 통합 테스트에서 확인.

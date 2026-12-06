@@ -1,5 +1,5 @@
 // 운영 API 응답 → 화면 모델 (순수 함수). 연동 때 events/source.ts 등 조회 창구만 이 함수들로 바꾸고 화면 코드는 그대로 둔다.
-import type { SavedPreferences } from "@/lib/participant/demo/personas";
+import type { DemoApplication, SavedPreferences } from "@/lib/participant/demo/personas";
 import type { BrandAd, ParticipantEvent, PosterView } from "@/lib/participant/events/types";
 import type { ReportReason } from "@/lib/participant/safety/store";
 import type { Viewer } from "@/lib/shared/eligibility/types";
@@ -74,15 +74,17 @@ export function eventFromCandidate(e: EventCandidate): ParticipantEvent {
 /**
  * 최종 공개 DTO → 화면 행사. 서버 F1 판정을 server_judgement로 실어 화면 계산보다 우선하게 한다(judgeEvent).
  * 주류 연령 미달은 서버가 이미 뺐으므로 hidden은 false. 접수 내부 입력은 공개 응답에 없어 보수적으로 둔다.
+ * application은 행사 접수 상태(open·full 등, 종료·취소는 null)이고 availability는 그 요약이라 화면에서는 쓰지 않는다.
  */
 export function eventFromPublic(e: PublicEvent): ParticipantEvent {
   return {
     ...eventFromCandidate(e),
-    ended_at: e.ended_at,
+    ended_at: e.ended_at ?? null,
+    live: { availability: e.availability },
     server_judgement: {
       result: e.eligibility_result,
       reasons: e.eligibility_reasons,
-      application: e.availability,
+      application: e.application,
       age_check: e.age_check,
       hidden: false,
     },
@@ -145,6 +147,11 @@ export interface MyApplication {
 
 export function applicationsFromApi(records: readonly ApplicationRecord[]): MyApplication[] {
   return records.map((r) => ({ id: r.id, event_id: r.event_id, status: r.status, applied_at: r.created_at, event_visibility: r.event.visibility }));
+}
+
+/** 내 신청 → 시연 신청 내역과 같은 모양 (신청 ID 포함 — 취소에 쓴다) */
+export function applicationsToDemo(records: readonly ApplicationRecord[]): DemoApplication[] {
+  return records.map((r) => ({ id: r.id, event_id: r.event_id, status: r.status, applied_at: r.created_at }));
 }
 
 export function favoriteIdsFromApi(favorites: readonly Favorite[]): string[] {

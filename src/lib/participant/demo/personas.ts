@@ -8,6 +8,8 @@ export const DEMO_PERSONA_COOKIE = "moit_demo_persona";
 export type ApplicationStatus = "submitted" | "accepted" | "rejected" | "canceled";
 
 export interface DemoApplication {
+  /** 운영 신청 ID (취소는 행사 ID가 아니라 신청 ID로 한다). 시연 신청에는 없다 */
+  id?: string;
   event_id: string;
   status: ApplicationStatus;
   applied_at: string;

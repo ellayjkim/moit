@@ -1,4 +1,5 @@
 import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { isLiveData } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -49,15 +50,24 @@ function AnonMe() {
       </span>
       <h1 className="text-lg font-bold">로그인하고 내 행사를 관리해 보세요</h1>
       <p className="text-sm text-text-muted">맞춤 조건 저장, 참가 신청 내역, 주최자 모드 전환을 쓸 수 있어요.</p>
-      <span
-        role="button"
-        aria-disabled="true"
-        title="로그인 기능 연동 예정"
-        className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
-      >
-        로그인하기
-      </span>
-      {!isPresentationMode() && (
+      {isLiveData() ? (
+        <Link
+          href="/auth/login"
+          className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
+        >
+          로그인하기
+        </Link>
+      ) : (
+        <span
+          role="button"
+          aria-disabled="true"
+          title="로그인 기능 연동 예정"
+          className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
+        >
+          로그인하기
+        </span>
+      )}
+      {!isLiveData() && !isPresentationMode() && (
         <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
       )}
     </div>

@@ -45,6 +45,11 @@ export interface ParticipantEvent extends EligibilityEvent {
    * 클라이언트 계산은 화면 보조일 뿐 권한의 근거가 아니다.
    */
   server_judgement?: EligibilityOutput;
+  /**
+   * 운영 API에서 온 행사(eventFromPublic)만 있다. 서버가 준 접수 가능 여부를 신청 버튼에 쓰고,
+   * 로그인은 /auth/login으로 보낸다. 운영 신청 제출(F4)은 공동 승인 전까지 닫는다.
+   */
+  live?: { availability: "available" | "unavailable" };
 }
 
 /** 브랜드 광고 (등록·노출 관리는 Codex, Claude는 활성 광고 노출만) */

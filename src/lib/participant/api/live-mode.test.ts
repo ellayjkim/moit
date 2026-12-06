@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { isLiveData } from "./live-mode";
+
+const SUPABASE = { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" };
+
+describe("운영 데이터 스위치", () => {
+  it("시연 모드가 꺼져 있고 Supabase 공개 설정이 있을 때만 운영 데이터", () => {
+    expect(isLiveData({ ...SUPABASE, VERCEL_ENV: "production" })).toBe(true);
+    expect(isLiveData({ ...SUPABASE, VERCEL_ENV: "production", MOIT_DEMO_MODE: "true" })).toBe(true); // 운영에서 시연 모드는 강제로 꺼진다
+    expect(isLiveData({ ...SUPABASE, VERCEL_ENV: "preview" })).toBe(true);
+    expect(isLiveData({ ...SUPABASE, VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true" })).toBe(false); // 시연 Preview
+    expect(isLiveData({ ...SUPABASE, NODE_ENV: "development", MOIT_DEMO_MODE: "true" })).toBe(false);
+  });
+
+  it("Supabase 설정이 없거나 비어 있으면 시연 행사·비로그인 (기존 동작)", () => {
+    expect(isLiveData({ VERCEL_ENV: "production" })).toBe(false);
+    expect(isLiveData({ VERCEL_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "" })).toBe(false);
+    expect(isLiveData({ VERCEL_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: SUPABASE.NEXT_PUBLIC_SUPABASE_URL })).toBe(false);
+  });
+});

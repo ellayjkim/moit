@@ -65,6 +65,18 @@ export interface EventDetailView {
  * 숨김(주류 기준 미충족)·종료·취소 행사는 상세도 보여 주지 않는다 → null (404).
  * isLoggedIn은 신청 버튼 문구(로그인하기 등)에만 쓴다.
  */
+/**
+ * 신청 버튼에 이동 주소를 붙인다. 운영 행사(live)는 로그인 화면(Codex /auth/login)으로 보내고,
+ * 운영 신청 제출(F4)은 공동 승인 전까지 열지 않는다(DEVELOPMENT_RULES, Codex 2026-12-07 회신).
+ */
+export function linkAction(action: ApplyAction, applyHref: string, live: boolean): ApplyAction {
+  const applying = action.kind === "apply" || action.kind === "conditional_apply";
+  if (live && applying) return { kind: "unavailable", label: "모잇 신청은 준비 중이에요", enabled: false };
+  if (applying) return { ...action, href: applyHref };
+  if (live && action.kind === "login") return { ...action, href: "/auth/login" };
+  return action;
+}
+
 export function buildEventDetailView(
   event: ParticipantEvent,
   viewer: Viewer | null,
@@ -85,16 +97,15 @@ export function buildEventDetailView(
   }
 
   const action = getApplyAction({
-    availability: "available", // 공개 조건은 조회 단계에서 이미 걸렀다. 서버 신청 API 연동 시 응답값으로 바꾼다.
+    // 운영 행사는 서버가 준 접수 가능 여부. 시연 행사는 공개 조건을 조회 단계에서 이미 걸렀다.
+    availability: event.live?.availability ?? "available",
     eligibility: judged,
     event,
     isLoggedIn: viewer !== null,
     links: { applicationUrl: event.application_url, officialUrl: event.official_url },
     messageContext,
   });
-  const applyHref = `/events/${event.id}/apply`;
-  const linkedAction: ApplyAction =
-    action.kind === "apply" || action.kind === "conditional_apply" ? { ...action, href: applyHref } : action;
+  const linkedAction = linkAction(action, `/events/${event.id}/apply`, event.live !== undefined);
 
   const updated = toMs(event.updated_at);
 
