@@ -13,6 +13,8 @@ import { DetailTopBar } from "@/components/participant/DetailTopBar";
 import { closePollEarly, deleteComment, deletePost } from "@/lib/participant/community/actions";
 import { loadPost } from "@/lib/participant/community/load-community";
 import { postShareMetadata } from "@/lib/participant/share-metadata";
+import { isLiveData, PAUSED_TEXT } from "@/lib/participant/api/live-mode";
+import { PausedNotice } from "@/components/participant/PausedNotice";
 
 export async function generateMetadata({ params }: PageProps<"/community/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -39,7 +41,9 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
   const post = await loadPost(id);
   if (!post) notFound();
   const { view, loggedIn, myNickname, hiddenReason, blockedCommentCount, authorResults } = post;
-  const canAct = (author: string) => loggedIn && author !== myNickname;
+  // 운영 데이터: 커뮤니티 서버 API 전이라 투표·댓글·신고·차단을 막는다
+  const paused = isLiveData();
+  const canAct = (author: string) => loggedIn && !paused && author !== myNickname;
 
   return (
     <>
@@ -121,7 +125,7 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
             </div>
             <h1 className="text-lg leading-snug font-bold lg:text-2xl">{view.title}</h1>
             <p className="text-sm leading-relaxed whitespace-pre-line text-text-muted">{view.body}</p>
-            {view.poll && <PollCard postId={view.id} poll={view.poll} loggedIn={loggedIn} />}
+            {view.poll && <PollCard postId={view.id} poll={view.poll} loggedIn={loggedIn} pausedNote={paused ? PAUSED_TEXT.community : undefined} />}
             {view.poll && authorResults && (
               <section aria-label="작성자 결과" className="rounded-card bg-surface-muted p-3.5">
                 {view.poll.open && (
@@ -201,7 +205,11 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
               </p>
             )}
           </section>
-          <CommentForm postId={view.id} loggedIn={loggedIn} />
+          {paused ? (
+            <PausedNotice text={PAUSED_TEXT.community} className="mx-4 mt-4 mb-4 lg:mx-0" />
+          ) : (
+            <CommentForm postId={view.id} loggedIn={loggedIn} />
+          )}
           </>
         )}
       </main>

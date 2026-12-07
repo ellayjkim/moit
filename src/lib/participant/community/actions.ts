@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDemoPersona } from "@/lib/participant/events/source";
+import { isLiveData, PAUSED_TEXT } from "@/lib/participant/api/live-mode";
 import { communityHref, validateDraft } from "./build-community";
 import { getCommunityPosts, getCommunityStore, writeCommunityStore } from "./source";
 import { addComment, addPost, closePoll, editPost, hasVotesOn, kstLocalToIso, newId, removeComment, removePost, type StoredPoll } from "./store";
@@ -16,6 +17,7 @@ const POST_ID = /^post-[a-z0-9-]{1,74}$/;
  * 연동 후에는 Codex 투표 API가 같은 규칙(단일 선택, 마감 전 변경·취소)을 서버에서 검증한다.
  */
 export async function voteOnPoll(formData: FormData) {
+  if (isLiveData()) redirect("/community"); // 서버 API 전 — 운영에서는 쓰지 않는다
   const postId = String(formData.get("postId") ?? "");
   const optionId = String(formData.get("optionId") ?? "");
   const cancel = formData.get("cancel") === "1";
@@ -69,6 +71,7 @@ function readDraft(formData: FormData, now: number, pollLocked: boolean) {
  * 연동 후에는 Codex 글 작성 API로 바꾼다.
  */
 export async function createPost(_prev: ComposeState, formData: FormData): Promise<ComposeState> {
+  if (isLiveData()) return { errors: [PAUSED_TEXT.community] };
   const persona = await getDemoPersona();
   if (!persona.viewer || !persona.nickname) return { errors: ["로그인하면 글을 쓸 수 있어요."] };
   const now = Date.now();
@@ -98,6 +101,7 @@ export async function createPost(_prev: ComposeState, formData: FormData): Promi
  * 연동 후에는 Codex 글 수정 API가 같은 잠금 규칙을 서버에서 검증한다.
  */
 export async function updatePost(_prev: ComposeState, formData: FormData): Promise<ComposeState> {
+  if (isLiveData()) return { errors: [PAUSED_TEXT.community] };
   const postId = String(formData.get("postId") ?? "");
   const persona = await getDemoPersona();
   const [store, allVotes] = await Promise.all([getCommunityStore(), getAllVotes()]);
@@ -123,6 +127,7 @@ export async function updatePost(_prev: ComposeState, formData: FormData): Promi
 
 /** 작성자 투표 마감 (Server Action, 시연용). 마감 후에는 다시 열 수 없다. */
 export async function closePollEarly(formData: FormData) {
+  if (isLiveData()) redirect("/community");
   const postId = String(formData.get("postId") ?? "");
   const persona = await getDemoPersona();
   const store = await getCommunityStore();
@@ -135,6 +140,7 @@ export async function closePollEarly(formData: FormData) {
 
 /** 댓글 등록 (Server Action, 시연용). 300자까지. 연동 후에는 Codex 댓글 API로 바꾼다. */
 export async function submitComment(formData: FormData) {
+  if (isLiveData()) redirect("/community");
   const postId = String(formData.get("postId") ?? "");
   if (!POST_ID.test(postId)) redirect("/community");
   const body = String(formData.get("body") ?? "").trim();
@@ -153,6 +159,7 @@ export async function submitComment(formData: FormData) {
 
 /** 내 글 삭제 (댓글도 함께). 내가 쓴 글이 아니면 아무것도 하지 않는다. */
 export async function deletePost(formData: FormData) {
+  if (isLiveData()) redirect("/community");
   const postId = String(formData.get("postId") ?? "");
   const persona = await getDemoPersona();
   const store = await getCommunityStore();
@@ -164,6 +171,7 @@ export async function deletePost(formData: FormData) {
 
 /** 내 댓글 삭제 */
 export async function deleteComment(formData: FormData) {
+  if (isLiveData()) redirect("/community");
   const postId = String(formData.get("postId") ?? "");
   const commentId = String(formData.get("commentId") ?? "");
   const persona = await getDemoPersona();

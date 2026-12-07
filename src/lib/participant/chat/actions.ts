@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { newId } from "@/lib/participant/community/store";
 import { getDemoPersona } from "@/lib/participant/events/source";
+import { isLiveData } from "@/lib/participant/api/live-mode";
 import { validateMessage } from "./build-chat";
 import { loadChat } from "./load-chat";
 import { getChatStore, writeChatStore } from "./source";
@@ -18,6 +19,7 @@ const EVENT_ID = /^[a-z0-9-]{1,80}$/;
 export async function sendChatMessage(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   if (!EVENT_ID.test(eventId)) redirect("/home");
+  if (isLiveData()) redirect(`/events/${eventId}/chat`); // 서버 API 전 — 운영에서는 쓰지 않는다
   const body = String(formData.get("body") ?? "");
   const [persona, chat] = await Promise.all([getDemoPersona(), loadChat(eventId)]);
   if (!chat) redirect("/home");
@@ -43,6 +45,7 @@ export async function deleteChatMessage(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   const messageId = String(formData.get("messageId") ?? "");
   if (!EVENT_ID.test(eventId)) redirect("/home");
+  if (isLiveData()) redirect(`/events/${eventId}/chat`);
   const persona = await getDemoPersona();
   const store = await getChatStore();
   if (persona.viewer && store.messages.some((m) => m.id === messageId && m.persona === persona.id && m.event === eventId)) {

@@ -10,6 +10,15 @@ export function isLiveData(env: Env = process.env): boolean {
   return !isDemoMode(env) && Boolean(env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
+/**
+ * 운영 데이터에서 아직 서버 API가 없는 쓰기(커뮤니티·번개팟·신고·차단)는 막고 이 문구를 보여 준다.
+ * 브라우저 쿠키에만 남는 기록을 실제 이용자에게 저장된 것처럼 보이지 않게 한다.
+ */
+export const PAUSED_TEXT = {
+  community: "커뮤니티 글쓰기·댓글·투표는 준비 중이에요.",
+  chat: "번개팟 메시지는 준비 중이에요.",
+} as const;
+
 /** '시연용 이용자·예시 기록' 같은 시연 안내를 보일지. 발표 모드와 운영 데이터에서는 숨긴다 */
 export function showsDemoNotice(env: Env = process.env): boolean {
   return !isPresentationMode(env) && !isLiveData(env);

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDemoPersona } from "@/lib/participant/events/source";
+import { isLiveData } from "@/lib/participant/api/live-mode";
 import { block, DEMO_SAFETY_COOKIE, EMPTY_SAFETY, isReportReason, parseSafetyStore, report, unblock, type SafetyState } from "./store";
 import { getChatStore } from "@/lib/participant/chat/source";
 import { getCommunityPosts } from "@/lib/participant/community/source";
@@ -28,6 +29,7 @@ export async function submitReport(formData: FormData) {
   const resolved = resolveTarget(formData.get("target"), now, await getCommunityPosts(now), await getChatStore());
   const reason = formData.get("reason");
   if (!resolved || !isReportReason(reason)) redirect("/community");
+  if (isLiveData()) redirect(resolved.backHref); // 서버 API 전 — 운영에서는 기록하지 않는다
   const alsoBlock = formData.get("block") === "on";
   await update((state, persona) => {
     if (resolved.author === persona.nickname) return null; // 내 글은 신고하지 않는다
@@ -42,6 +44,7 @@ export async function blockAuthor(formData: FormData) {
   const now = Date.now();
   const resolved = resolveTarget(formData.get("target"), now, await getCommunityPosts(now), await getChatStore());
   if (!resolved) redirect("/community");
+  if (isLiveData()) redirect(resolved.backHref);
   await update((state, persona) => (resolved.author === persona.nickname ? null : block(state, resolved.author)));
   redirect(`${resolved.backHref}?blocked=1`);
 }
@@ -49,6 +52,6 @@ export async function blockAuthor(formData: FormData) {
 /** 차단 해제 (마이 > 차단한 사용자) */
 export async function unblockAuthor(formData: FormData) {
   const author = String(formData.get("author") ?? "");
-  if (author) await update((state) => unblock(state, author));
+  if (author && !isLiveData()) await update((state) => unblock(state, author));
   redirect("/me/blocked");
 }

@@ -1,4 +1,4 @@
-import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { isLiveData, showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -60,7 +60,15 @@ async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id
               <UserRound aria-hidden size={24} />
             </span>
             <p className="font-bold">로그인한 사용자만 번개팟을 읽고 쓸 수 있어요</p>
-            {!isPresentationMode() && (
+            {isLiveData() && (
+              <Link
+                href="/auth/login"
+                className="inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
+              >
+                로그인하기
+              </Link>
+            )}
+            {showsDemoNotice() && (
               <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
             )}
           </div>
@@ -70,7 +78,7 @@ async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id
             days={view.days}
             inputNotice={view.inputNotice}
             nickname={nickname}
-            presentation={isPresentationMode()}
+            presentation={!showsDemoNotice()}
             notice={notice}
             blockedCount={blockedCount}
           />
