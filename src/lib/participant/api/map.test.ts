@@ -204,7 +204,7 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
     expect(buildEventDetailView(closed, DEMO_PERSONAS[1].viewer, NOW)?.action).toMatchObject({ kind: "unavailable", enabled: false });
 
     const login = { kind: "login", label: "로그인하기", enabled: true } as const;
-    expect(linkAction(login, "/events/x/apply", true).href).toBe("/auth/login");
+    expect(linkAction(login, "/events/x/apply", true).href).toBe("/auth/login?next=%2Fevents%2Fx");
     expect(linkAction(login, "/events/x/apply", false).href).toBeUndefined();
     const apply = { kind: "apply", label: "참가 신청하기", enabled: true } as const;
     expect(linkAction(apply, "/events/x/apply", false)).toMatchObject({ enabled: true, href: "/events/x/apply" });

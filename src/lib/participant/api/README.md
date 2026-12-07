@@ -28,7 +28,7 @@
 | 내 신청·취소 | 쿠키, 행사 ID | `listMyApplications` / `manageApplication(신청ID,"cancel")` ✅ |
 | 신청 제출(F4) | 쿠키 | **닫힘** — 공동 승인 뒤 연결. 상세 버튼은 '모잇 신청은 준비 중이에요' |
 | 관심 저장 | 쿠키 | `listFavorites` / `setFavorite` ✅ |
-| 로그인 버튼 | 비활성 | `/auth/login` ✅ |
+| 로그인 버튼 | 비활성 | `/auth/login?next=<돌아올 경로>` ✅ |
 | 신고·차단·다녀왔어요·커뮤니티·번개팟 | 쿠키 | **준비 중으로 막음** — 서버 API 준비 후 연결 (`reportBodyFrom` 등 어댑터만 있음) |
 
 ## 서버 F1 판정

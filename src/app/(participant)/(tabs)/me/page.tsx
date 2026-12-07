@@ -1,4 +1,4 @@
-import { isLiveData, organizerPagesAvailable, showsDemoNotice } from "@/lib/participant/api/live-mode";
+import { isLiveData, loginHref, organizerPagesAvailable, showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -51,7 +51,7 @@ function AnonMe() {
       <p className="text-sm text-text-muted">맞춤 조건 저장, 참가 신청 내역, 주최자 모드 전환을 쓸 수 있어요.</p>
       {isLiveData() ? (
         <Link
-          href="/auth/login"
+          href={loginHref("/me")}
           className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
         >
           로그인하기

@@ -32,3 +32,12 @@ export function organizerPagesAvailable(env: Env = process.env): boolean {
 export function showsDemoNotice(env: Env = process.env): boolean {
   return !isPresentationMode(env) && !isLiveData(env);
 }
+
+/**
+ * 로그인 화면 주소. 로그인 뒤 돌아올 내부 경로를 next로 넘긴다(Codex /auth/login?next=…, 2026-12-07 회신).
+ * 내부 경로(`/`로 시작, `//` 제외)만 붙인다.
+ */
+export function loginHref(next?: string): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/auth/login";
+  return `/auth/login?next=${encodeURIComponent(next)}`;
+}

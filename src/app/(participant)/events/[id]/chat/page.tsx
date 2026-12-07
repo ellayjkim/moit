@@ -1,4 +1,4 @@
-import { isLiveData, showsDemoNotice } from "@/lib/participant/api/live-mode";
+import { isLiveData, loginHref, showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -62,7 +62,7 @@ async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id
             <p className="font-bold">로그인한 사용자만 번개팟을 읽고 쓸 수 있어요</p>
             {isLiveData() && (
               <Link
-                href="/auth/login"
+                href={loginHref(`/events/${id}/chat`)}
                 className="inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
               >
                 로그인하기

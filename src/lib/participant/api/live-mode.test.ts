@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLiveData } from "./live-mode";
+import { isLiveData, loginHref } from "./live-mode";
 
 const SUPABASE = { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" };
 
@@ -34,5 +34,15 @@ describe("주최자 화면 열기", () => {
     expect(organizerPagesAvailable({ ...SUPABASE, VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true" })).toBe(true);
     expect(organizerPagesAvailable({ VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true" })).toBe(false);
     expect(organizerPagesAvailable({ ...SUPABASE, VERCEL_ENV: "production" })).toBe(true);
+  });
+});
+
+describe("로그인 주소", () => {
+  it("내부 경로만 next로 붙인다", () => {
+    expect(loginHref("/me")).toBe("/auth/login?next=%2Fme");
+    expect(loginHref("/events/a b/chat")).toBe("/auth/login?next=%2Fevents%2Fa%20b%2Fchat");
+    expect(loginHref()).toBe("/auth/login");
+    expect(loginHref("//evil.example")).toBe("/auth/login");
+    expect(loginHref("https://evil.example")).toBe("/auth/login");
   });
 });

@@ -1,4 +1,5 @@
 // 행사 상세 뷰 모델. 서버에서 판정한 뒤 화면에 필요한 값만 넘긴다(생년월일 등은 넘기지 않음).
+import { loginHref } from "@/lib/participant/api/live-mode";
 import { toMs } from "@/lib/shared/event-state/kst";
 import {
   getApplicationLabel,
@@ -73,7 +74,7 @@ export function linkAction(action: ApplyAction, applyHref: string, live: boolean
   const applying = action.kind === "apply" || action.kind === "conditional_apply";
   if (live && applying) return { kind: "unavailable", label: "모잇 신청은 준비 중이에요", enabled: false };
   if (applying) return { ...action, href: applyHref };
-  if (live && action.kind === "login") return { ...action, href: "/auth/login" };
+  if (live && action.kind === "login") return { ...action, href: loginHref(applyHref.replace(/\/apply$/, "")) };
   return action;
 }
 

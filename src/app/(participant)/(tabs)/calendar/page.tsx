@@ -1,4 +1,4 @@
-import { isLiveData, showsDemoNotice } from "@/lib/participant/api/live-mode";
+import { isLiveData, loginHref, showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -39,7 +39,7 @@ function AnonCalendar() {
       <p className="font-bold">로그인하면 신청·저장한 행사가 달력에 모여요</p>
       {isLiveData() && (
         <Link
-          href="/auth/login"
+          href={loginHref("/calendar")}
           className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
         >
           로그인하기
