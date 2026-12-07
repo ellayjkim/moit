@@ -1,4 +1,4 @@
-import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -54,7 +54,7 @@ async function SavedContent() {
         ))}
       </ul>
       <p className="mt-3 text-xs text-text-subtle">
-        저장한 행사는 캘린더에도 표시돼요.{isPresentationMode() ? null : " 시연용 저장은 이 브라우저에만 남아요."}
+        저장한 행사는 캘린더에도 표시돼요.{showsDemoNotice() ? " 시연용 저장은 이 브라우저에만 남아요." : null}
       </p>
     </>
   );

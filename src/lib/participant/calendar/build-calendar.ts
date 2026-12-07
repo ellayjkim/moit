@@ -252,7 +252,7 @@ function toCard(e: Entry, date: string, now: number): CalendarCard {
   return {
     eventId: e.event.id,
     title: e.event.title,
-    href: e.canceled || e.ended ? null : `/events/${e.event.id}`,
+    href: e.canceled || e.ended || e.event.record_only ? null : `/events/${e.event.id}`,
     badges,
     meta,
     note: e.canceled

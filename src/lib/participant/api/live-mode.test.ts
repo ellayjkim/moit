@@ -18,3 +18,12 @@ describe("운영 데이터 스위치", () => {
     expect(isLiveData({ VERCEL_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: SUPABASE.NEXT_PUBLIC_SUPABASE_URL })).toBe(false);
   });
 });
+
+describe("시연 안내 문구", () => {
+  it("시연 모드에서만 보이고, 발표 모드·운영 데이터에서는 숨긴다", async () => {
+    const { showsDemoNotice } = await import("./live-mode");
+    expect(showsDemoNotice({ ...SUPABASE, VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true" })).toBe(true);
+    expect(showsDemoNotice({ ...SUPABASE, VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true", MOIT_PRESENTATION_MODE: "true" })).toBe(false);
+    expect(showsDemoNotice({ ...SUPABASE, VERCEL_ENV: "production" })).toBe(false);
+  });
+});

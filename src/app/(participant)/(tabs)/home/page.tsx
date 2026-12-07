@@ -10,7 +10,7 @@ import { CategoryChips, RegionMenu } from "@/components/participant/HomeFilters"
 import { FilterToggleChip, PersonalFilterCard } from "@/components/participant/PersonalFilterCard";
 import { RefreshAt } from "@/components/participant/RefreshAt";
 import { homeHref, parseHomeQuery } from "@/lib/participant/home/build-home";
-import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { showsDemoNotice } from "@/lib/participant/api/live-mode";
 import { loadHome } from "@/lib/participant/home/load-home";
 
 export const metadata: Metadata = {
@@ -95,7 +95,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/home">, "searchPar
         <PersonalFilterCard query={query} basePath="/home" canFilter={canFilter} filterOn={view.filterOn} summary={summary} />
         <p className="text-xs leading-relaxed text-text-subtle">
           ‘홍보’는 참여 조건을 충족하는 행사에만 붙어요. ‘광고’는 행사와 별개인 제휴 배너예요.
-          {isPresentationMode() ? null : " ‘시연용’ 표시는 실제 행사가 아닌 가상 예시 데이터예요."}
+          {showsDemoNotice() ? " ‘시연용’ 표시는 실제 행사가 아닌 가상 예시 데이터예요." : null}
         </p>
       </aside>
     </div>

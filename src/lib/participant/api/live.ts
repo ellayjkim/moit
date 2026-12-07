@@ -4,7 +4,8 @@
 import { cache } from "react";
 import { DEFAULT_PERSONA, type DemoPersona } from "@/lib/participant/demo/personas";
 import type { BrandAd, ParticipantEvent } from "@/lib/participant/events/types";
-import { adsFromApi, applicationsToDemo, eventFromPublic, favoriteIdsFromApi, preferencesFromApi, viewerFromProfile } from "./map";
+import type { ApplicationRecord } from "./contract";
+import { adsFromApi, applicationsToDemo, eventFromRecord, eventFromPublic, favoriteIdsFromApi, preferencesFromApi, viewerFromProfile } from "./map";
 
 /** 한 번에 끝까지 읽되, 서버 응답 이상으로 무한히 돌지 않게 막는다 */
 const MAX_PAGES = 50;
@@ -52,15 +53,23 @@ export async function loadLiveAds(now: number): Promise<BrandAd[]> {
   }
 }
 
+type LiveAccount = {
+  persona: DemoPersona;
+  /** 내 신청 원본 (공개 조회에 없는 행사 요약 보강용) */
+  records: ApplicationRecord[];
+};
+
+const ANON: LiveAccount = { persona: DEFAULT_PERSONA, records: [] };
+
 /**
  * 로그인 이용자 (시연용 이용자와 같은 모양). 세션이 없거나, 가입(닉네임·생년월일)을 마치지 않았거나,
  * 조회에 실패하면 비로그인으로 본다(실패 닫힘). 생년월일은 서버 판정용으로만 들고 화면에 내려보내지 않는다.
  */
-export const loadLivePersona = cache(async (): Promise<DemoPersona> => {
+const loadLiveAccount = cache(async (): Promise<LiveAccount> => {
   const { getMyBirthDate, getMyProfile, getSession, listFavorites, listMyApplications } = await import("@/lib/supabase/g1");
   const session = await getSession();
   if ("error" in session) warn("getSession", session.error.code);
-  if ("error" in session || !session.data?.profile_complete) return DEFAULT_PERSONA;
+  if ("error" in session || !session.data?.profile_complete) return ANON;
 
   const [profile, birth, applications, favorites] = await Promise.all([
     getMyProfile(),
@@ -68,20 +77,36 @@ export const loadLivePersona = cache(async (): Promise<DemoPersona> => {
     listMyApplications(),
     listFavorites(),
   ]);
-  if ("error" in profile || !profile.data || "error" in birth) return DEFAULT_PERSONA;
+  if ("error" in profile || !profile.data || "error" in birth) return ANON;
   if ("error" in applications) warn("listMyApplications", applications.error.code);
   if ("error" in favorites) warn("listFavorites", favorites.error.code);
 
   const p = profile.data;
+  const records = "data" in applications ? applications.data : [];
   return {
-    id: `user:${session.data.user_id}`,
-    label: p.nickname,
-    description: "로그인한 이용자",
-    nickname: p.nickname,
-    university: p.university,
-    viewer: viewerFromProfile(p, birth.data.birth_date),
-    saved: preferencesFromApi(p),
-    applications: "data" in applications ? applicationsToDemo(applications.data) : [],
-    saved_event_ids: "data" in favorites ? favoriteIdsFromApi(favorites.data) : [],
+    persona: {
+      id: `user:${session.data.user_id}`,
+      label: p.nickname,
+      description: "로그인한 이용자",
+      nickname: p.nickname,
+      university: p.university,
+      viewer: viewerFromProfile(p, birth.data.birth_date),
+      saved: preferencesFromApi(p),
+      applications: applicationsToDemo(records),
+      saved_event_ids: "data" in favorites ? favoriteIdsFromApi(favorites.data) : [],
+    },
+    records,
   };
 });
+
+export async function loadLivePersona(): Promise<DemoPersona> {
+  return (await loadLiveAccount()).persona;
+}
+
+/** 내 기록용 행사: 공개 행사 + 공개 조회에 없는 내 신청 행사(요약만, 기록 전용) */
+export async function loadLiveRecordEvents(): Promise<ParticipantEvent[]> {
+  const [events, { records }] = await Promise.all([loadLiveEvents(), loadLiveAccount()]);
+  const known = new Set(events.map((e) => e.id));
+  const extra = records.filter((r) => !known.has(r.event_id) && known.add(r.event_id)).map(eventFromRecord);
+  return [...events, ...extra];
+}

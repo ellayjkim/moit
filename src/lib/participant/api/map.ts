@@ -149,6 +149,51 @@ export function applicationsFromApi(records: readonly ApplicationRecord[]): MyAp
   return records.map((r) => ({ id: r.id, event_id: r.event_id, status: r.status, applied_at: r.created_at, event_visibility: r.event.visibility }));
 }
 
+/**
+ * 공개 조회에 없는 내 신청 행사 → 기록 전용 화면 행사. 신청 응답의 요약(제목·시작·상태·공개 여부)만 알고,
+ * 나머지 조건은 모름으로 둔다. 상세 링크·판정에는 쓰지 않는다.
+ */
+export function eventFromRecord(r: ApplicationRecord): ParticipantEvent {
+  const e = r.event;
+  return {
+    id: e.id,
+    title: e.title,
+    organizer_name: null,
+    venue_name: null,
+    poster: { kind: "block", tone: "muted", kicker: "MOIT", headline: e.title.slice(0, 12) },
+    application_url: null,
+    official_url: null,
+    updated_at: null,
+    ended_at: null,
+    latitude: null,
+    longitude: null,
+    is_demo: false,
+    status: e.status,
+    start_at: e.start_at,
+    end_at: null,
+    end_schedule_type: "undecided",
+    eligibility: "unknown",
+    eligible_university: null,
+    age_policy: "unknown",
+    alcohol_age_rule_applies: false,
+    organizer_min_age: null,
+    application_method: "unknown",
+    application_channel: "unknown",
+    application_start_at: null,
+    application_deadline: null,
+    application_deadline_is_date_only: false,
+    application_open_confirmed: false,
+    applications_manually_closed_at: null,
+    capacity_limit: null,
+    current_count: null,
+    fee: null,
+    category: "other",
+    region_code: null,
+    promotion: null,
+    record_only: { visibility: e.visibility },
+  };
+}
+
 /** 내 신청 → 시연 신청 내역과 같은 모양 (신청 ID 포함 — 취소에 쓴다) */
 export function applicationsToDemo(records: readonly ApplicationRecord[]): DemoApplication[] {
   return records.map((r) => ({ id: r.id, event_id: r.event_id, status: r.status, applied_at: r.created_at }));

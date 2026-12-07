@@ -93,10 +93,10 @@ export function buildMeView(
       title: event.title,
       poster: event.poster,
       schedule: formatEventSchedule(event),
-      href: ended ? null : `/events/${event.id}`,
+      href: ended || event.record_only ? null : `/events/${event.id}`,
       statusLabel: event.status === "canceled" ? "행사 취소됨" : ended && app.status === "accepted" ? "종료된 행사" : status.label,
       statusTone: ended ? "muted" : status.tone,
-      note: event.status === "canceled" ? "주최자가 행사를 취소했어요" : ended ? null : note,
+      note: event.status === "canceled" ? "주최자가 행사를 취소했어요" : ended ? null : (hiddenNote(event) ?? note),
       appliedText: applied === null ? "" : `${formatMonthDayWeekdayTime(applied)} 신청`,
       ended,
       canCancel: canCancelApplication(app, event, now),
@@ -134,4 +134,10 @@ export function summarizePreferences(saved: SavedPreferences | undefined) {
   const budget =
     fee === null || fee === undefined ? "설정 안 함" : fee === 0 ? "무료만" : `${fee.toLocaleString("ko-KR")}원 이하`;
   return { interests, regions, budget };
+}
+
+/** 공개 조회에 없는 신청 행사(기록 전용)의 안내 */
+function hiddenNote(event: ParticipantEvent): string | null {
+  if (!event.record_only) return null;
+  return event.record_only.visibility === "under_review" ? "주최자가 행사 정보를 고치는 중이에요" : "지금은 공개되지 않은 행사예요";
 }

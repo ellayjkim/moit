@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isLiveData } from "@/lib/participant/api/live-mode";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
@@ -34,11 +35,13 @@ async function ProfileContent() {
   return (
     <>
       <ProfileForm {...data} />
-      <form action={resetProfile} className="mt-2 flex justify-center">
-        <button type="submit" className="h-10 px-3 text-xs font-semibold text-text-subtle hover:text-text">
-          처음 프로필로 되돌리기
-        </button>
-      </form>
+      {!isLiveData() && (
+        <form action={resetProfile} className="mt-2 flex justify-center">
+          <button type="submit" className="h-10 px-3 text-xs font-semibold text-text-subtle hover:text-text">
+            처음 프로필로 되돌리기
+          </button>
+        </form>
+      )}
     </>
   );
 }

@@ -7,11 +7,13 @@ import { NOW } from "@/lib/shared/eligibility/test-fixtures";
 import { fromApiCategory, safeUrl, toApiCategory } from "./codes";
 import type { AdSummary, EventCandidate, MyProfile, PublicEvent } from "./contract";
 import { judgeEvent } from "@/lib/participant/events/judge";
+import { buildMeView } from "@/lib/participant/me/build-me";
 import { buildEventDetailView, linkAction } from "@/lib/participant/events/build-detail";
 import {
   adsFromApi,
   applicationsFromApi,
   applicationsToDemo,
+  eventFromRecord,
   errorText,
   eventFromPublic,
   eventFromCandidate,
@@ -220,6 +222,24 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
       event: { id: "ev-1", title: "행사", start_at: null, status: "active" as const, visibility: "published" as const },
     };
     expect(applicationsToDemo([record])).toEqual([{ id: "app-1", event_id: "ev-1", status: "submitted", applied_at: "2026-12-01T00:00:00Z" }]);
+  });
+
+  it("공개 조회에 없는 신청 행사: 요약으로 기록만 만들고 상세 링크·판정은 하지 않는다", () => {
+    const record = {
+      id: "app-2",
+      event_id: "ev-2",
+      status: "accepted" as const,
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+      age_check_requirement: "none" as const,
+      event: { id: "ev-2", title: "검수 중으로 바뀐 행사", start_at: new Date(NOW + 5 * 86_400_000).toISOString(), status: "active" as const, visibility: "under_review" as const },
+    };
+    const e = eventFromRecord(record);
+    expect(e).toMatchObject({ id: "ev-2", title: "검수 중으로 바뀐 행사", record_only: { visibility: "under_review" }, is_demo: false, poster: { kind: "block" } });
+    const me = buildMeView({ ...DEMO_PERSONAS[1], applications: applicationsToDemo([record]) }, [e], NOW, 0);
+    if (me.kind !== "member") throw new Error("member");
+    const item = [...me.applications.upcoming, ...me.applications.past].find((i) => i.eventId === "ev-2");
+    expect(item).toMatchObject({ href: null, note: "주최자가 행사 정보를 고치는 중이에요", canCancel: true });
   });
 
   it("광고: 끝난 광고·안전하지 않은 링크는 빼고, 이미지 배너로 바꾼다", () => {

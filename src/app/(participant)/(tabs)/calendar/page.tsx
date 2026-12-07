@@ -1,4 +1,4 @@
-import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { isLiveData, showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -37,7 +37,15 @@ function AnonCalendar() {
         <CalendarDays aria-hidden size={24} />
       </span>
       <p className="font-bold">로그인하면 신청·저장한 행사가 달력에 모여요</p>
-      {!isPresentationMode() && (
+      {isLiveData() && (
+        <Link
+          href="/auth/login"
+          className="mt-1 inline-flex h-12 items-center rounded-button bg-brand-lime px-6 font-bold text-charcoal ring-1 ring-inset ring-charcoal"
+        >
+          로그인하기
+        </Link>
+      )}
+      {showsDemoNotice() && (
         <p className="text-xs text-text-subtle">로그인은 연동 예정이에요. 지금은 오른쪽 위 ‘시연’ 메뉴에서 이용자를 골라 볼 수 있어요.</p>
       )}
     </div>
@@ -78,10 +86,13 @@ function MemberCalendar({ view, query }: { view: Extract<CalendarView, { kind: "
             ))}
           </ul>
         )}
+        {/* '다녀왔어요'는 서버 API 전까지 시연에서만 (운영에서 브라우저 쿠키 기록을 남기지 않는다) */}
+        {!isLiveData() && (
         <p className="mt-3 text-xs text-text-subtle">
           주최자가 행사를 종료 처리한 뒤 ‘다녀왔어요’를 눌러 나만의 기록을 남겨요. 신청했다고 자동으로 기록되지는 않고, 남긴 기록은 언제든 지울 수 있어요.
-          {isPresentationMode() ? null : " 시연용 이용자의 기록은 예시 데이터예요."}
+          {showsDemoNotice() ? " 시연용 이용자의 기록은 예시 데이터예요." : null}
         </p>
+        )}
       </section>
     </div>
   );
@@ -123,7 +134,7 @@ function DayCard({ card, query }: { card: CalendarCard; query: { month: string; 
   ) : (
     <div className={box}>{body}</div>
   );
-  if (!card.attendance) return main;
+  if (!card.attendance || isLiveData()) return main;
   const attended = card.attendance === "attended";
   return (
     <div className="flex flex-col gap-1.5">

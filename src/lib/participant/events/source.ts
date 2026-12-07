@@ -12,7 +12,7 @@ import { DEMO_PREFERENCES_COOKIE, parsePreferenceStore, preferencesFor } from "@
 import { applyProfile, DEMO_PROFILE_COOKIE, parseProfileStore } from "@/lib/participant/profile/store";
 import { buildSheetDemoEvents, buildSheetEvents, isInternalData } from "@/lib/participant/internal-data/sheet-events";
 import { isLiveData } from "@/lib/participant/api/live-mode";
-import { loadLiveAds, loadLiveEvent, loadLiveEvents, loadLivePersona } from "@/lib/participant/api/live";
+import { loadLiveAds, loadLiveEvent, loadLiveEvents, loadLivePersona, loadLiveRecordEvents } from "@/lib/participant/api/live";
 import { buildCanceledDemoEvent, buildMockAds, buildMockEvents } from "./mock-events";
 import type { BrandAd, ParticipantEvent } from "./types";
 
@@ -88,8 +88,8 @@ export async function getDemoPersona(): Promise<DemoPersona> {
  * DB 연동 후에는 본인 applications·saved_events에 연결된 events를 조회한다.
  */
 export async function getMyRecordEvents(now: number): Promise<ParticipantEvent[]> {
-  // 운영: 공개 행사만 (비공개·취소된 행사 요약은 신청 내역 응답의 event 요약으로 보강할 예정)
-  if (isLiveData()) return getPublicEvents(now);
+  // 운영: 공개 행사 + 공개 조회에 없는 내 신청 행사(신청 응답의 요약, 기록 전용)
+  if (isLiveData()) return loadLiveRecordEvents();
   return [...(await getPublicEvents(now)), buildCanceledDemoEvent(now)];
 }
 

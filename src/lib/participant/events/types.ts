@@ -50,6 +50,11 @@ export interface ParticipantEvent extends EligibilityEvent {
    * 로그인은 /auth/login으로 보낸다. 운영 신청 제출(F4)은 공동 승인 전까지 닫는다.
    */
   live?: { availability: "available" | "unavailable" };
+  /**
+   * 공개 조회에 없는 내 신청 행사(비공개·검수 중·취소)를 신청 응답의 요약으로만 만든 기록.
+   * 상세 링크를 만들지 않고 마이·캘린더 기록에만 쓴다.
+   */
+  record_only?: { visibility: "published" | "under_review" | "unavailable" };
 }
 
 /** 브랜드 광고 (등록·노출 관리는 Codex, Claude는 활성 광고 노출만) */

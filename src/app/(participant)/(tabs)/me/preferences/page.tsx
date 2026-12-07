@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isLiveData } from "@/lib/participant/api/live-mode";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Check, ChevronLeft } from "lucide-react";
@@ -75,14 +76,16 @@ async function PreferencesForm() {
       </Section>
 
       <div className="mt-2 flex gap-2">
-        <button
-          type="submit"
-          formAction={resetPreferences}
-          formNoValidate
-          className="h-12 flex-none rounded-button border border-line px-4 text-sm font-semibold text-text-muted"
-        >
-          처음 조건으로
-        </button>
+        {!isLiveData() && (
+          <button
+            type="submit"
+            formAction={resetPreferences}
+            formNoValidate
+            className="h-12 flex-none rounded-button border border-line px-4 text-sm font-semibold text-text-muted"
+          >
+            처음 조건으로
+          </button>
+        )}
         <button type="submit" className="h-12 flex-1 rounded-button bg-brand-purple font-bold text-surface">
           저장하기
         </button>
