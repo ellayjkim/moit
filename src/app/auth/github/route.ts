@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { authReturnCookie, safeReturnPath } from "@/lib/supabase/auth-return";
 import { configuredAuthOrigin, createG1Client } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -10,6 +12,12 @@ export async function POST(request: Request) {
       options: { redirectTo: new URL("/auth/callback", origin).href },
     });
     if (error || !data.url) return new Response(null, { status: 503 });
+    const path = safeReturnPath((await request.formData()).get("returnTo"));
+    const store = await cookies();
+    store.set(authReturnCookie, path ?? "", {
+      httpOnly: true, secure: origin.startsWith("https:"), sameSite: "lax",
+      path: "/auth", maxAge: path ? 600 : 0,
+    });
     return Response.redirect(data.url, 303);
   } catch {
     return new Response(null, { status: 503 });

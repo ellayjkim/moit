@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { ReactNode } from "react";
 import type { OrganizerEvent } from "@/lib/supabase/g1";
 
@@ -10,15 +9,6 @@ export const outline = "inline-block rounded-button border border-line px-3 py-2
 export function OrganizerFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="min-h-screen bg-surface-muted text-text">
-      <header className="border-b border-line bg-surface">
-        <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-4" aria-label="주최자 메뉴">
-          <Link href="/organizer" aria-label="MOIT 주최자 대시보드">
-            <Image src="/brand/moit-wordmark.svg" alt="MOIT 모잇" width={98} height={40} unoptimized />
-          </Link>
-          <Link href="/organizer">대시보드</Link><Link href="/organizer/events">행사 관리</Link>
-          <Link href="/organizer/calendar">캘린더</Link>
-        </nav>
-      </header>
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-7">
         <div>
           <p className="font-display text-xs font-bold tracking-widest text-brand-purple">ORGANIZER</p>
