@@ -59,3 +59,20 @@ export function regionGroupLabel(group: RegionGroupCode | null): string {
   if (!group) return "전체 지역";
   return REGION_GROUPS.find((g) => g.code === group)?.label ?? "전체 지역";
 }
+
+// 대학 표시명: docs/STANDARD_CODES.md 1-2(신촌·홍대 인근). 참조 테이블(universities)이 생기면 그 데이터로 바꾼다.
+const UNIVERSITY_NAMES: Record<string, string> = {
+  yonsei: "연세대학교",
+  sogang: "서강대학교",
+  ewha: "이화여자대학교",
+  hongik: "홍익대학교",
+  chugye: "추계예술대학교",
+  myongji: "명지대학교",
+  kyonggi: "경기대학교",
+  mtu: "감리교신학대학교",
+};
+
+export function universityName(code: string | null): string | null {
+  if (!code) return null;
+  return UNIVERSITY_NAMES[code] ?? null;
+}

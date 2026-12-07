@@ -13,13 +13,21 @@ const TABS: ReadonlyArray<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/me", label: "마이", icon: User },
 ];
 
-function isActive(pathname: string, href: string) {
+function isActive(pathname: string | null, href: string) {
+  if (pathname === null) return false;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /** 모바일 하단 5탭 */
 export function BottomTabBar() {
-  const pathname = usePathname();
+  return <BottomTabBarView pathname={usePathname()} />;
+}
+
+/**
+ * 활성 표시 없는 하단 탭. 동적 주소에서 usePathname()은 Suspense 안에서만 쓸 수 있어
+ * (cacheComponents) 정적 셸의 fallback으로 쓴다.
+ */
+export function BottomTabBarView({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="주요 메뉴"
@@ -56,7 +64,11 @@ export function BottomTabBar() {
 
 /** PC 가로 메뉴 (같은 목적지·활성 상태) */
 export function DesktopTabNav() {
-  const pathname = usePathname();
+  return <DesktopTabNavView pathname={usePathname()} />;
+}
+
+/** 활성 표시 없는 PC 메뉴 (Suspense fallback용) */
+export function DesktopTabNavView({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="주요 메뉴" className="hidden lg:block">
       <ul className="flex gap-1">

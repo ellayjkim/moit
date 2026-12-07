@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowLeftRight, Search } from "lucide-react";
-import { DesktopTabNav } from "./TabNav";
+import { DesktopTabNav, DesktopTabNavView } from "./TabNav";
 
 /** 모바일: 워드마크 헤더(약 56px, 알림 아이콘 없음). PC: 워드마크 + 가로 메뉴 + 검색 + 모드 전환 */
 export function AppHeader() {
@@ -19,7 +20,9 @@ export function AppHeader() {
             className="h-7 w-auto lg:h-8"
           />
         </Link>
-        <DesktopTabNav />
+        <Suspense fallback={<DesktopTabNavView pathname={null} />}>
+          <DesktopTabNav />
+        </Suspense>
         <div className="flex-1" />
         <form action="/home" role="search" className="hidden lg:block">
           <label className="flex h-10 w-72 items-center gap-2 rounded-chip bg-surface-muted px-4 text-text-subtle">
