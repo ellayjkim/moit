@@ -1,0 +1,36 @@
+import type { EligibilityEvent } from "@/lib/shared/eligibility/types";
+
+/**
+ * 포스터 표시. 실제 행사는 이미지(원본 비율 유지, contain),
+ * 포스터가 없는 행사와 시연용 가상 행사는 토큰 색 블록으로 대신한다.
+ */
+export type PosterView =
+  | { kind: "image"; url: string; alt: string }
+  | { kind: "block"; tone: PosterTone; kicker: string; headline: string };
+
+export type PosterTone = "purple" | "charcoal" | "lavender" | "muted" | "lime";
+
+/**
+ * 개인 사용자 목록에서 쓰는 행사 1건.
+ * 판정 필드는 EligibilityEvent 그대로, 표시 필드는 DATA_CONTRACT 확정 전 가칭이다.
+ */
+export interface ParticipantEvent extends EligibilityEvent {
+  id: string;
+  title: string;
+  organizer_name: string | null;
+  venue_name: string | null;
+  poster: PosterView;
+  /** 시연용 가상 행사 — 실제 행사와 구분해 표시한다 */
+  is_demo: boolean;
+}
+
+/** 브랜드 광고 (등록·노출 관리는 Codex, Claude는 활성 광고 노출만) */
+export interface BrandAd {
+  id: string;
+  kicker: string;
+  title: string;
+  body: string;
+  /** 클릭 시 이동. 없으면 링크 없음 */
+  link_url: string | null;
+  is_demo: boolean;
+}
