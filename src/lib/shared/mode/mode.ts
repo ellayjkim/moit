@@ -6,10 +6,11 @@ export type AppMode = "participant" | "organizer";
 export const MODE_COOKIE = "moit_mode";
 
 /**
- * Codex 주최자 화면(/organizer, /organizer/events, /organizer/calendar)이 main에 들어오면 true로 바꾼다.
- * false인 동안 주최자 전용 탭·메뉴는 '준비 중'으로 비활성화해 404로 보내지 않는다.
+ * Codex 주최자 화면(/organizer, /organizer/events, /organizer/calendar)이 있으면 true.
+ * 2026-12-07: Codex 통합 브랜치(feature/organizer-integration-pr-prep)를 합친 브랜치에서 켰다 — 그 브랜치가 main에 들어간 뒤에만 병합한다.
+ * false로 두면 주최자 전용 탭·메뉴는 '준비 중'으로 비활성화해 404로 보내지 않는다.
  */
-export const ORGANIZER_PAGES_READY = false;
+export const ORGANIZER_PAGES_READY = true;
 
 export type TabIcon = "map" | "home" | "community" | "calendar" | "me" | "dashboard" | "events";
 

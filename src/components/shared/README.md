@@ -27,5 +27,5 @@ import { BottomTabBarView } from "@/components/shared/TabNav";
 </Suspense>
 ```
 
-주최자 화면이 main에 들어오면 `ORGANIZER_PAGES_READY`(`@/lib/shared/mode/mode`)를 true로 바꿔 주최자 탭을 켠다.
+`ORGANIZER_PAGES_READY`(`@/lib/shared/mode/mode`)는 주최자 화면이 들어온 브랜치(`feature/participant-api-wiring`, 2026-12-07)에서 true로 켰다. 주최자 화면도 공통 `AppHeader`·`ModeBottomTabBar`로 감싸야 주최자 모드에서 5탭·모드 전환이 보인다.
 로그인 연동 후 모드 판단(`@/lib/participant/mode/source` `getMode`)은 세션 이용자 기준으로 바꾼다.
