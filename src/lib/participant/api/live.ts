@@ -2,6 +2,7 @@
 // 서버 컴포넌트에서는 쿠키를 쓰지 않는 읽기 모드(writeCookies=false)만 쓴다. 쓰기는 Server Action에서 한다.
 // Codex 서버 모듈(server-only)은 운영 데이터일 때만 불러온다 → 시연·테스트에서는 Supabase 코드를 싣지 않는다.
 import { cache } from "react";
+import { connection } from "next/server";
 import { DEFAULT_PERSONA, type DemoPersona } from "@/lib/participant/demo/personas";
 import type { BrandAd, ParticipantEvent } from "@/lib/participant/events/types";
 import type { ApplicationRecord } from "./contract";
@@ -16,6 +17,7 @@ function warn(where: string, code: string) {
 
 /** 공개 행사 전체 (next_cursor 끝까지). 실패하면 그때까지 읽은 것만 */
 export const loadLiveEvents = cache(async (): Promise<ParticipantEvent[]> => {
+  await connection(); // 요청 시점에만 (Supabase 모듈이 불러올 때 시간 값을 읽어 미리 렌더링 경고가 난다)
   const { listPublicEvents } = await import("@/lib/supabase/f1-server");
   const events: ParticipantEvent[] = [];
   let cursor: string | undefined;
@@ -33,6 +35,7 @@ export const loadLiveEvents = cache(async (): Promise<ParticipantEvent[]> => {
 });
 
 export const loadLiveEvent = cache(async (id: string): Promise<ParticipantEvent | null> => {
+  await connection();
   const { getPublicEvent } = await import("@/lib/supabase/f1-server");
   const result = await getPublicEvent(id);
   if ("error" in result) {
@@ -45,6 +48,7 @@ export const loadLiveEvent = cache(async (id: string): Promise<ParticipantEvent 
 /** 활성 광고. 서명 URL이라 요청마다 새로 받고 저장하지 않는다 */
 export async function loadLiveAds(now: number): Promise<BrandAd[]> {
   try {
+    await connection();
     const { listActiveAds } = await import("@/lib/organizer/ads");
     return adsFromApi(await listActiveAds(), now);
   } catch {
@@ -66,6 +70,7 @@ const ANON: LiveAccount = { persona: DEFAULT_PERSONA, records: [] };
  * 조회에 실패하면 비로그인으로 본다(실패 닫힘). 생년월일은 서버 판정용으로만 들고 화면에 내려보내지 않는다.
  */
 const loadLiveAccount = cache(async (): Promise<LiveAccount> => {
+  await connection();
   const { getMyBirthDate, getMyProfile, getSession, listFavorites, listMyApplications } = await import("@/lib/supabase/g1");
   const session = await getSession();
   if ("error" in session) warn("getSession", session.error.code);
