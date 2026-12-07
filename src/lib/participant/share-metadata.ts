@@ -25,7 +25,9 @@ export function eventShareMetadata(view: EventDetailView): Metadata {
   const usePoster =
     view.poster.kind === "image" &&
     !view.poster.url.toLowerCase().endsWith(".svg") &&
-    !view.poster.url.startsWith(INTERNAL_POSTER_PATH);
+    !view.poster.url.startsWith(INTERNAL_POSTER_PATH) &&
+    // 운영 포스터는 단기 서명 URL(외부 호스트)이라 공유 카드가 나중에 가져가면 만료된다 → 기본 공유 이미지
+    !/^https?:\/\//i.test(view.poster.url);
   const image =
     usePoster && view.poster.kind === "image"
       ? { url: view.poster.url, alt: view.poster.alt }

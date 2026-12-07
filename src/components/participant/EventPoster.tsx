@@ -9,6 +9,9 @@ const TONE: Record<PosterTone, { box: string; kicker: string; headline: string }
   lime: { box: "bg-brand-lime", kicker: "text-charcoal", headline: "text-charcoal" },
 };
 
+const isRemote = (url: string) => /^https?:\/\//.test(url);
+const isUnoptimized = (url: string) => url.endsWith(".svg") || url.startsWith("/api/") || isRemote(url);
+
 /** 포스터. 이미지는 원본 비율을 유지(contain)하고 자르거나 늘리지 않는다. */
 export function EventPoster({
   poster,
@@ -32,8 +35,10 @@ export function EventPoster({
           fill
           sizes={sizes}
           // SVG는 이미지 최적화 대상이 아니다(Next 기본값으로 막힘) — 원본 그대로 쓴다.
-          // 내부 확인용 포스터(/api/…)는 이미지 최적화 캐시를 거치지 않는다(보호된 배포에서만 제공).
-          unoptimized={poster.url.endsWith(".svg") || poster.url.startsWith("/api/")}
+          // 내부 확인용 포스터(/api/…)와 운영 포스터(Supabase 단기 서명 URL)는 이미지 최적화 캐시를 거치지 않는다
+          // (서명 URL은 저장·캐시 금지, 외부 호스트는 next.config 허용 목록 없이 최적화하면 오류).
+          unoptimized={isUnoptimized(poster.url)}
+          referrerPolicy={isRemote(poster.url) ? "no-referrer" : undefined}
           className="object-contain"
         />
       </div>

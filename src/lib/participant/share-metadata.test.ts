@@ -30,6 +30,12 @@ describe("링크 공유 미리보기", () => {
     expect(eventShareMetadata(view).openGraph?.images).toEqual([{ url: DEFAULT_SHARE_IMAGE, alt: "MOIT 모잇" }]);
   });
 
+  it("행사: 운영 포스터(단기 서명 URL)는 만료되므로 미리보기에 넣지 않는다", () => {
+    const view = { ...detail("demo-print-works"), poster: { kind: "image" as const, url: "https://example.supabase.co/storage/v1/object/sign/posters/a.webp?token=x", alt: "포스터" } };
+    expect(eventShareMetadata(view).openGraph?.images).toEqual([{ url: DEFAULT_SHARE_IMAGE, alt: "MOIT 모잇" }]);
+    expect(eventShareMetadata(view).twitter).toMatchObject({ card: "summary" });
+  });
+
   it("행사: 포스터 이미지가 없으면 기본 이미지, 판정 문구는 넣지 않음", () => {
     const meta = eventShareMetadata(detail("demo-band-live"));
     expect(meta.openGraph?.images).toEqual([{ url: DEFAULT_SHARE_IMAGE, alt: "MOIT 모잇" }]);
