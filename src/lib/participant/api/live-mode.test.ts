@@ -27,3 +27,12 @@ describe("시연 안내 문구", () => {
     expect(showsDemoNotice({ ...SUPABASE, VERCEL_ENV: "production" })).toBe(false);
   });
 });
+
+describe("주최자 화면 열기", () => {
+  it("Supabase가 설정된 배포에서만 연다 (시연 Preview는 '준비 중')", async () => {
+    const { organizerPagesAvailable } = await import("./live-mode");
+    expect(organizerPagesAvailable({ ...SUPABASE, VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true" })).toBe(true);
+    expect(organizerPagesAvailable({ VERCEL_ENV: "preview", MOIT_DEMO_MODE: "true" })).toBe(false);
+    expect(organizerPagesAvailable({ ...SUPABASE, VERCEL_ENV: "production" })).toBe(true);
+  });
+});

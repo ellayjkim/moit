@@ -2,18 +2,19 @@ import { ArrowLeftRight } from "lucide-react";
 import { switchMode } from "@/lib/participant/mode/actions";
 import { tabsFor } from "@/lib/shared/mode/mode";
 import { getMode } from "@/lib/participant/mode/source";
+import { organizerPagesAvailable } from "@/lib/participant/api/live-mode";
 import { BottomTabBar, DesktopTabNav } from "@/components/shared/TabNav";
 
 // 모드 쿠키를 읽는 서버 컴포넌트들. 쿠키를 읽으므로 Suspense 안에서 쓴다.
 
 export async function ModeBottomTabBar() {
   const { mode } = await getMode();
-  return <BottomTabBar tabs={tabsFor(mode)} />;
+  return <BottomTabBar tabs={tabsFor(mode, organizerPagesAvailable())} />;
 }
 
 export async function ModeDesktopTabNav() {
   const { mode } = await getMode();
-  return <DesktopTabNav tabs={tabsFor(mode)} />;
+  return <DesktopTabNav tabs={tabsFor(mode, organizerPagesAvailable())} />;
 }
 
 /** 모드 전환 버튼. 로그인 전에는 비활성. variant=header는 PC 헤더용, card는 마이 화면용 */

@@ -3,6 +3,7 @@
 // - 운영 데이터: Codex 서버 함수(@/lib/supabase/f1-server, g1, @/lib/organizer/ads)
 // - 둘 다 아님(Supabase 미설정): 시연 행사만 보이고 비로그인 (기존 동작)
 import { isDemoMode, isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { ORGANIZER_PAGES_READY } from "@/lib/shared/mode/mode";
 
 type Env = Record<string, string | undefined>;
 
@@ -18,6 +19,14 @@ export const PAUSED_TEXT = {
   community: "커뮤니티 글쓰기·댓글·투표는 준비 중이에요.",
   chat: "번개팟 메시지는 준비 중이에요.",
 } as const;
+
+/**
+ * 주최자 화면을 열어도 되는지. 화면이 있어도(ORGANIZER_PAGES_READY) Supabase가 설정되지 않은 배포(지금 시연 Preview)에서는
+ * 주최자 화면이 '접근 권한을 확인해 주세요'만 보여 주고 돌아갈 길이 없으므로 '준비 중'으로 둔다.
+ */
+export function organizerPagesAvailable(env: Env = process.env): boolean {
+  return ORGANIZER_PAGES_READY && Boolean(env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+}
 
 /** '시연용 이용자·예시 기록' 같은 시연 안내를 보일지. 발표 모드와 운영 데이터에서는 숨긴다 */
 export function showsDemoNotice(env: Env = process.env): boolean {

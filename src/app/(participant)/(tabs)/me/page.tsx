@@ -1,4 +1,4 @@
-import { isLiveData, showsDemoNotice } from "@/lib/participant/api/live-mode";
+import { isLiveData, organizerPagesAvailable, showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -10,7 +10,7 @@ import { loadMe } from "@/lib/participant/me/load-me";
 import { getMySafety } from "@/lib/participant/safety/safety";
 import { cancelApplication } from "@/lib/participant/applications/actions";
 import { ModeSwitchButton } from "@/components/participant/ModeNav";
-import { MODE_LABEL, ORGANIZER_PAGES_READY, type AppMode } from "@/lib/shared/mode/mode";
+import { MODE_LABEL, type AppMode } from "@/lib/shared/mode/mode";
 import { getMode } from "@/lib/participant/mode/source";
 
 export const metadata: Metadata = {
@@ -95,7 +95,7 @@ function MemberMe({
           프로필을 저장했어요. 바뀐 학적·생년월일로 참여 가능 여부를 다시 판정해요.
         </p>
       )}
-      {modeSwitched && organizer && !ORGANIZER_PAGES_READY && (
+      {modeSwitched && organizer && !organizerPagesAvailable() && (
         <p role="status" className="rounded-button bg-lavender p-3 text-sm font-semibold text-brand-purple-deep">
           주최자 모드로 바꿨어요. 대시보드·행사 관리 화면은 준비 중이에요. 커뮤니티와 마이는 그대로 쓸 수 있어요.
         </p>
@@ -227,7 +227,7 @@ function OrganizerMenu() {
     <ul className="rounded-card border border-line px-4" aria-label="주최자 메뉴">
       {ORGANIZER_MENU.map(({ href, label, icon: Icon }) => (
         <li key={href} className="border-b border-line last:border-0">
-          {ORGANIZER_PAGES_READY ? (
+          {organizerPagesAvailable() ? (
             <Link href={href} className="flex h-12 items-center gap-3 text-sm">
               <Icon aria-hidden size={18} className="text-brand-purple" />
               <span className="flex-1">{label}</span>
