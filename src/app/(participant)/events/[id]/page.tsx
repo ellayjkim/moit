@@ -11,6 +11,7 @@ import { FavoriteButton } from "@/components/participant/FavoriteButton";
 import { DetailTopBar, ShareButton } from "@/components/participant/DetailTopBar";
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { EventDetailView } from "@/lib/participant/events/build-detail";
+import { isLiveData, PAUSED_TEXT } from "@/lib/participant/api/live-mode";
 import { loadChatPreview } from "@/lib/participant/chat/load-chat";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
 import { MyApplicationButton } from "@/components/participant/MyApplicationButton";
@@ -156,6 +157,8 @@ async function DetailContent({ params, searchParams }: Pick<PageProps<"/events/[
                 <>
                   <b className="text-text">{chat.last.author}</b> {chat.last.body}
                 </>
+              ) : isLiveData() ? (
+                PAUSED_TEXT.chat
               ) : (
                 "아직 대화가 없어요. 첫 메시지를 남겨 보세요."
               )}
