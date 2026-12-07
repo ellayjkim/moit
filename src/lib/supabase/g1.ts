@@ -1,3 +1,4 @@
+import { normalizeNickname } from "./nickname";
 import { connection } from "next/server";
 import type {
   ApplicationDto, ApplicationRecordDto, ChatAccessDto, ErrorCode, EventQuery, EventReviewStatus, EventStatus,
@@ -91,10 +92,30 @@ type EventSummary = { id: Id; title: string; start_at: string | null; status: Ev
 
 export const getMyProfile = (writeCookies = false) =>
   call<Profile | null>("g1_get_profile", undefined, writeCookies);
-export const completeProfile = (nickname: string, birthDate: string, writeCookies = false) =>
-  call<Profile>("g1_complete_profile", { nickname, birth_date: birthDate }, writeCookies);
-export const updateMyProfile = (patch: MyProfilePatch, writeCookies = false) =>
-  call<Profile>("g1_update_profile", { patch }, writeCookies);
+export async function completeProfile(nickname: string, birthDate: string, writeCookies = false): Promise<Result<Profile>> {
+  const normalized = normalizeNickname(nickname);
+  if (!normalized) return failed("VALIDATION_ERROR");
+  return call<Profile>("g1_complete_profile", { nickname: normalized, birth_date: birthDate }, writeCookies);
+}
+
+export async function updateMyProfile(patch: MyProfilePatch, writeCookies = false): Promise<Result<Profile>> {
+  if (Object.hasOwn(patch, "nickname")) {
+    const nickname = normalizeNickname(patch.nickname);
+    if (!nickname) {
+      const profile = await getMyProfile(writeCookies);
+      if ("error" in profile) return profile;
+      if (!profile.data || typeof patch.nickname !== "string" || patch.nickname.trim() !== profile.data.nickname) {
+        return failed("VALIDATION_ERROR");
+      }
+      // Legacy nickname kept verbatim while saving other profile fields.
+      patch = { ...patch };
+      delete patch.nickname;
+    } else {
+      patch = { ...patch, nickname };
+    }
+  }
+  return call<Profile>("g1_update_profile", { patch }, writeCookies);
+}
 export const getMyBirthDate = (writeCookies = false) =>
   call<{ birth_date: string | null }>("g1_get_birth_date", undefined, writeCookies);
 export const correctMyBirthDate = (date: string, writeCookies = false) =>

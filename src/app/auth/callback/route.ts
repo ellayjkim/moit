@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     const target = new URL(profile?.birth_date
       ? destinationAfterAuth(returnPath, store.get(MODE_COOKIE)?.value)
       : "/auth/complete", origin);
-    if (!profile?.birth_date && returnPath) target.searchParams.set("returnTo", returnPath);
+    if (!profile?.birth_date && returnPath) target.searchParams.set("next", returnPath);
     return Response.redirect(target, 303);
   } catch {
     return new Response(null, { status: 503 });
