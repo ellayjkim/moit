@@ -107,9 +107,9 @@ export interface CommunityPostInput {
   body: string;
   /** 투표는 선택, 글당 최대 1개 */
   poll?: {
-    /** 1~100자 */
+    /** 1~60자 */
     question: string;
-    /** 2~6개, 각 1~40자, 단일 선택 */
+    /** 2~6개, 각 1~30자, 단일 선택 */
     options: string[];
     /** 지금보다 뒤 */
     closes_at: IsoTime;
