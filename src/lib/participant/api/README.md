@@ -7,6 +7,7 @@
 | `contract.ts` | 계약 타입 — Codex 공식 타입(`@/types/g1-contract`, `@/lib/organizer/ads`) 재수출 |
 | `codes.ts` | 카테고리 `day_hof/pub ↔ one_day_pub/university_pub`, 지역 코드, 안전한 링크 |
 | `live-mode.ts`, `live.ts` | 운영 데이터 스위치, 운영 조회(서버 전용) |
+| `p2-contract.ts` | **요청안** — 커뮤니티·번개팟·신고/차단·다녀왔어요에 화면이 받아야 할 서버 함수·DTO (Codex 확정 전) |
 | `map.ts` | `PublicEvent`(최종 DTO)·`EventCandidate → ParticipantEvent`, `AdSummary[] → BrandAd[]`, `MyProfile → Viewer`, 선호 양방향, 신청·관심, 신고 본문, 오류 코드 문구 |
 
 ## 데이터 스위치 (`live-mode.ts`)
