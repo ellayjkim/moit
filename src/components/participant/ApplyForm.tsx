@@ -7,7 +7,7 @@ import { submitApplication } from "@/lib/participant/applications/actions";
 /**
  * 참가 신청 확인 (UI_GUIDE 5.1).
  * 연령 제한 행사는 안내 3줄 확인 체크 전까지 버튼이 비활성이다.
- * 시연 중에는 서버 액션이 같은 판정으로 다시 확인해 시연 기록(쿠키)에 남긴다. 연동 후에는 Codex 신청 API(F4)로 바꾼다.
+ * 시연은 서버 액션이 같은 판정으로 다시 확인해 시연 기록(쿠키)에 남기고, 운영은 Codex submitApplication(F4)으로 제출한다.
  */
 export function ApplyForm({
   eventId,

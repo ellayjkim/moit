@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { isLiveData } from "@/lib/participant/api/live-mode";
@@ -14,7 +15,11 @@ export async function toggleFavorite(formData: FormData) {
   if (!persona.viewer) return;
   if (isLiveData()) {
     const saved = (persona.saved_event_ids ?? []).includes(eventId);
-    await setFavorite(eventId, !saved, true);
+    const result = await setFavorite(eventId, !saved, true);
+    // 실패해도 화면은 다시 읽은 실제 저장 상태를 보여 준다. 원인 확인용으로 코드만 남긴다(개인정보 없음).
+    if ("error" in result) console.warn(`[participant] setFavorite 실패: ${result.error.code}`);
+    // 시연은 쿠키를 바꿔 화면이 다시 그려지지만, 운영은 DB만 바뀌므로 직접 새로 그린다.
+    refresh();
     return;
   }
 
