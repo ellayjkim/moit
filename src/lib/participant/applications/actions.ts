@@ -20,13 +20,24 @@ async function writeChange(personaId: string, fn: (changes: DemoApplication[]) =
 }
 
 /**
- * 참가 신청 (Server Action, 시연용). 화면과 같은 F1 판정으로 다시 확인한다.
- * 운영 신청 제출(F4, 서버 재검증·정원 반영)은 공동 승인 뒤 연결한다. 그 전까지 운영 데이터에서는 받지 않는다.
+ * 운영 신청 제출 (F4). Codex submitApplication이 로그인·가입 완료·F1·정원·중복을 서버에서 다시 판정한다.
+ * 화면 판정은 참고용이라 여기서 다시 막지 않는다. 실패하면 오류 코드만 주소에 실어 상세로 돌려보낸다.
+ */
+async function submitLiveApplication(eventId: string, acknowledged: boolean): Promise<never> {
+  const { submitApplication: submit } = await import("@/lib/supabase/f1-server");
+  const result = await submit(eventId, acknowledged);
+  if ("data" in result) redirect(`/events/${eventId}?applied=1`);
+  redirect(`/events/${eventId}?apply_error=${result.error.code}`);
+}
+
+/**
+ * 참가 신청 (Server Action). 시연은 화면과 같은 F1 판정으로 다시 확인해 쿠키에 남기고,
+ * 운영은 Codex F4 서버 함수로 제출한다.
  */
 export async function submitApplication(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   if (!ID.test(eventId)) redirect("/home");
-  if (isLiveData()) redirect(`/events/${eventId}`);
+  if (isLiveData()) return submitLiveApplication(eventId, formData.get("ack") === "on");
   const [persona, view, mine] = await Promise.all([getDemoPersona(), loadEventDetail(eventId), getMyApplications()]);
   if (!persona.viewer || !view) redirect(`/events/${eventId}`);
   const action = view.action;

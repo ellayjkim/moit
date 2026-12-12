@@ -237,6 +237,11 @@ const ERROR_TEXT: Record<ErrorCode, string> = {
   INTERNAL_ERROR: "잠시 후 다시 시도해 주세요.",
 };
 
+/** 주소(searchParams)로 돌아온 오류 코드를 알려진 코드만 받아들인다. */
+export function parseErrorCode(value: unknown): ErrorCode | null {
+  return typeof value === "string" && Object.hasOwn(ERROR_TEXT, value) ? (value as ErrorCode) : null;
+}
+
 export function errorText(code: ErrorCode): string {
   return ERROR_TEXT[code] ?? ERROR_TEXT.INTERNAL_ERROR;
 }

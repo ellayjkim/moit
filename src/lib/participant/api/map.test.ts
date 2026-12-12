@@ -15,6 +15,7 @@ import {
   applicationsToDemo,
   eventFromRecord,
   errorText,
+  parseErrorCode,
   eventFromPublic,
   eventFromCandidate,
   preferencesFromApi,
@@ -153,6 +154,10 @@ describe("운영 API 어댑터", () => {
     expect(unwrap({ data: 1 })).toEqual({ ok: true, data: 1 });
     expect(unwrap({ error: { code: "CAPACITY_FULL", message: "full" } })).toEqual({ ok: false, code: "CAPACITY_FULL", text: "정원이 다 찼어요." });
     expect(errorText("NOT_OPEN_YET")).toBe("아직 신청 기간이 아니에요.");
+    expect(parseErrorCode("CAPACITY_FULL")).toBe("CAPACITY_FULL");
+    expect(parseErrorCode("toString")).toBeNull();
+    expect(parseErrorCode(["CAPACITY_FULL"])).toBeNull();
+    expect(parseErrorCode(undefined)).toBeNull();
   });
 });
 
@@ -193,12 +198,12 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
     expect(buildEventDetailView(eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [] })), null, NOW)).not.toBeNull();
   });
 
-  it("운영 행사: 서버 접수 가능 여부를 쓰고, 신청 제출(F4)은 닫고, 로그인은 /auth/login", () => {
+  it("운영 행사: 서버 접수 가능 여부를 쓰고, 신청은 /apply 화면, 로그인은 /auth/login", () => {
     const open = eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [] }));
     expect(open.live).toEqual({ availability: "available" });
     const view = buildEventDetailView(open, DEMO_PERSONAS[1].viewer, NOW);
-    expect(view?.action.enabled).toBe(false);
-    expect(view?.action.href).toBeUndefined();
+    // 이 시연 행사는 신청 기간 정보가 없어 '확인 필요' — 운영이라고 따로 막지 않고 화면 판정 그대로 둔다.
+    expect(view?.action.kind).toBe("check_needed");
 
     const closed = eventFromPublic(dto({ eligibility_result: "eligible", eligibility_reasons: [], availability: "unavailable" }));
     expect(buildEventDetailView(closed, DEMO_PERSONAS[1].viewer, NOW)?.action).toMatchObject({ kind: "unavailable", enabled: false });
@@ -208,7 +213,7 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
     expect(linkAction(login, "/events/x/apply", false).href).toBeUndefined();
     const apply = { kind: "apply", label: "참가 신청하기", enabled: true } as const;
     expect(linkAction(apply, "/events/x/apply", false)).toMatchObject({ enabled: true, href: "/events/x/apply" });
-    expect(linkAction(apply, "/events/x/apply", true)).toMatchObject({ enabled: false });
+    expect(linkAction(apply, "/events/x/apply", true)).toMatchObject({ enabled: true, href: "/events/x/apply" });
   });
 
   it("내 신청: 취소에 쓸 신청 ID를 함께 들고 있다", () => {

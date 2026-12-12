@@ -12,6 +12,7 @@ import { DetailTopBar, ShareButton } from "@/components/participant/DetailTopBar
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { EventDetailView } from "@/lib/participant/events/build-detail";
 import { isLiveData, PAUSED_TEXT } from "@/lib/participant/api/live-mode";
+import { errorText, parseErrorCode } from "@/lib/participant/api/map";
 import { loadChatPreview } from "@/lib/participant/chat/load-chat";
 import { loadEventDetail } from "@/lib/participant/events/load-detail";
 import { MyApplicationButton } from "@/components/participant/MyApplicationButton";
@@ -49,9 +50,15 @@ async function DetailContent({ params, searchParams }: Pick<PageProps<"/events/[
     getDemoPersona(),
   ]);
   if (!view) notFound();
+  const applyError = parseErrorCode(sp.apply_error);
 
   return (
     <>
+    {applyError && (
+      <p role="alert" className="mx-auto mt-3 w-[calc(100%-2rem)] max-w-[960px] rounded-button bg-danger-bg px-3.5 py-3 text-sm font-semibold text-danger lg:mt-6 lg:w-[calc(100%-3rem)]">
+        신청하지 못했어요. {errorText(applyError)}
+      </p>
+    )}
     {sp.applied && view.myApplication && (
       <p role="status" className="mx-auto mt-3 w-[calc(100%-2rem)] max-w-[960px] rounded-button bg-charcoal px-3.5 py-3 text-sm font-semibold text-surface lg:mt-6 lg:w-[calc(100%-3rem)]">
         참가 신청이 완료됐어요. 주최자가 확인하면 마이 &gt; 참가 신청 내역에서 결과를 볼 수 있어요.

@@ -67,12 +67,11 @@ export interface EventDetailView {
  * isLoggedIn은 신청 버튼 문구(로그인하기 등)에만 쓴다.
  */
 /**
- * 신청 버튼에 이동 주소를 붙인다. 운영 행사(live)는 로그인 화면(Codex /auth/login)으로 보내고,
- * 운영 신청 제출(F4)은 공동 승인 전까지 열지 않는다(DEVELOPMENT_RULES, Codex 2026-12-07 회신).
+ * 신청 버튼에 이동 주소를 붙인다. 로그인이 필요하면 운영 행사(live)는 로그인 화면(Codex /auth/login)으로 보낸다.
+ * 신청 제출은 시연·운영 모두 /apply 화면을 거친다. 운영 제출은 Codex submitApplication(F4)이 서버에서 다시 판정한다.
  */
 export function linkAction(action: ApplyAction, applyHref: string, live: boolean): ApplyAction {
   const applying = action.kind === "apply" || action.kind === "conditional_apply";
-  if (live && applying) return { kind: "unavailable", label: "모잇 신청은 준비 중이에요", enabled: false };
   if (applying) return { ...action, href: applyHref };
   if (live && action.kind === "login") return { ...action, href: loginHref(applyHref.replace(/\/apply$/, "")) };
   return action;
