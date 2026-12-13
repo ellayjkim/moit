@@ -22,7 +22,7 @@
 | votePoll | pollId, optionId 또는 null | PollDto |
 | closePoll | pollId | PollDto |
 | listPollResponses | pollId | PollResponseDto[] |
-| listMyCommunityActivity | 없음 | MyCommunityActivityDto |
+| listMyCommunityActivity | 없음 | MyCommunityActivityDto · posts, comments, voted_posts |
 | listEventMessages | eventId, P2Query? | EventMessagesDto |
 | sendEventMessage | eventId, body | EventMessageDto |
 | deleteEventMessage | messageId | {id} |
@@ -41,6 +41,7 @@
 - 채팅 첫 조회는 최신 메시지 최대 30개를 오래된 순으로 반환한다. 새 메시지 재조회에는 이전 `resume_cursor`를 `cursor`로 보내고 `has_more`가 꺼질 때까지 이어 읽는다. 삭제·신고·모드 전환·재연결 때는 최신 스냅샷도 다시 읽어 과거 본문을 제거한다. 메시지 ID로 중복을 제거한다.
 - 숨김·삭제 또는 신고한 댓글과 메시지의 `body`가 null일 수 있다. 운영 알림에는 본문·작성자 ID·원본 내용이 없다. 본인 차단 목록의 제한된 `blocked_user_id`는 해제에만 사용한다.
 - 투표 응답 전 작성자가 제한된 닉네임·선택을 조회할 수 있음을 표시한다. 집계 비율은 투표 수를 이용해 계산한다. 응답 0건은 0%.
+- `voted_posts`는 현재 본인 투표가 남아 있는 글을 최근 응답·변경 순으로 최대 100개 반환한다. 각 행은 글 ID·제목·카테고리·작성 시각과 `poll: { open, total_votes, my_option_id }`를 제공한다. 마감된 투표도 포함하고, 취소한 투표와 삭제·숨김·차단·본인 신고로 접근할 수 없는 글은 제외한다. 다른 사람의 개별 응답은 포함하지 않는다. 신규 RPC 마이그레이션은 `20261213000200_p2_voted_activity.sql`이다.
 - 공개 커뮤니티 세 읽기는 로그인 없이 소비할 수 있다. 나머지는 완료 프로필이 필요하고, 일부는 작성자 또는 운영자 권한이 필요하다. 대화방은 신청 여부와 무관하며 취소·비공개·정지는 닫는다. 기존 G1의 법정 연령 관련 채팅방 제한을 유지한다.
 - 다녀왔어요는 내부 신청·출석 집계와 분리한다. 본인 기록 목록 응답은 행사 요약을 포함하지 않으므로 제한된 행사 조회와 결합한다.
 

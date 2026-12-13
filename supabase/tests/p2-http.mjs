@@ -116,6 +116,38 @@ test("P2 live-only API against real Supabase and Next.js", { timeout: 90000 }, a
     assert.equal(ok(await p2(a, "comments", { id: post })).items.find(x => x.id === thirdComment.id).body, null);
   });
 
+  await t.test("my voted posts are scoped, ordered, and filtered on deletion, block and cancellation", async () => {
+    const make = async (client, title) => {
+      const { id } = ok(await p2(client, "create_post", {
+        category: "planning", title, body: "fixture",
+        poll: { question: "Choose", options: ["One", "Two"], closes_at: iso(2) },
+      }));
+      return ok(await p2(client, "post", { id }));
+    };
+    const firstPost = await make(b, "First activity " + suffix);
+    const secondPost = await make(c, "Second activity " + suffix);
+    const voterActivity = async (client) => ok(await client.rpc("p2_my_community_activity")).voted_posts;
+    const cast = (item, index) => p2(a, "poll_vote", { id: item.poll.id, option_id: item.poll.options[index].id });
+    ok(await cast(firstPost, 0));
+    ok(await cast(secondPost, 0));
+    assert.deepEqual((await voterActivity(a)).map(item => item.id), [secondPost.id, firstPost.id]);
+    ok(await cast(firstPost, 1));
+    const updated = await voterActivity(a);
+    assert.deepEqual(updated.map(item => item.id), [firstPost.id, secondPost.id]);
+    assert.deepEqual(updated[0].poll, { open: true, total_votes: 1, my_option_id: firstPost.poll.options[1].id });
+    assert.deepEqual(await voterActivity(b), []);
+    ok(await p2(b, "poll_close", { id: firstPost.poll.id }));
+    assert.equal((await voterActivity(a))[0].poll.open, false);
+    const block = ok(await p2(a, "block_author", { id: firstPost.id, target_type: "community_post" }));
+    assert.deepEqual((await voterActivity(a)).map(item => item.id), [secondPost.id]);
+    ok(await p2(a, "unblock", { id: block.blocked_user_id }));
+    ok(await p2(a, "poll_vote", { id: secondPost.poll.id, option_id: null }));
+    assert.deepEqual((await voterActivity(a)).map(item => item.id), [firstPost.id]);
+    ok(await p2(b, "delete_post", { id: firstPost.id }));
+    assert.deepEqual(await voterActivity(a), []);
+    assert.ok((await guest.rpc("p2_my_community_activity")).error);
+  });
+
   const transition = async (client, id, action) => ok(await client.rpc("g1_transition_event", { event_id: id, action }));
   async function published(start, end) {
     const id = ok(await a.rpc("g1_save_event_draft", { event_id: null, patch: {
