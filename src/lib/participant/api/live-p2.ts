@@ -121,7 +121,10 @@ export async function loadLiveEditablePost(postId: string) {
   };
 }
 
-/** 마이 > 내 커뮤니티 활동. 서버가 내 투표 목록은 주지 않아 votes는 비운다. 실패하면 null */
+/**
+ * 마이 > 내 커뮤니티 활동. 실패하면 null.
+ * 참여한 투표는 서버가 고른 선택지 id만 주므로, 글 상세에서 선택지 이름을 찾는다(못 찾으면 '참여함').
+ */
 export async function loadLiveMyActivity() {
   await connection();
   const { listMyCommunityActivity } = await p2();
@@ -131,6 +134,8 @@ export async function loadLiveMyActivity() {
     return null;
   }
   const now = Date.now();
+  const voted = res.data.voted_posts ?? [];
+  const details = await Promise.all(voted.map((v) => getPost(v.id)));
   return {
     posts: res.data.posts.map((p) => ({
       id: p.id,
@@ -148,7 +153,13 @@ export async function loadLiveMyActivity() {
       body: c.body,
       timeText: formatRelative(c.created_at, now),
     })),
-    votes: [],
+    votes: voted.map((v, i) => ({
+      postId: v.id,
+      href: `/community/${v.id}`,
+      postTitle: v.title,
+      choice: details[i]?.poll?.options.find((o) => o.id === v.poll.my_option_id)?.label ?? "참여함",
+      open: v.poll.open,
+    })),
   };
 }
 

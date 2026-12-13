@@ -8,11 +8,14 @@ import { fromApiCategory, safeUrl, toApiCategory } from "./codes";
 import type { AdSummary, EventCandidate, MyProfile, PublicEvent } from "./contract";
 import { judgeEvent } from "@/lib/participant/events/judge";
 import { buildMeView } from "@/lib/participant/me/build-me";
+import { buildCalendarView, parseCalendarQuery } from "@/lib/participant/calendar/build-calendar";
+import { toKstDate } from "@/lib/shared/event-state";
 import { buildEventDetailView, linkAction } from "@/lib/participant/events/build-detail";
 import {
   adsFromApi,
   applicationsFromApi,
   applicationsToDemo,
+  eventFromFavorite,
   eventFromRecord,
   errorText,
   parseErrorCode,
@@ -245,6 +248,16 @@ describe("최종 공개 DTO·광고 (운영 연동 준비)", () => {
     if (me.kind !== "member") throw new Error("member");
     const item = [...me.applications.upcoming, ...me.applications.past].find((i) => i.eventId === "ev-2");
     expect(item).toMatchObject({ href: null, note: "주최자가 행사 정보를 고치는 중이에요", canCancel: true });
+  });
+
+  it("종료돼 공개 조회에서 빠진 관심 저장 행사: 기록 전용으로 만들고 캘린더에서 다녀왔어요를 남길 수 있다", () => {
+    const start = new Date(NOW - 2 * 86_400_000).toISOString();
+    const day = toKstDate(NOW - 2 * 86_400_000);
+    const e = eventFromFavorite({ event_id: "ev-3", created_at: "2026-12-01T00:00:00Z", event: { id: "ev-3", title: "끝난 저장 행사", start_at: start, status: "ended" } });
+    expect(e).toMatchObject({ id: "ev-3", status: "ended", record_only: { visibility: "unavailable" } });
+    const cal = buildCalendarView({ ...DEMO_PERSONAS[1], applications: [] }, [e], parseCalendarQuery({ month: day.slice(0, 7), date: day }, NOW), NOW, ["ev-3"], []);
+    const item = cal.kind === "member" ? cal.cards.find((c) => c.eventId === "ev-3") : undefined;
+    expect(item).toMatchObject({ href: null, attendance: "not_attended" });
   });
 
   it("광고: 끝난 광고·안전하지 않은 링크는 빼고, 이미지 배너로 바꾼다", () => {

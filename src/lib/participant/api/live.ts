@@ -5,8 +5,8 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { DEFAULT_PERSONA, type DemoPersona } from "@/lib/participant/demo/personas";
 import type { BrandAd, ParticipantEvent } from "@/lib/participant/events/types";
-import type { ApplicationRecord } from "./contract";
-import { adsFromApi, applicationsToDemo, eventFromRecord, eventFromPublic, favoriteIdsFromApi, preferencesFromApi, viewerFromProfile } from "./map";
+import type { ApplicationRecord, Favorite } from "./contract";
+import { adsFromApi, applicationsToDemo, eventFromFavorite, eventFromRecord, eventFromPublic, favoriteIdsFromApi, preferencesFromApi, viewerFromProfile } from "./map";
 
 /** 한 번에 끝까지 읽되, 서버 응답 이상으로 무한히 돌지 않게 막는다 */
 const MAX_PAGES = 50;
@@ -61,9 +61,11 @@ type LiveAccount = {
   persona: DemoPersona;
   /** 내 신청 원본 (공개 조회에 없는 행사 요약 보강용) */
   records: ApplicationRecord[];
+  /** 내 관심 저장 원본 (종료·비공개로 공개 조회에서 빠진 행사 요약 보강용 — 다녀왔어요) */
+  favorites: Favorite[];
 };
 
-const ANON: LiveAccount = { persona: DEFAULT_PERSONA, records: [] };
+const ANON: LiveAccount = { persona: DEFAULT_PERSONA, records: [], favorites: [] };
 
 /**
  * 로그인 이용자 (시연용 이용자와 같은 모양). 세션이 없거나, 가입(닉네임·생년월일)을 마치지 않았거나,
@@ -101,6 +103,7 @@ const loadLiveAccount = cache(async (): Promise<LiveAccount> => {
       saved_event_ids: "data" in favorites ? favoriteIdsFromApi(favorites.data) : [],
     },
     records,
+    favorites: "data" in favorites ? favorites.data : [],
   };
 });
 
@@ -108,10 +111,11 @@ export async function loadLivePersona(): Promise<DemoPersona> {
   return (await loadLiveAccount()).persona;
 }
 
-/** 내 기록용 행사: 공개 행사 + 공개 조회에 없는 내 신청 행사(요약만, 기록 전용) */
+/** 내 기록용 행사: 공개 행사 + 공개 조회에 없는 내 신청·관심 저장 행사(요약만, 기록 전용) */
 export async function loadLiveRecordEvents(): Promise<ParticipantEvent[]> {
-  const [events, { records }] = await Promise.all([loadLiveEvents(), loadLiveAccount()]);
+  const [events, { records, favorites }] = await Promise.all([loadLiveEvents(), loadLiveAccount()]);
   const known = new Set(events.map((e) => e.id));
   const extra = records.filter((r) => !known.has(r.event_id) && known.add(r.event_id)).map(eventFromRecord);
-  return [...events, ...extra];
+  const saved = favorites.filter((f) => !known.has(f.event_id) && known.add(f.event_id)).map(eventFromFavorite);
+  return [...events, ...extra, ...saved];
 }

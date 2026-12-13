@@ -28,10 +28,15 @@ export function parseAttendanceStore(raw: string | undefined): AttendanceStore {
 
 type AttendanceEvent = { status: string; ended_at: string | null };
 
-/** 새로 기록할 수 있는 행사: 취소되지 않았고, 주최자가 실제 종료 처리한(ended_at이 지난) 행사. 시작만 한 행사는 안 된다. */
+/**
+ * 새로 기록할 수 있는 행사: 취소되지 않았고, 주최자가 실제 종료 처리한(ended_at이 지난) 행사. 시작만 한 행사는 안 된다.
+ * 종료 뒤 공개 조회에서 빠져 요약(기록 전용)만 남은 행사는 ended_at이 없으므로 서버 상태 `ended`로 본다.
+ */
 export function canMarkAttended(event: AttendanceEvent, now: number): boolean {
+  if (event.status === "canceled") return false;
   const ended = toMs(event.ended_at);
-  return event.status !== "canceled" && ended !== null && ended <= now;
+  if (ended === null) return event.status === "ended";
+  return ended <= now;
 }
 
 /** 이미 남긴 기록을 보여 줄 행사: 지금 기록할 수 있는 행사 + 기록 뒤 취소된 행사(기록은 남고 해제만 가능) */

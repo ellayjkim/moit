@@ -155,7 +155,15 @@ export function applicationsFromApi(records: readonly ApplicationRecord[]): MyAp
  * 나머지 조건은 모름으로 둔다. 상세 링크·판정에는 쓰지 않는다.
  */
 export function eventFromRecord(r: ApplicationRecord): ParticipantEvent {
-  const e = r.event;
+  return eventFromSummary(r.event);
+}
+
+/** 관심 저장한 행사 중 공개 조회에 없는 것(종료·비공개) → 기록 전용. 저장 응답에는 공개 상태가 없어 unavailable로 둔다. */
+export function eventFromFavorite(f: Favorite): ParticipantEvent {
+  return eventFromSummary({ ...f.event, visibility: "unavailable" });
+}
+
+function eventFromSummary(e: ApplicationRecord["event"]): ParticipantEvent {
   return {
     id: e.id,
     title: e.title,

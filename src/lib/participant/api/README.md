@@ -18,7 +18,7 @@
 - 시연 모드(Preview·로컬)는 지금처럼 시연 데이터·시연용 이용자. Supabase 미설정이면 시연 행사만 보이고 비로그인(기존 동작).
 - 운영 조회는 서버 함수 직접 호출(HTTP 아님): `@/lib/supabase/f1-server`, `@/lib/supabase/g1`, `@/lib/organizer/ads`. 서버 컴포넌트는 읽기 모드(`writeCookies=false`), 쓰기는 Server Action에서 `true`.
 
-## 연결 상태 (2026-12-13, Codex 원격 9568b0f + P2 9fc10a3 기준)
+## 연결 상태 (2026-12-13, Codex 원격 9568b0f + P2 9fc10a3·2688e5b 기준)
 
 | 화면 데이터 | 시연 | 운영 (`isLiveData`) |
 |---|---|---|
@@ -35,7 +35,8 @@
 | 커뮤니티 글·투표·댓글 | 쿠키 | `@/lib/supabase/p2` 목록·상세·댓글(커서 끝까지) → `p2-map` ✅ |
 | 번개팟 | 쿠키, 10초 새로고침 | `listEventMessages` 최신 30개 + `subscribeEventMessages` 알림 시 다시 읽기 ✅ |
 | 신고·차단·차단 목록 | 쿠키 | `report`·`blockAuthorOf`·`listMyBlocks`·`unblock` ✅ |
-| 다녀왔어요 | 쿠키 | `listMyAttendances`·`setAttendance` ✅ |
+| 다녀왔어요 | 쿠키 | `listMyAttendances`·`setAttendance` ✅ — 종료 뒤 공개 조회에서 빠진 신청·관심 저장 행사도 요약(기록 전용)으로 캘린더에 남겨 기록할 수 있다 |
+| 마이 > 참여한 투표 | 쿠키 | `listMyCommunityActivity().voted_posts`, 선택지 이름은 글 상세에서 찾음 ✅ |
 
 ## 서버 F1 판정
 
