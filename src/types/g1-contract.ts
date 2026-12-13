@@ -32,7 +32,7 @@ export type ErrorCode =
   | "MANUALLY_CLOSED" | "DEADLINE_PASSED" | "NOT_OPEN_YET" | "AGE_NOTICE_REQUIRED"
   | "CHAT_READ_ONLY" | "INTERNAL_ERROR";
 
-export type Result<T> = { data: T } | { error: { code: ErrorCode; message: string } };
+export type Result<T, Code extends string = ErrorCode> = { data: T } | { error: { code: Code; message: string } };
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export interface UniversityRef {
