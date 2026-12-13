@@ -18,7 +18,7 @@
 - 시연 모드(Preview·로컬)는 지금처럼 시연 데이터·시연용 이용자. Supabase 미설정이면 시연 행사만 보이고 비로그인(기존 동작).
 - 운영 조회는 서버 함수 직접 호출(HTTP 아님): `@/lib/supabase/f1-server`, `@/lib/supabase/g1`, `@/lib/organizer/ads`. 서버 컴포넌트는 읽기 모드(`writeCookies=false`), 쓰기는 Server Action에서 `true`.
 
-## 연결 상태 (2026-12-07, Codex 원격 9568b0f 기준)
+## 연결 상태 (2026-12-13, Codex 원격 9568b0f + P2 9fc10a3 기준)
 
 | 화면 데이터 | 시연 | 운영 (`isLiveData`) |
 |---|---|---|
@@ -29,7 +29,7 @@
 | 맞춤 조건 | 쿠키 | `updateMyProfile(preferencesToApi(..))` ✅ |
 | 프로필 편집 | 쿠키 | `updateMyProfile`(닉네임·학교·학적) + `correctMyBirthDate` ✅ |
 | 내 신청·취소 | 쿠키, 행사 ID | `listMyApplications` / `manageApplication(신청ID,"cancel")` ✅ |
-| 신청 제출(F4) | 쿠키 | `submitApplication(행사ID, 연령안내확인)` → 성공 `?applied=1`, 실패 `?apply_error=<코드>` 안내 (Codex 승인 대기) |
+| 신청 제출(F4) | 쿠키 | `submitApplication(행사ID, 연령안내확인)` → 성공 `?applied=1`, 실패 `?apply_error=<코드>` 안내 ✅ (Codex 격리 환경 신청·권한·동시성 테스트 통과, 공유 테스트 행사로 화면 확인 대기) |
 | 관심 저장 | 쿠키 | `listFavorites` / `setFavorite` ✅ |
 | 로그인 버튼 | 비활성 | `/auth/login?next=<돌아올 경로>` ✅ |
 | 커뮤니티 글·투표·댓글 | 쿠키 | `@/lib/supabase/p2` 목록·상세·댓글(커서 끝까지) → `p2-map` ✅ |
@@ -46,6 +46,6 @@
 ## 남은 확인
 
 - 신청했지만 비공개·검수 중·취소로 바뀐 행사는 신청 응답의 `event` 요약으로 기록 전용 행사(`record_only`)를 만든다. 상세 링크 없이 마이·캘린더에만 보인다.
-- 운영 데이터에서는 시연 안내(`showsDemoNotice`)와 시연 전용 '되돌리기'·'다녀왔어요'를 숨긴다.
+- 운영 데이터에서는 시연 안내(`showsDemoNotice`)와 시연 전용 '되돌리기'를 숨긴다. '다녀왔어요'는 운영에서 `setAttendance`로 쓴다.
 - P2(커뮤니티·번개팟·신고/차단·다녀왔어요)는 Codex `@/lib/supabase/p2`(2026-12-13, `docs/P2_BACKEND_HANDOFF.md`)에 연결했다. 차단·신고 거르기와 쓰기 가능 여부는 서버가 판단하고, 화면은 `p2-map.ts`로 시연과 같은 모양으로 그린다. 운영 '내 것'은 `LIVE_ME`.
 - 가입을 마치지 않은 로그인(`profile_complete=false`)은 비로그인으로 보인다. 로그인하기 → Codex 가입 완료 흐름으로 이어지는지 통합 테스트에서 확인.
