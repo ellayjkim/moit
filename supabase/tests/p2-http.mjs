@@ -214,7 +214,9 @@ test("P2 live-only API against real Supabase and Next.js", { timeout: 90000 }, a
       let buffer = "";
       async function wait(kind) {
         while (!buffer.includes("event: " + kind + "\n")) {
-          const part = await stream.read();
+          const part = await stream.read().catch((cause) => {
+            throw new Error("Stream interrupted before " + kind + " (" + [...buffer.matchAll(/^event: ([a-z]+)$/gm)].map((match) => match[1]).join(",") + ")", { cause });
+          });
           if (part.done) throw new Error("Stream closed before " + kind + " (" + [...buffer.matchAll(/^event: ([a-z]+)$/gm)].map(match => match[1]).join(",") + ")");
           buffer += decoder.decode(part.value, { stream: true });
         }
