@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createServerClient } from "@supabase/ssr";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 vi.mock("@supabase/ssr", () => ({ createServerClient: vi.fn() }));
 
@@ -20,6 +20,16 @@ const requestWith = (cookie: string) =>
   new NextRequest("https://moit.example/organizer", { headers: { cookie } });
 
 describe("session refresh proxy", () => {
+  it("matches and denies internal original files even when the route has a file extension", async () => {
+    const url = "https://moit.example/api/participant/internal-posters/sheet-0123456789.jpg";
+    expect(config.matcher).toContain("/api/participant/internal-posters/:path*");
+    vi.stubEnv("MOIT_INTERNAL_DATA", "true");
+    const response = await proxy(new NextRequest(url, { headers: { cookie: "moit-auth-session=fake" } }));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(createServerClient).not.toHaveBeenCalled();
+  });
+
   it("does not create a session from a demo or PKCE cookie", async () => {
     const response = await proxy(requestWith("moit-demo-persona=demo; moit-auth-session-code-verifier=pkce"));
     expect(createServerClient).not.toHaveBeenCalled();

@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authCookies, sessionCookieName } from "@/lib/supabase/auth-policy";
 
 export async function proxy(request: NextRequest) {
+  // Internal originals stay closed until the team defines request-level internal access.
+  if (request.nextUrl.pathname.startsWith("/api/participant/internal-posters/")) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const responseCookies = NextResponse.next();
@@ -38,6 +42,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/participant/internal-posters/:path*",
     "/((?!auth/(?:github|callback|logout)(?:/|$)|_next/|favicon.ico|.*\\.[^/]+$).*)",
   ],
 };
