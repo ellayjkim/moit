@@ -12,6 +12,8 @@ export interface ResolvedTarget {
   preview: string;
   /** 신고 후 돌아갈 화면 (대상에서 만들고 입력값은 쓰지 않는다) */
   backHref: string;
+  /** 운영: 서버가 알려 준 '내가 이미 신고함' */
+  reportedByMe?: boolean;
 }
 
 /**

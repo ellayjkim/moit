@@ -35,7 +35,7 @@ async function ReportContent({ searchParams }: Pick<PageProps<"/report">, "searc
   if (!target) return <Notice back="/community" text="신고할 내용을 찾을 수 없어요. 이미 삭제됐을 수 있어요." />;
   if (!persona.viewer) return <Notice back={target.backHref} text="로그인하면 신고할 수 있어요." />;
   if (target.author === persona.nickname) return <Notice back={target.backHref} text="내가 쓴 내용은 신고할 수 없어요." />;
-  if (safety.reports.some((r) => r.target === target.target)) {
+  if (target.reportedByMe || safety.reports.some((r) => r.target === target.target)) {
     return <Notice back={target.backHref} text="이미 신고한 내용이에요. 운영자가 확인할게요." />;
   }
 

@@ -10,17 +10,28 @@ import { getChatStore, writeChatStore } from "./source";
 import { addMessage, deleteMessage } from "./store";
 
 const EVENT_ID = /^[a-z0-9-]{1,80}$/;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+const p2 = () => import("@/lib/supabase/p2");
 
 /**
- * 번개팟 메시지 보내기 (Server Action, 시연용). 화면과 같은 규칙으로 다시 확인한다:
+ * 번개팟 메시지 보내기 (Server Action). 시연은 화면과 같은 규칙으로 다시 확인한다:
  * 로그인, 볼 수 있는 행사(주류 기준 미충족 숨김 제외), 쓰기 가능한 상태(취소·종료 후 읽기 전용 제외), 500자.
- * 연동 후에는 POST /api/shared/events/:id/messages 로 바꾼다.
+ * 운영은 Codex sendEventMessage가 같은 규칙을 서버에서 판단한다.
  */
 export async function sendChatMessage(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   if (!EVENT_ID.test(eventId)) redirect("/home");
-  if (isLiveData()) redirect(`/events/${eventId}/chat`); // 서버 API 전 — 운영에서는 쓰지 않는다
   const body = String(formData.get("body") ?? "");
+  if (isLiveData()) {
+    // 로그인·권한·읽기 전용·도배 제한은 서버(sendEventMessage)가 판단한다
+    if (validateMessage(body) === null) {
+      const { sendEventMessage } = await p2();
+      const res = await sendEventMessage(eventId, body.trim());
+      if ("error" in res) redirect(`/events/${eventId}/chat?error=${res.error.code}`);
+    }
+    redirect(`/events/${eventId}/chat`);
+  }
   const [persona, chat] = await Promise.all([getDemoPersona(), loadChat(eventId)]);
   if (!chat) redirect("/home");
   if (persona.viewer && persona.nickname && chat.view.loggedIn && chat.view.inputNotice === null && validateMessage(body) === null) {
@@ -45,7 +56,14 @@ export async function deleteChatMessage(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   const messageId = String(formData.get("messageId") ?? "");
   if (!EVENT_ID.test(eventId)) redirect("/home");
-  if (isLiveData()) redirect(`/events/${eventId}/chat`);
+  if (isLiveData()) {
+    if (UUID.test(messageId)) {
+      const { deleteEventMessage } = await p2();
+      const res = await deleteEventMessage(messageId);
+      if ("error" in res) redirect(`/events/${eventId}/chat?error=${res.error.code}`);
+    }
+    redirect(`/events/${eventId}/chat`);
+  }
   const persona = await getDemoPersona();
   const store = await getChatStore();
   if (persona.viewer && store.messages.some((m) => m.id === messageId && m.persona === persona.id && m.event === eventId)) {

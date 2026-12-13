@@ -2,6 +2,7 @@
 import type { DemoApplication, SavedPreferences } from "@/lib/participant/demo/personas";
 import type { BrandAd, ParticipantEvent, PosterView } from "@/lib/participant/events/types";
 import type { ReportReason } from "@/lib/participant/safety/store";
+import type { P2ErrorCode } from "./p2-contract";
 import type { Viewer } from "@/lib/shared/eligibility/types";
 import { fromApiCategory, fromApiRegion, safeUrl, toApiCategory } from "./codes";
 import type {
@@ -218,7 +219,7 @@ export function reportBodyFrom(target: string, reason: ReportReason, detail?: st
 }
 
 /** 오류 코드 → 이용자 안내 문구 (메시지가 아니라 코드로 분기한다) */
-const ERROR_TEXT: Record<ErrorCode, string> = {
+const ERROR_TEXT: Record<ErrorCode | P2ErrorCode, string> = {
   VALIDATION_ERROR: "입력한 내용을 다시 확인해 주세요.",
   UNAUTHENTICATED: "로그인이 필요해요.",
   FORBIDDEN: "이 작업을 할 수 있는 권한이 없어요.",
@@ -235,14 +236,17 @@ const ERROR_TEXT: Record<ErrorCode, string> = {
   AGE_NOTICE_REQUIRED: "현장 신분증 확인 안내에 동의해 주세요.",
   CHAT_READ_ONLY: "지금은 메시지를 쓸 수 없어요.",
   INTERNAL_ERROR: "잠시 후 다시 시도해 주세요.",
+  POLL_CLOSED: "투표가 마감됐어요.",
+  POLL_LOCKED: "응답이 있는 투표의 질문과 선택지는 바꿀 수 없어요.",
+  RATE_LIMITED: "너무 빨리 보냈어요. 잠시 후 다시 시도해 주세요.",
 };
 
 /** 주소(searchParams)로 돌아온 오류 코드를 알려진 코드만 받아들인다. */
-export function parseErrorCode(value: unknown): ErrorCode | null {
-  return typeof value === "string" && Object.hasOwn(ERROR_TEXT, value) ? (value as ErrorCode) : null;
+export function parseErrorCode(value: unknown): ErrorCode | P2ErrorCode | null {
+  return typeof value === "string" && Object.hasOwn(ERROR_TEXT, value) ? (value as ErrorCode | P2ErrorCode) : null;
 }
 
-export function errorText(code: ErrorCode): string {
+export function errorText(code: ErrorCode | P2ErrorCode): string {
   return ERROR_TEXT[code] ?? ERROR_TEXT.INTERNAL_ERROR;
 }
 

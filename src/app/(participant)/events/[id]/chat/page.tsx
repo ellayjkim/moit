@@ -1,4 +1,5 @@
 import { isLiveData, loginHref, showsDemoNotice } from "@/lib/participant/api/live-mode";
+import { errorText, parseErrorCode } from "@/lib/participant/api/map";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +33,14 @@ async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id
   const chat = await loadChat(id);
   if (!chat) notFound();
   const { view, nickname, blockedCount } = chat;
-  const notice = sp.reported ? "신고가 접수됐어요. 운영자가 확인할게요." : sp.blocked ? "차단했어요. 이 사용자의 메시지는 더 이상 보이지 않아요." : null;
+  const actionError = parseErrorCode(sp.error);
+  const notice = actionError
+    ? `보내지 못했어요. ${errorText(actionError)}`
+    : sp.reported
+      ? "신고가 접수됐어요. 운영자가 확인할게요."
+      : sp.blocked
+        ? "차단했어요. 이 사용자의 메시지는 더 이상 보이지 않아요."
+        : null;
 
   return (
     <>
@@ -80,6 +88,7 @@ async function ChatContent({ params, searchParams }: Pick<PageProps<"/events/[id
             nickname={nickname}
             presentation={!showsDemoNotice()}
             notice={notice}
+            live={isLiveData()}
             blockedCount={blockedCount}
           />
         )}

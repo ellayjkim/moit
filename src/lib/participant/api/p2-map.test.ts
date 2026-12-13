@@ -19,7 +19,7 @@ const iso = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOStr
 const author = (nickname: string, mine = false) => ({ nickname, verified_student: false, mine });
 
 function comment(id: string, patch: Partial<CommentDto> = {}): CommentDto {
-  return { id, author: author("댓글러"), body: "좋아요", state: "visible", reported_by_me: false, created_at: iso(10), ...patch };
+  return { id, author: author("댓글러"), body: "좋아요", state: "visible", reported_by_me: false, created_at: iso(10), edited_at: null, ...patch };
 }
 
 function postDto(patch: Partial<CommunityPostDto> = {}): CommunityPostDto {
@@ -32,7 +32,7 @@ function postDto(patch: Partial<CommunityPostDto> = {}): CommunityPostDto {
     created_at: iso(60),
     edited_at: null,
     comment_count: 1,
-    data_scope: "real",
+    data_scope: "live",
     poll: {
       id: "poll1",
       question: "가격은?",
@@ -47,7 +47,6 @@ function postDto(patch: Partial<CommunityPostDto> = {}): CommunityPostDto {
       my_option_id: "a",
       locked: true,
     },
-    comments: [comment("c1")],
     ...patch,
   };
 }
@@ -63,7 +62,7 @@ describe("P2 변환 — 커뮤니티", () => {
   it("목록 카드: 서버 집계를 그대로 쓴다", () => {
     const d = postDto();
     const item = postListItemFromApi(
-      { id: d.id, category: d.category, title: d.title, author: d.author, created_at: d.created_at, edited_at: null, comment_count: 1, data_scope: "real", excerpt: "본문", poll: { open: true, total_votes: 5 } },
+      { id: d.id, category: d.category, title: d.title, author: d.author, created_at: d.created_at, edited_at: null, comment_count: 1, data_scope: "live", excerpt: "본문", poll: { open: true, total_votes: 5 } },
       NOW,
     );
     expect(item).toMatchObject({ id: "p1", href: "/community/p1", author: "기획자", poll: { open: true, total: 5 }, commentCount: 1, timeText: "1시간 전" });
@@ -94,16 +93,12 @@ describe("P2 변환 — 커뮤니티", () => {
   });
 
   it("댓글: 지운·숨긴 것은 빼고, 내가 신고한 것은 나에게만 가린다", () => {
-    const { post, reportedCommentIds } = postFromApi(
-      postDto({
-        comments: [
-          comment("c1", { author: author("나", true) }),
-          comment("c2", { state: "deleted", body: null }),
-          comment("c3", { state: "hidden", body: null }),
-          comment("c4", { reported_by_me: true }),
-        ],
-      }),
-    );
+    const { post, reportedCommentIds } = postFromApi(postDto(), [
+      comment("c1", { author: author("나", true) }),
+      comment("c2", { state: "deleted", body: null }),
+      comment("c3", { state: "hidden", body: null }),
+      comment("c4", { reported_by_me: true, body: null }),
+    ]);
     expect(post.comments.map((c) => c.id)).toEqual(["c1", "c4"]);
     expect(reportedCommentIds).toEqual(["c4"]);
     const view = buildPostDetail(post, null, NOW, reportedCommentIds, LIVE_ME);

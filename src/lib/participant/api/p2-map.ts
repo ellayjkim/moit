@@ -1,6 +1,5 @@
-// P2 서버 응답(p2-contract 요청안) ↔ 지금 화면 모델 변환. 순수 함수.
+// P2 서버 응답(Codex 공식 p2-contract) ↔ 지금 화면 모델 변환. 순수 함수.
 // 화면 빌더(build-community, build-chat)는 시연 데이터 모양을 그대로 받으므로, 운영 응답을 그 모양으로 옮긴다.
-// Codex 확정 형식이 요청안과 달라지면 이 파일만 고친다.
 import { formatRelative, type PostListItem } from "@/lib/participant/community/build-community";
 import type { CommunityPost, PostType } from "@/lib/participant/community/demo-posts";
 import type { ChatMessage } from "@/lib/participant/chat/demo-messages";
@@ -42,17 +41,22 @@ export function postListItemFromApi(dto: CommunityPostSummaryDto, now: number): 
   };
 }
 
-/** 지운·숨긴 댓글은 시연과 같이 목록에서 뺀다. 내가 신고한 댓글은 남기고 따로 알려 준다(나에게만 가림). */
+/**
+ * 지운·숨긴 댓글은 시연과 같이 목록에서 뺀다. 내가 신고한 댓글은 본문이 null로 와도 남기고 따로 알려 준다(나에게만 가림).
+ */
 function visibleComments(comments: readonly CommentDto[]) {
-  return comments.filter((c) => c.state === "visible" && c.body !== null);
+  return comments.filter((c) => c.state === "visible" && (c.body !== null || c.reported_by_me));
 }
 
 /**
- * 상세 → 화면 빌더 입력 (buildPostDetail(post, myChoice, now, reportedCommentIds, LIVE_ME)).
+ * 상세 + 댓글(따로 읽은 전체 페이지) → 화면 빌더 입력 (buildPostDetail(post, myChoice, now, reportedCommentIds, LIVE_ME)).
  * 빌더는 '다른 이용자 표 + 내 표'로 집계하므로, 서버 집계(내 표 포함)에서 내 표 1개를 뺀다.
  */
-export function postFromApi(dto: CommunityPostDto): { post: CommunityPost; myChoice: string | null; reportedCommentIds: string[]; pollLocked: boolean } {
-  const comments = visibleComments(dto.comments);
+export function postFromApi(
+  dto: CommunityPostDto,
+  allComments: readonly CommentDto[] = [],
+): { post: CommunityPost; myChoice: string | null; reportedCommentIds: string[]; pollLocked: boolean } {
+  const comments = visibleComments(allComments);
   const myChoice = dto.poll?.my_option_id ?? null;
   const post: CommunityPost = {
     id: dto.id,
@@ -75,11 +79,11 @@ export function postFromApi(dto: CommunityPostDto): { post: CommunityPost; myCho
     comments: comments.map((c) => ({
       id: c.id,
       author: c.author.nickname,
-      body: c.body!,
+      body: c.body ?? "",
       created_at: c.created_at,
       ...(c.author.mine ? { persona_id: LIVE_ME } : {}),
     })),
-    is_demo: dto.data_scope === "demo",
+    is_demo: false,
     ...(dto.author.mine ? { persona_id: LIVE_ME } : {}),
     ...(dto.edited_at ? { edited_at: dto.edited_at } : {}),
   };

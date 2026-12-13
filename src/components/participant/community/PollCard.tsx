@@ -6,8 +6,8 @@ import type { PollView } from "@/lib/participant/community/build-community";
  * 투표 (UI_GUIDE 6장). 선택지를 눌러 투표·변경하고, '투표 취소'로 취소한다(마감 전).
  * JS 없이도 동작하도록 form + Server Action으로 만든다.
  */
-export function PollCard({ postId, poll, loggedIn, pausedNote }: { postId: string; poll: PollView; loggedIn: boolean; pausedNote?: string }) {
-  const canVote = poll.open && loggedIn && !pausedNote;
+export function PollCard({ postId, poll, loggedIn }: { postId: string; poll: PollView; loggedIn: boolean }) {
+  const canVote = poll.open && loggedIn;
   return (
     <section aria-label="투표" className="rounded-card border border-line p-4">
       <div className="mb-2.5 flex items-start justify-between gap-3">
@@ -73,8 +73,7 @@ export function PollCard({ postId, poll, loggedIn, pausedNote }: { postId: strin
         )}
       </div>
       {!poll.open && <p className="mt-2 text-xs font-semibold text-text-muted">{poll.closedReason}</p>}
-      {poll.open && pausedNote && <p className="mt-2 text-xs font-semibold text-text-muted">{pausedNote}</p>}
-      {poll.open && !pausedNote && !loggedIn && <p className="mt-2 text-xs font-semibold text-text-muted">로그인하면 투표할 수 있어요.</p>}
+      {poll.open && !loggedIn && <p className="mt-2 text-xs font-semibold text-text-muted">로그인하면 투표할 수 있어요.</p>}
       {canVote && <p className="mt-1 text-xs text-text-subtle">다른 선택지를 누르면 투표가 바뀌어요.</p>}
       <p className="mt-2.5 rounded-lg bg-surface-muted px-3 py-2 text-xs text-text-muted">
         투표는 실제 행사 신청이나 공동 기획 참여 확정이 아니에요.

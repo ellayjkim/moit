@@ -1,4 +1,4 @@
-import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,8 +12,6 @@ import {
   type PostListItem,
 } from "@/lib/participant/community/build-community";
 import { loadCommunityList } from "@/lib/participant/community/load-community";
-import { isLiveData, PAUSED_TEXT } from "@/lib/participant/api/live-mode";
-import { PausedNotice } from "@/components/participant/PausedNotice";
 
 export const metadata: Metadata = {
   title: "커뮤니티 · MOIT 모잇",
@@ -25,11 +23,9 @@ export default function CommunityPage({ searchParams }: PageProps<"/community">)
       <p className="font-display text-[10px] font-bold tracking-[0.12em] text-brand-purple lg:text-xs">MAKE IT.</p>
       <h1 className="mt-0.5 text-xl font-bold lg:text-[28px]">우리의 다음 행사를 만들다.</h1>
       <p className="mt-1 text-sm text-text-muted">아이디어를 나누고, 함께할 사람과 반응을 확인해 보세요.</p>
-      {isLiveData() && <PausedNotice text={PAUSED_TEXT.community} className="mt-3" />}
       <Suspense fallback={<div className="mt-4 h-72 animate-pulse rounded-card bg-surface-muted" aria-label="불러오는 중" />}>
         <CommunityContent searchParams={searchParams} />
       </Suspense>
-      {!isLiveData() && (
       <Link
         href="/community/new"
         className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 inline-flex h-12 items-center gap-1.5 rounded-chip bg-brand-lime px-5 font-bold text-charcoal shadow-lg ring-1 ring-inset ring-charcoal lg:right-[max(1.5rem,calc(50%-360px))] lg:bottom-8"
@@ -37,7 +33,6 @@ export default function CommunityPage({ searchParams }: PageProps<"/community">)
         <Plus aria-hidden size={18} />
         글쓰기
       </Link>
-      )}
     </div>
   );
 }
@@ -78,7 +73,7 @@ async function CommunityContent({ searchParams }: Pick<PageProps<"/community">, 
       )}
       <p className="mt-4 text-xs text-text-subtle">
         커뮤니티 투표·댓글은 실제 행사 신청이나 참여 확정이 아니에요.
-        {isPresentationMode() ? null : " 지금 보이는 글은 시연용 예시예요."}
+        {showsDemoNotice() ? " 지금 보이는 글은 시연용 예시예요." : null}
       </p>
     </>
   );
@@ -119,7 +114,7 @@ function PostCard({ post }: { post: PostListItem }) {
           <span className="inline-flex h-5 items-center rounded-md bg-lavender px-1.5 text-[10px] font-bold text-brand-purple-deep">대학생</span>
         )}
         · {post.timeText}
-        {!isPresentationMode() && <DemoBadge />}
+        {showsDemoNotice() && <DemoBadge />}
       </p>
       <p className="mt-1.5 font-bold leading-snug">{post.title}</p>
       <p className="mt-1 line-clamp-2 text-sm text-text-muted">{post.excerpt}</p>

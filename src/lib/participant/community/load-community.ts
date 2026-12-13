@@ -1,5 +1,7 @@
-// 커뮤니티 데이터 로드 (서버 컴포넌트에서만 호출). 연동 후에는 Codex의 글·투표·댓글 조회로 바꾼다.
+// 커뮤니티 데이터 로드 (서버 컴포넌트에서만 호출). 시연은 시연 글 + 쿠키, 운영은 Codex P2 조회(live-p2.ts).
 import { connection } from "next/server";
+import { isLiveData } from "@/lib/participant/api/live-mode";
+import { loadLiveCommunityList, loadLiveEditablePost, loadLiveMyActivity, loadLivePost } from "@/lib/participant/api/live-p2";
 import { DEMO_PERSONAS } from "@/lib/participant/demo/personas";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { getMySafetyFilter } from "@/lib/participant/safety/safety";
@@ -27,6 +29,7 @@ async function loadPosts(now: number) {
 
 export async function loadCommunityList(query: CommunityQuery) {
   await connection();
+  if (isLiveData()) return loadLiveCommunityList(query);
   const now = Date.now();
   const [{ posts, myVotes }, safety] = await Promise.all([loadPosts(now), getMySafetyFilter()]);
   return buildPostList(visiblePosts(posts, safety), query, myVotes, now);
@@ -34,6 +37,19 @@ export async function loadCommunityList(query: CommunityQuery) {
 
 export async function loadPost(id: string) {
   await connection();
+  if (isLiveData()) {
+    const [live, persona] = await Promise.all([loadLivePost(id), getDemoPersona()]);
+    if (!live) return null;
+    return {
+      view: live.view,
+      loggedIn: persona.viewer !== null,
+      myNickname: persona.nickname,
+      authorResults: live.authorResults,
+      // 차단한 작성자의 글·내가 신고한 글은 서버가 이미 보여 주지 않는다
+      hiddenReason: null,
+      blockedCommentCount: 0,
+    };
+  }
   const now = Date.now();
   const [{ posts, allVotes, myVotes, persona }, safety] = await Promise.all([loadPosts(now), getMySafetyFilter()]);
   const post = posts.find((p) => p.id === id);
@@ -66,6 +82,7 @@ export interface EditablePost {
 /** 글 고치기 화면. 이 브라우저에서 내가 쓴 글이 아니면 null */
 export async function loadEditablePost(id: string): Promise<EditablePost | null> {
   await connection();
+  if (isLiveData()) return loadLiveEditablePost(id);
   const [persona, store, allVotes] = await Promise.all([getDemoPersona(), getCommunityStore(), getAllVotes()]);
   const post = store.posts.find((p) => p.id === id && p.persona === persona.id);
   if (!persona.viewer || !post) return null;
@@ -88,6 +105,7 @@ export interface MyActivity {
 /** 마이 > 내 커뮤니티 활동. 비로그인은 null. */
 export async function loadMyActivity(): Promise<MyActivity | null> {
   await connection();
+  if (isLiveData()) return loadLiveMyActivity();
   const now = Date.now();
   const { posts, myVotes, persona } = await loadPosts(now);
   if (!persona.viewer) return null;

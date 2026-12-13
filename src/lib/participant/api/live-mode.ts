@@ -12,15 +12,6 @@ export function isLiveData(env: Env = process.env): boolean {
 }
 
 /**
- * 운영 데이터에서 아직 서버 API가 없는 쓰기(커뮤니티·번개팟·신고·차단)는 막고 이 문구를 보여 준다.
- * 브라우저 쿠키에만 남는 기록을 실제 이용자에게 저장된 것처럼 보이지 않게 한다.
- */
-export const PAUSED_TEXT = {
-  community: "커뮤니티 글쓰기·댓글·투표는 준비 중이에요.",
-  chat: "번개팟 메시지는 준비 중이에요.",
-} as const;
-
-/**
  * 주최자 화면을 열어도 되는지. 화면이 있어도(ORGANIZER_PAGES_READY) Supabase가 설정되지 않은 배포(지금 시연 Preview)에서는
  * 주최자 화면이 '접근 권한을 확인해 주세요'만 보여 주고 돌아갈 길이 없으므로 '준비 중'으로 둔다.
  */

@@ -1,5 +1,6 @@
-// 시연용 '다녀왔어요' 읽기 (서버 전용).
+// '다녀왔어요' 읽기 (서버 전용). 시연은 쿠키, 운영은 Codex listMyAttendances.
 import { cookies } from "next/headers";
+import { isLiveData } from "@/lib/participant/api/live-mode";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { DEMO_ATTENDANCE_COOKIE, parseAttendanceStore } from "./store";
 
@@ -7,5 +8,14 @@ import { DEMO_ATTENDANCE_COOKIE, parseAttendanceStore } from "./store";
 export async function getAttendedEventIds(): Promise<string[]> {
   const persona = await getDemoPersona();
   if (!persona.viewer) return [];
+  if (isLiveData()) {
+    const { listMyAttendances } = await import("@/lib/supabase/p2");
+    const res = await listMyAttendances();
+    if ("error" in res) {
+      console.error(`[participant/live-p2] listMyAttendances: ${res.error.code}`);
+      return [];
+    }
+    return res.data.map((a) => a.event_id);
+  }
   return parseAttendanceStore((await cookies()).get(DEMO_ATTENDANCE_COOKIE)?.value)[persona.id] ?? [];
 }

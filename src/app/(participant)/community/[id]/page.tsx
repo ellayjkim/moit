@@ -1,4 +1,5 @@
-import { isPresentationMode } from "@/lib/participant/demo/demo-mode";
+import { errorText, parseErrorCode } from "@/lib/participant/api/map";
+import { showsDemoNotice } from "@/lib/participant/api/live-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,8 +14,6 @@ import { DetailTopBar } from "@/components/participant/DetailTopBar";
 import { closePollEarly, deleteComment, deletePost } from "@/lib/participant/community/actions";
 import { loadPost } from "@/lib/participant/community/load-community";
 import { postShareMetadata } from "@/lib/participant/share-metadata";
-import { isLiveData, PAUSED_TEXT } from "@/lib/participant/api/live-mode";
-import { PausedNotice } from "@/components/participant/PausedNotice";
 
 export async function generateMetadata({ params }: PageProps<"/community/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -41,14 +40,18 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
   const post = await loadPost(id);
   if (!post) notFound();
   const { view, loggedIn, myNickname, hiddenReason, blockedCommentCount, authorResults } = post;
-  // 운영 데이터: 커뮤니티 서버 API 전이라 투표·댓글·신고·차단을 막는다
-  const paused = isLiveData();
-  const canAct = (author: string) => loggedIn && !paused && author !== myNickname;
+  const canAct = (author: string) => loggedIn && author !== myNickname;
+  const actionError = parseErrorCode(sp.error);
 
   return (
     <>
       <DetailTopBar title={view.typeLabel} fallbackHref="/community" share={view.title} />
       <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col lg:py-8">
+        {actionError && (
+          <p role="alert" className="mx-4 mt-4 rounded-button bg-danger-bg p-3 text-sm font-semibold text-danger lg:mx-0">
+            {errorText(actionError)}
+          </p>
+        )}
         {sp.posted && view.mine && (
           <p role="status" className="mx-4 mt-4 rounded-button bg-status-eligible-bg p-3 text-sm font-semibold text-status-eligible-fg lg:mx-0">
             글을 올렸어요. 댓글과 투표가 모이면 여기서 확인해요.
@@ -87,7 +90,7 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
                   {view.authorVerified && (
                     <span className="inline-flex h-5 items-center rounded-md bg-lavender px-1.5 text-[10px] font-bold text-brand-purple-deep">대학생</span>
                   )}
-                  {!isPresentationMode() && <DemoBadge />}
+                  {showsDemoNotice() && <DemoBadge />}
                 </p>
                 <p className="text-xs text-text-subtle">
                   {view.timeText}
@@ -125,7 +128,7 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
             </div>
             <h1 className="text-lg leading-snug font-bold lg:text-2xl">{view.title}</h1>
             <p className="text-sm leading-relaxed whitespace-pre-line text-text-muted">{view.body}</p>
-            {view.poll && <PollCard postId={view.id} poll={view.poll} loggedIn={loggedIn} pausedNote={paused ? PAUSED_TEXT.community : undefined} />}
+            {view.poll && <PollCard postId={view.id} poll={view.poll} loggedIn={loggedIn} />}
             {view.poll && authorResults && (
               <section aria-label="작성자 결과" className="rounded-card bg-surface-muted p-3.5">
                 {view.poll.open && (
@@ -205,11 +208,7 @@ async function PostContent({ params, searchParams }: Pick<PageProps<"/community/
               </p>
             )}
           </section>
-          {paused ? (
-            <PausedNotice text={PAUSED_TEXT.community} className="mx-4 mt-4 mb-4 lg:mx-0" />
-          ) : (
-            <CommentForm postId={view.id} loggedIn={loggedIn} />
-          )}
+          <CommentForm postId={view.id} loggedIn={loggedIn} />
           </>
         )}
       </main>

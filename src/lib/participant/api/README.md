@@ -7,7 +7,8 @@
 | `contract.ts` | 계약 타입 — Codex 공식 타입(`@/types/g1-contract`, `@/lib/organizer/ads`) 재수출 |
 | `codes.ts` | 카테고리 `day_hof/pub ↔ one_day_pub/university_pub`, 지역 코드, 안전한 링크 |
 | `live-mode.ts`, `live.ts` | 운영 데이터 스위치, 운영 조회(서버 전용) |
-| `p2-contract.ts` | **요청안** — 커뮤니티·번개팟·신고/차단·다녀왔어요에 화면이 받아야 할 서버 함수·DTO (Codex 확정 전) |
+| `p2-contract.ts` | P2 공식 타입(`@/types/p2-contract`) 재수출 |
+| `live-p2.ts` | P2 운영 조회(서버 전용): 커뮤니티 목록·상세·댓글, 번개팟 스냅샷, 차단 목록, 신고 대상 확인 |
 | `p2-map.ts` | P2 응답(요청안 형식) → 지금 화면 모델 변환. 운영 '내 것'은 `LIVE_ME`, 집계는 서버 값과 같게 맞춤 |
 | `map.ts` | `PublicEvent`(최종 DTO)·`EventCandidate → ParticipantEvent`, `AdSummary[] → BrandAd[]`, `MyProfile → Viewer`, 선호 양방향, 신청·관심, 신고 본문, 오류 코드 문구 |
 
@@ -31,7 +32,10 @@
 | 신청 제출(F4) | 쿠키 | `submitApplication(행사ID, 연령안내확인)` → 성공 `?applied=1`, 실패 `?apply_error=<코드>` 안내 (Codex 승인 대기) |
 | 관심 저장 | 쿠키 | `listFavorites` / `setFavorite` ✅ |
 | 로그인 버튼 | 비활성 | `/auth/login?next=<돌아올 경로>` ✅ |
-| 신고·차단·다녀왔어요·커뮤니티·번개팟 | 쿠키 | **준비 중으로 막음** — 서버 API 준비 후 연결 (`reportBodyFrom` 등 어댑터만 있음) |
+| 커뮤니티 글·투표·댓글 | 쿠키 | `@/lib/supabase/p2` 목록·상세·댓글(커서 끝까지) → `p2-map` ✅ |
+| 번개팟 | 쿠키, 10초 새로고침 | `listEventMessages` 최신 30개 + `subscribeEventMessages` 알림 시 다시 읽기 ✅ |
+| 신고·차단·차단 목록 | 쿠키 | `report`·`blockAuthorOf`·`listMyBlocks`·`unblock` ✅ |
+| 다녀왔어요 | 쿠키 | `listMyAttendances`·`setAttendance` ✅ |
 
 ## 서버 F1 판정
 
@@ -43,5 +47,5 @@
 
 - 신청했지만 비공개·검수 중·취소로 바뀐 행사는 신청 응답의 `event` 요약으로 기록 전용 행사(`record_only`)를 만든다. 상세 링크 없이 마이·캘린더에만 보인다.
 - 운영 데이터에서는 시연 안내(`showsDemoNotice`)와 시연 전용 '되돌리기'·'다녀왔어요'를 숨긴다.
-- 커뮤니티·번개팟·신고·차단은 서버 API 전이라 운영에서는 쓰기를 막고 '준비 중'(`PAUSED_TEXT`)을 보여 준다. Server Action도 운영에서는 저장하지 않는다. 목록은 시연용 예시 그대로.
+- P2(커뮤니티·번개팟·신고/차단·다녀왔어요)는 Codex `@/lib/supabase/p2`(2026-12-13, `docs/P2_BACKEND_HANDOFF.md`)에 연결했다. 차단·신고 거르기와 쓰기 가능 여부는 서버가 판단하고, 화면은 `p2-map.ts`로 시연과 같은 모양으로 그린다. 운영 '내 것'은 `LIVE_ME`.
 - 가입을 마치지 않은 로그인(`profile_complete=false`)은 비로그인으로 보인다. 로그인하기 → Codex 가입 완료 흐름으로 이어지는지 통합 테스트에서 확인.

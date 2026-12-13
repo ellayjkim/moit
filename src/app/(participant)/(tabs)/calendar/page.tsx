@@ -86,13 +86,10 @@ function MemberCalendar({ view, query }: { view: Extract<CalendarView, { kind: "
             ))}
           </ul>
         )}
-        {/* '다녀왔어요'는 서버 API 전까지 시연에서만 (운영에서 브라우저 쿠키 기록을 남기지 않는다) */}
-        {!isLiveData() && (
         <p className="mt-3 text-xs text-text-subtle">
           주최자가 행사를 종료 처리한 뒤 ‘다녀왔어요’를 눌러 나만의 기록을 남겨요. 신청했다고 자동으로 기록되지는 않고, 남긴 기록은 언제든 지울 수 있어요.
           {showsDemoNotice() ? " 시연용 이용자의 기록은 예시 데이터예요." : null}
         </p>
-        )}
       </section>
     </div>
   );
@@ -134,7 +131,7 @@ function DayCard({ card, query }: { card: CalendarCard; query: { month: string; 
   ) : (
     <div className={box}>{body}</div>
   );
-  if (!card.attendance || isLiveData()) return main;
+  if (!card.attendance) return main;
   const attended = card.attendance === "attended";
   return (
     <div className="flex flex-col gap-1.5">

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Ban, ChevronLeft, UserRound } from "lucide-react";
 import { getDemoPersona } from "@/lib/participant/events/source";
 import { unblockAuthor } from "@/lib/participant/safety/actions";
-import { getMySafety } from "@/lib/participant/safety/safety";
+import { loadBlockedUsers } from "@/lib/participant/safety/safety";
 
 export const metadata: Metadata = {
   title: "차단한 사용자 · MOIT 모잇",
@@ -29,11 +29,11 @@ export default function BlockedPage() {
 
 async function BlockedList() {
   await connection();
-  const [persona, safety] = await Promise.all([getDemoPersona(), getMySafety()]);
+  const [persona, blocked] = await Promise.all([getDemoPersona(), loadBlockedUsers()]);
   if (!persona.viewer) {
     return <p className="mt-4 rounded-card bg-lavender p-6 text-center text-sm">로그인하면 차단한 사용자를 관리할 수 있어요.</p>;
   }
-  if (safety.blocked.length === 0) {
+  if (blocked.length === 0) {
     return (
       <div className="mt-4 flex flex-col items-center gap-2 rounded-card border border-line px-6 py-10 text-center">
         <span className="flex h-11 w-11 items-center justify-center rounded-button bg-lavender text-brand-purple">
@@ -46,14 +46,14 @@ async function BlockedList() {
   }
   return (
     <ul className="mt-3 flex flex-col">
-      {safety.blocked.map((name) => (
-        <li key={name} className="flex h-14 items-center gap-3 border-b border-line last:border-0">
+      {blocked.map(({ key, nickname: name }) => (
+        <li key={key} className="flex h-14 items-center gap-3 border-b border-line last:border-0">
           <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-surface-muted text-text-subtle">
             <UserRound aria-hidden size={18} />
           </span>
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</span>
           <form action={unblockAuthor}>
-            <input type="hidden" name="author" value={name} />
+            <input type="hidden" name="author" value={key} />
             <button type="submit" className="h-9 rounded-button border border-line px-3 text-xs font-semibold" aria-label={`${name}님 차단 해제`}>
               차단 해제
             </button>

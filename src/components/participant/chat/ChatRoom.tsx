@@ -17,14 +17,15 @@ import {
 } from "@/lib/participant/chat/connection";
 import { formatTime } from "@/lib/participant/format";
 import { MESSAGE_MAX_LENGTH, validateMessage, type ChatDayGroup, type ChatMessageView } from "@/lib/participant/chat/build-chat";
+import { subscribeEventMessages } from "@/lib/supabase/p2-subscribe";
 
 /** 시연: 실시간 연결(Realtime) 전이라 화면이 보이는 동안 이 간격으로 새 메시지를 다시 불러온다 */
 const REFRESH_MS = 10_000;
 
 /**
  * 번개팟 대화 (시안 v2 · 번개팟 대화방).
- * 보내기·삭제는 서버(sendChatMessage·deleteChatMessage)가 다시 확인하고 저장한다(시연 쿠키).
- * 연동 후에는 Codex 메시지 API·Realtime 구독으로 바꾼다.
+ * 보내기·삭제는 서버(sendChatMessage·deleteChatMessage)가 다시 확인하고 저장한다(시연 쿠키 / 운영 Codex P2).
+ * 새 메시지: 시연은 10초마다 다시 읽고, 운영(live)은 Codex 실시간 구독 알림이 오면 서버에서 최신 스냅샷을 다시 읽는다.
  */
 export function ChatRoom({
   eventId,
@@ -34,6 +35,7 @@ export function ChatRoom({
   presentation = false,
   notice = null,
   blockedCount = 0,
+  live = false,
 }: {
   eventId: string;
   days: ChatDayGroup[];
@@ -45,6 +47,8 @@ export function ChatRoom({
   notice?: string | null;
   /** 차단해서 가린 메시지 수 */
   blockedCount?: number;
+  /** 운영 데이터: 주기 새로고침 대신 실시간 구독 */
+  live?: boolean;
 }) {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -80,15 +84,29 @@ export function ChatRoom({
     window.addEventListener("offline", offline);
     window.addEventListener("online", online);
     document.addEventListener("visibilitychange", visible);
-    // 화면이 보이고 연결돼 있는 동안 새 메시지를 다시 불러온다 (쓰는 중인 입력은 그대로 남는다)
-    const timer = setInterval(visible, REFRESH_MS);
+    // 시연: 화면이 보이고 연결돼 있는 동안 새 메시지를 다시 불러온다 (쓰는 중인 입력은 그대로 남는다)
+    const timer = live ? undefined : setInterval(visible, REFRESH_MS);
     return () => {
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", online);
       document.removeEventListener("visibilitychange", visible);
       clearInterval(timer);
     };
-  }, [refresh]);
+  }, [refresh, live]);
+
+  // 운영: 실시간 알림이 오면 서버에서 최신 스냅샷을 다시 읽는다(삭제·신고·재연결 반영, ID 중복 없음).
+  // 권한이 없어지거나 연결이 닫히면 다시 읽어 서버가 정한 화면(읽기 전용·없는 방)으로 바꾼다.
+  useEffect(() => {
+    if (!live) return;
+    return subscribeEventMessages(eventId, {
+      onChange: refresh,
+      onStatus: (status) => {
+        if (status === "SUBSCRIBED") setConn((s) => (s.kind === "live" ? s : onOnline(s)));
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setConn((s) => onOffline(s, Date.now()));
+        else refresh();
+      },
+    });
+  }, [live, eventId, refresh]);
 
   useEffect(() => {
     if (conn.kind !== "reconnected") return;
