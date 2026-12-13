@@ -50,13 +50,20 @@ export function g1Response<T>(result: Result<T>): Response {
   });
 }
 
-async function call<T>(name: string, args?: Record<string, unknown>, writeCookies = false): Promise<Result<T>> {
+export async function call<T, AdditionalCode extends string = never>(
+  name: string, args?: Record<string, unknown>, writeCookies = false,
+  additionalErrors?: Record<AdditionalCode, string>,
+): Promise<Result<T, ErrorCode | AdditionalCode>> {
   try {
     const client = await createG1Client(writeCookies);
     const { data, error } = await client.rpc(name, args);
     if (!error) return { data: data as T };
     if (/^PT[45][0-9]{2}$/.test(error.code) && Object.hasOwn(errors, error.message)) {
       return failed(error.message as ErrorCode);
+    }
+    if (/^PT[45][0-9]{2}$/.test(error.code) && additionalErrors && Object.hasOwn(additionalErrors, error.message)) {
+      const code = error.message as AdditionalCode;
+      return { error: { code, message: additionalErrors[code] } };
     }
     if (error.code === "42501") {
       const { data, error: authError } = await client.auth.getUser();

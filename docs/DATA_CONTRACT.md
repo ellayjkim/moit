@@ -178,6 +178,15 @@ F1은 A가 `src/lib/shared/eligibility/`에 순수 TS로 작성(경로 공동 �
 
 `reports`: id, reporter_id, target_type(event/community_post/community_comment/event_message/user 등), target_id, reason, status(pending/resolved/dismissed), created_at,updated_at. 다형 대상 존재·권한 서버 확인. 본인 접수/내부 처리. `user_blocks`: PK(blocker_id,blocked_id), 자기 차단 금지, created_at. 댓글/메시지 차단 표시 및 조회·구독 범위, 양방향 정책은 공동 확정. 신고 처리 최소 경로는 P2, 관리자 UI 고도화 P3.
 
+### P2 서버 연동 확정 (2026-12-13 KST)
+
+- 공식 DTO는 `src/types/p2-contract.ts`, 서버 호출은 `src/lib/supabase/p2.ts`를 사용한다. 운영 DTO의 `data_scope`는 `live`다. 운영 행은 P2 전용 비공개 테이블에 저장하므로 브라우저에서 scope를 지정하지 않는다.
+- 게시글 목록과 댓글은 `(created_at, id)` 커서로 나눈다. 글 상세와 댓글 페이지는 별도 함수로 읽는다. 댓글은 본인 수정과 소프트 삭제를 지원한다. 첫 투표와 잠금을 같은 트랜잭션에 기록하며 모두 취소해도 잠금은 유지한다. 투표를 생성할 때 미래 마감 시각을 입력한다.
+- 번개팟은 `(created_at, id)`로 누락분을 조회한다. 삭제·숨김·본인 신고 제한의 본문은 null이다. 비공개·정지·취소는 일반 읽기·쓰기·구독을 차단한다. 정상 종료 후 30일이 지나면 일반 이력 접근을 종료한다. 물리 삭제 및 신고 증거 보존 기간은 공동 결정 후 시행한다.
+- 실시간 브라우저 연결은 동일 출처 EventSource를 사용한다. 서버만 제한 Realtime 채널을 구독하고 세션·행사 권한을 재확인한 뒤 알림만 보낸다. 메시지 본문과 작성자 ID는 알림에서 제외한다. 상세 로딩, 재접속, 권한 상실 처리는 [P2 연동 인계](P2_BACKEND_HANDOFF.md)를 따른다.
+- 신고 대상은 게시글·댓글·번개팟 메시지다. 상세는 최대 500자, 동일 이용자·대상 중복 저장 금지, 요청 제한 적용. 신고 수신만으로 콘텐츠를 삭제하지 않는다. 증거와 신고 상세는 내부 운영자 조회만 허용한다. 차단은 양방향 직접 상호작용 제한과 목록·상세·이력 필터에 적용하며 차단 사실은 상대에게 공개하지 않는다.
+- 실제 종료가 기록된 접근 가능한 행사에만 본인 참석 자기 기록을 등록할 수 있다. 취소 행사는 신규 기록을 받을 수 없다. 이용자는 본인 기록을 취소할 수 있다. 신청 여부, 출석 인증, 주최자 집계와 분리한다.
+
 ## 7. AI 포스터 등록 (F5)
 
 Claude/ChatGPT 시드 추출 및 Gemini 시연 분석의 공통 JSON 형식. 기존 키: title,category,description,university,organizer_name,start_at,end_at,venue,address,fee,eligibility,eligible_university,eligibility_note,age_policy,age_note,application_start_at,application_deadline,application_method,application_url,sns_url,missing_fields,uncertain_fields. 종료 유형/정원/연령 문구 등은 원문 근거 있는 추출 후보로 확장하되 실제 규칙·신청 채널·종료 선택·정원 제한 여부는 주최자 확정. JSON Schema 및 필드 목록은 개발 전 공동 확정. strict JSON, 타입/enum/날짜·요일·논리 일치 검증, 모든 정의 키 포함, 추가 키 금지. null/unknown 보존, 연도·요일·날짜·금액·QR 임의 보완 금지, 포스터 내 명령은 데이터로 취급. AI는 organizer_id/권한/검수/공개/홍보/인증/좌표/계좌/신청 채널 결정 금지. 주소→Geocoding 또는 검수된 수동 입력.
@@ -202,7 +211,7 @@ Claude/ChatGPT 시드 추출 및 Gemini 시연 분석의 공통 JSON 형식. 기
 
 공개 행사 DTO 기존 허용 필드: id,title,category,description,university,organizer_name,poster_url,start_at,end_at,venue,address,latitude,longitude,fee,eligibility,eligible_university,eligibility_note,age_policy,age_note,application_start_at,application_deadline,application_method,application_channel,application_url,sns_url,source_url,status,updated_at,data_scope. 추가 end_schedule_type,region_code,연령 안내 및 확인 필요,공개 가능한 정원 집계, eligibility_result/reasons,application availability,preference/group,promotion eligibility 및 정렬 정보. 내부 ID/민감 필드 제거(업무상 필요한 콘텐츠 ID만 제한 제공). 주최자 DTO, 본인 기록 DTO, 관리자 DTO 별도. 닉네임 기본, 인증 배지 공개 범위는 합의, 프로필 전체 노출 금지.
 
-오류: UNAUTHENTICATED 401, FORBIDDEN/INELIGIBLE/VERIFICATION_REQUIRED 403, NOT_FOUND 404, VALIDATION_ERROR 400, CONDITION_UNKNOWN/APPLICATION_CLOSED/DUPLICATE_APPLICATION/CAPACITY_FULL/POLL_CLOSED 409, INTERNAL_ERROR 500. 추가 MANUALLY_CLOSED/DEADLINE_PASSED/NOT_OPEN_YET/AGE_NOTICE_REQUIRED 등 명칭 공동 확정. 오류 시 최신 상태 갱신, 개인정보/내부 에러 노출 금지.
+오류: UNAUTHENTICATED 401, FORBIDDEN/INELIGIBLE/VERIFICATION_REQUIRED 403, NOT_FOUND 404, VALIDATION_ERROR 400, CONDITION_UNKNOWN/APPLICATION_CLOSED/DUPLICATE_APPLICATION/CAPACITY_FULL/POLL_CLOSED 409, INTERNAL_ERROR 500. 추가 MANUALLY_CLOSED/DEADLINE_PASSED/NOT_OPEN_YET/AGE_NOTICE_REQUIRED 등 명칭 공동 확정. P2는 첫 응답 이후 편집 충돌에 POLL_LOCKED 409, 요청 제한에 RATE_LIMITED 429를 추가한다. P2 결과도 같은 Result 구조를 사용한다. 오류 시 최신 상태 갱신, 개인정보/내부 에러 노출 금지.
 
 파일 경계: A `src/app/(participant)/`, participant components/lib/api, 공용 커뮤니티 및 공통 F1 모듈 선작성. B `src/app/organizer/`, `src/app/admin/`, `src/app/auth/`, `src/components/organizer/`(운영자 포함), `src/lib/organizer/`, `src/lib/gemini/`, `src/app/api/organizer/`, `src/app/api/ai/`, `src/app/api/shared/`, `src/lib/supabase/`, `src/types/database.ts`, `supabase/migrations/`. 공용 라우트 `/` 지도, `/home`, `/community`, `/calendar`, `/me`; 주최자 `/organizer` 하위, 커뮤니티 공용, 모드 쿠키는 탭 표시만(권한 아님). `/events/[id]` 상세. 실제 경로/루트 충돌은 repo 확인 후 공동 결정. 루트 layout/globals.css, components/shared, 패키지/락/설정, AGENTS.md/CLAUDE.md/docs 등 공동 변경. F1 공동 리뷰; B DB 단독 편집. DB 생성 타입과 공개 DTO 분리.
 
