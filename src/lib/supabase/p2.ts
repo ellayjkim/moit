@@ -28,7 +28,7 @@ export const deleteComment = (id: Id) => p2<{ id: Id }>("delete_comment", { id }
 export const votePoll = (id: Id, optionId: Id | null) => p2<PollDto>("poll_vote", { id, option_id: optionId }, true);
 export const closePoll = (id: Id) => p2<PollDto>("poll_close", { id }, true);
 export const listPollResponses = (id: Id) => p2<PollResponseDto[]>("poll_responses", { id });
-export const listMyCommunityActivity = () => p2<MyCommunityActivityDto>("my_activity");
+export const listMyCommunityActivity = () => call<MyCommunityActivityDto>("p2_my_community_activity");
 export const listEventMessages = (id: Id, query?: P2Query) => p2<EventMessagesDto>("messages", { ...query, id });
 export const sendEventMessage = (id: Id, body: string) => p2<EventMessageDto>("send_message", { id, body }, true);
 export const deleteEventMessage = (id: Id) => p2<{ id: Id }>("delete_message", { id }, true);

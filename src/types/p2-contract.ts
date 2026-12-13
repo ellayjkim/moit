@@ -53,7 +53,11 @@ export type PollInput = { question: string; options: string[]; closes_at: IsoTim
 export type CommunityPostInput = { category: CommunityCategory; title: string; body: string; poll?: PollInput };
 export type CommunityPostPatch = { title?: string; body?: string; poll?: PollInput | null };
 export type PollResponseDto = { nickname: string; option_id: Id; responded_at: IsoTime };
+export interface VotedPostDto extends Pick<CommunityPostSummaryDto, "id" | "title" | "category" | "created_at"> {
+  poll: { open: boolean; total_votes: number; my_option_id: Id };
+}
 export interface MyCommunityActivityDto {
+  voted_posts: VotedPostDto[];
   posts: CommunityPostSummaryDto[];
   comments: { id: Id; post_id: Id; post_title: string; body: string; created_at: IsoTime }[];
 }
