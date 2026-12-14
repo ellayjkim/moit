@@ -4,7 +4,7 @@ import type { ParticipantEvent } from "@/lib/participant/events/types";
 import { BASE_EVENT, NOW, VIEWERS } from "@/lib/shared/eligibility/test-fixtures";
 import { buildHomeView, homeHref, parseHomeQuery, type HomeQuery } from "./build-home";
 
-const ALL: HomeQuery = { category: null, region: null, q: "" };
+const ALL: HomeQuery = { category: null, region: null, q: "", filterOn: false };
 
 function ev(id: string, over: Partial<ParticipantEvent> = {}): ParticipantEvent {
   return {
@@ -17,6 +17,9 @@ function ev(id: string, over: Partial<ParticipantEvent> = {}): ParticipantEvent 
     application_url: null,
     official_url: null,
     updated_at: null,
+    ended_at: null,
+    latitude: 37.5573,
+    longitude: 126.9369,
     is_demo: true,
     ...over,
   };
@@ -30,13 +33,16 @@ describe("parseHomeQuery / homeHref", () => {
       category: null,
       region: "hongdae_area",
       q: "재즈",
+      filterOn: false,
     });
+    expect(parseHomeQuery({ filter: "on" }).filterOn).toBe(true);
   });
 
   it("현재 조건을 유지하며 일부만 바꾼다", () => {
-    const q: HomeQuery = { category: "performance", region: "sinchon_area", q: "" };
+    const q: HomeQuery = { category: "performance", region: "sinchon_area", q: "", filterOn: false };
     expect(homeHref(q, { category: null })).toBe("/home?region=sinchon_area");
     expect(homeHref(ALL, {})).toBe("/home");
+    expect(homeHref(q, { filterOn: true })).toBe("/home?region=sinchon_area&category=performance&filter=on");
   });
 });
 
@@ -117,5 +123,63 @@ describe("buildHomeView", () => {
     const view = buildHomeView(events, null, ALL, NOW);
     expect(view.main.length).toBeGreaterThan(3);
     expect(view.main[0]).toMatchObject({ id: "demo-band-live", promoted: true });
+  });
+});
+
+describe("포스터 시연 데이터", () => {
+  it("종료된 골목 버스킹(2026.09.02)은 홈 어디에도 나오지 않는다", () => {
+    const view = buildHomeView(buildMockEvents(NOW), null, ALL, NOW);
+    const all = [...view.main, ...view.directUnknown, ...view.ineligible].map((c) => c.id);
+    expect(all).not.toContain("demo-street-busking");
+    expect(all).toContain("demo-print-works");
+  });
+});
+
+describe("개인 맞춤 필터 ON", () => {
+  const ON = { ...ALL, filterOn: true };
+  const saved = { categories: ["performance"], regions: ["sinchon"], maxFee: 10000 };
+
+  it("참여 가능 + 저장 조건 일치만 본 목록, 참여 불가·저장 조건 불일치는 숨김", () => {
+    const events = [
+      ev("ok"),
+      ev("hongdae", { region_code: "hongdae" }),
+      ev("expensive", { fee: 20000 }),
+      ev("closed", { application_deadline: "2026-11-30T00:00:00+09:00" }),
+    ];
+    const view = buildHomeView(events, VIEWERS.U, ON, NOW, saved);
+    expect(view.filterOn).toBe(true);
+    expect(ids(view.main)).toEqual(["ok"]);
+    expect([...view.checkNeeded, ...view.verification, ...view.ineligible, ...view.directUnknown]).toEqual([]);
+  });
+
+  it("확인 필요 묶음은 '참여 조건'과 '내 조건'을 문구로 구분하고, 인증 필요는 따로 묶는다", () => {
+    const events = [
+      ev("fee-unknown", { fee: null }),
+      ev("audience-unknown", { eligibility: "unknown" }),
+      ev("students", { eligibility: "students_only" }),
+    ];
+    const view = buildHomeView(events, VIEWERS.U, ON, NOW, saved);
+    expect(view.main).toEqual([]);
+    expect(Object.fromEntries(view.checkNeeded.map((c) => [c.id, c.reasonText]))).toEqual({
+      "fee-unknown": "내 조건과 맞는지 확인 필요 · 참가비가 확인되지 않았어요",
+      "audience-unknown": "참여 조건 확인 필요 · 참여 대상이 확인되지 않았어요",
+    });
+    expect(ids(view.verification)).toEqual(["students"]);
+  });
+
+  it("비로그인이거나 저장 선호가 없으면 ON이 적용되지 않는다", () => {
+    expect(buildHomeView([ev("ok")], null, ON, NOW, saved).filterOn).toBe(false);
+    expect(buildHomeView([ev("ok")], VIEWERS.U, ON, NOW, null).filterOn).toBe(false);
+  });
+
+  it("ON에서도 홍보 우대는 참여 가능 행사에만", () => {
+    const promo = { active: true, promoted_at: "2026-11-28T10:00:00+09:00", active_until: "2026-12-03T00:00:00+09:00" };
+    const events = [
+      ev("early", { start_at: "2026-12-02T18:00:00+09:00", end_at: "2026-12-02T21:00:00+09:00" }),
+      ev("promo", { promotion: promo }),
+    ];
+    const view = buildHomeView(events, VIEWERS.U, ON, NOW, saved);
+    expect(ids(view.main)).toEqual(["promo", "early"]);
+    expect(view.main[0].promoted).toBe(true);
   });
 });

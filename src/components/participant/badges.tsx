@@ -39,7 +39,7 @@ export function AdBadge() {
   return <span className={`${base} border border-line bg-surface text-text-muted`}>광고</span>;
 }
 
-/** 시연용 가상 데이터 — 실제 행사와 구분 */
-export function DemoBadge() {
-  return <span className={`${base} bg-charcoal text-brand-lime`}>시연용</span>;
+/** 시연용 가상 데이터 / 내부 확인용 실제 데이터 — 공개 실제 행사와 구분 */
+export function DemoBadge({ label = "시연용" }: { label?: string | null }) {
+  return <span className={`${base} bg-charcoal text-brand-lime`}>{label ?? "시연용"}</span>;
 }

@@ -1,7 +1,7 @@
 // 행사 상세 뷰 모델. 서버에서 판정한 뒤 화면에 필요한 값만 넘긴다(생년월일 등은 넘기지 않음).
+import { loginHref } from "@/lib/participant/api/live-mode";
 import { toMs } from "@/lib/shared/event-state/kst";
 import {
-  evaluateEligibility,
   getApplicationLabel,
   getApplyAction,
   getReasonMessage,
@@ -19,7 +19,8 @@ import {
   formatMonthDayWeekday,
   formatMonthDayWeekdayTime,
 } from "@/lib/participant/format";
-import type { ParticipantEvent, PosterView } from "./types";
+import { judgeEvent } from "./judge";
+import { dataLabelOf, type ParticipantEvent, type PosterView } from "./types";
 
 export interface InfoRow {
   label: string;
@@ -44,6 +45,8 @@ export interface EventDetailView {
   officialUrl: string | null;
   poster: PosterView;
   isDemo: boolean;
+  dataLabel: string | null;
+  demoNote: string | null;
   categoryLabel: string;
   result: EligibilityResult;
   /** 현장 신분증 확인 필요 (연령 제한 행사) */
@@ -63,12 +66,23 @@ export interface EventDetailView {
  * 숨김(주류 기준 미충족)·종료·취소 행사는 상세도 보여 주지 않는다 → null (404).
  * isLoggedIn은 신청 버튼 문구(로그인하기 등)에만 쓴다.
  */
+/**
+ * 신청 버튼에 이동 주소를 붙인다. 로그인이 필요하면 운영 행사(live)는 로그인 화면(Codex /auth/login)으로 보낸다.
+ * 신청 제출은 시연·운영 모두 /apply 화면을 거친다. 운영 제출은 Codex submitApplication(F4)이 서버에서 다시 판정한다.
+ */
+export function linkAction(action: ApplyAction, applyHref: string, live: boolean): ApplyAction {
+  const applying = action.kind === "apply" || action.kind === "conditional_apply";
+  if (applying) return { ...action, href: applyHref };
+  if (live && action.kind === "login") return { ...action, href: loginHref(applyHref.replace(/\/apply$/, "")) };
+  return action;
+}
+
 export function buildEventDetailView(
   event: ParticipantEvent,
   viewer: Viewer | null,
   now: number,
 ): EventDetailView | null {
-  const judged = evaluateEligibility(event, viewer, now);
+  const judged = judgeEvent(event, viewer, now);
   if (judged.hidden || judged.application === null) return null;
 
   const school = universityName(event.eligible_university);
@@ -83,16 +97,15 @@ export function buildEventDetailView(
   }
 
   const action = getApplyAction({
-    availability: "available", // 공개 조건은 조회 단계에서 이미 걸렀다. 서버 신청 API 연동 시 응답값으로 바꾼다.
+    // 운영 행사는 서버가 준 접수 가능 여부. 시연 행사는 공개 조건을 조회 단계에서 이미 걸렀다.
+    availability: event.live?.availability ?? "available",
     eligibility: judged,
     event,
     isLoggedIn: viewer !== null,
     links: { applicationUrl: event.application_url, officialUrl: event.official_url },
     messageContext,
   });
-  const applyHref = `/events/${event.id}/apply`;
-  const linkedAction: ApplyAction =
-    action.kind === "apply" || action.kind === "conditional_apply" ? { ...action, href: applyHref } : action;
+  const linkedAction = linkAction(action, `/events/${event.id}/apply`, event.live !== undefined);
 
   const updated = toMs(event.updated_at);
 
@@ -102,7 +115,9 @@ export function buildEventDetailView(
     organizer: event.organizer_name,
     officialUrl: event.official_url,
     poster: event.poster,
-    isDemo: event.is_demo,
+    isDemo: dataLabelOf(event) !== null,
+    dataLabel: dataLabelOf(event),
+    demoNote: event.demo_note ?? null,
     categoryLabel: categoryLabel(event.category),
     result: judged.result,
     onsiteIdCheck: judged.age_check === "onsite_id_required",

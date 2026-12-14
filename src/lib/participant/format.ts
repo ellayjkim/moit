@@ -31,9 +31,11 @@ export function formatEventSchedule(event: {
   start_at: string | null;
   end_at: string | null;
   end_schedule_type: EndScheduleType;
+  time_unknown?: boolean;
 }): string {
   const start = toMs(event.start_at);
   if (start === null) return "일시 미정";
+  if (event.time_unknown) return formatDateOnlyRange(start, toMs(event.end_at));
   if (event.end_schedule_type === "ongoing") return `${formatMonthDay(start)}부터 상시`;
 
   const end = toMs(event.end_at);
@@ -94,9 +96,14 @@ export function formatEventScheduleFull(event: {
   start_at: string | null;
   end_at: string | null;
   end_schedule_type: EndScheduleType;
+  time_unknown?: boolean;
 }): string {
   const start = toMs(event.start_at);
   if (start === null) return "일시가 확인되지 않았어요";
+  if (event.time_unknown) {
+    const year = new Date(start + KST_OFFSET_MS).getUTCFullYear();
+    return `${year}.${formatDateOnlyRange(start, toMs(event.end_at))} · 시간 확인 필요`;
+  }
   const startText = formatFullDateTime(start);
   if (event.end_schedule_type === "ongoing") return `${startText}부터 상시 운영`;
   if (event.end_schedule_type === "undecided") return `${startText} – 종료 미정`;
@@ -105,4 +112,12 @@ export function formatEventScheduleFull(event: {
   if (end === null || end <= start) return `${startText} – 종료 시각 확인 필요`;
   if (toKstDate(start) === toKstDate(end - 1)) return `${startText} – ${formatTime(end)}`;
   return `${startText} – ${formatMonthDayWeekdayTime(end)}`;
+}
+
+/** 시각을 모르는 행사(날짜만): '12.04(금)' 또는 '12.07(월) – 12.12(토)'. end는 배타적 경계 */
+function formatDateOnlyRange(start: number, end: number | null): string {
+  const last = end !== null && end > start ? end - 1 : start;
+  return toKstDate(start) === toKstDate(last)
+    ? formatMonthDayWeekday(start)
+    : `${formatMonthDayWeekday(start)} – ${formatMonthDayWeekday(last)}`;
 }

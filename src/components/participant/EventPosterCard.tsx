@@ -12,7 +12,7 @@ export function EventPosterCard({ event }: { event: EventCardView }) {
         <EventPoster poster={event.poster} className="h-[200px] lg:h-[300px]" />
         {event.isDemo && (
           <span className="absolute top-2 right-2">
-            <DemoBadge />
+            <DemoBadge label={event.dataLabel} />
           </span>
         )}
       </div>
@@ -38,7 +38,7 @@ export function EventReasonRow({ event }: { event: EventCardView }) {
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap gap-1">
           <EligibilityBadge result={event.result} />
-          {event.isDemo && <DemoBadge />}
+          {event.isDemo && <DemoBadge label={event.dataLabel} />}
         </div>
         <p className="truncate text-sm font-semibold">{event.title}</p>
         {event.reasonText && <p className="text-xs text-text-muted">{event.reasonText}</p>}

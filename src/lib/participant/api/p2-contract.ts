@@ -1,0 +1,31 @@
+// P2 커뮤니티·번개팟·신고/차단·다녀왔어요 계약 — Codex 공식 타입(`@/types/p2-contract`) 재수출.
+// 2026-12-12 participant 요청안 → 2026-12-13 Codex 확정(docs/P2_BACKEND_HANDOFF.md).
+// 요청안과 달라진 점: data_scope "live", 상세 본문과 댓글을 따로 읽음(커서는 {created_at,id} 객체),
+// 댓글 수정 추가, 번개팟은 최신 30개 + resume_cursor/has_more, 구독 상태에 ACCESS_REVOKED.
+export type {
+  AttendanceDto,
+  AuthorDto,
+  BlockDto,
+  CommentDto,
+  CommunityCategory,
+  CommunityPostDto,
+  CommunityPostInput,
+  CommunityPostPatch,
+  CommunityPostSummaryDto,
+  CommunityQuery,
+  ContentState,
+  EventMessageDto,
+  EventMessagesDto,
+  MyCommunityActivityDto,
+  P2Cursor,
+  P2ErrorCode,
+  P2Page,
+  P2Query,
+  P2Result,
+  PollDto,
+  PollResponseDto,
+  ReportInput,
+  ReportReceipt,
+  ReportTarget,
+  SubscribeEventMessages,
+} from "@/types/p2-contract";

@@ -2,35 +2,32 @@
 
 import { useId, useState } from "react";
 import { Check, ShieldCheck } from "lucide-react";
+import { submitApplication } from "@/lib/participant/applications/actions";
 
 /**
  * 참가 신청 확인 (UI_GUIDE 5.1).
  * 연령 제한 행사는 안내 3줄 확인 체크 전까지 버튼이 비활성이다.
- * 신청 저장(F4)은 Codex 서버 API·로그인 연동 후 연결한다. 그 전에는 저장되지 않았다고 분명히 알린다.
+ * 시연은 서버 액션이 같은 판정으로 다시 확인해 시연 기록(쿠키)에 남기고, 운영은 Codex submitApplication(F4)으로 제출한다.
  */
 export function ApplyForm({
+  eventId,
   requiresAgeNotice,
   label,
   ageNotice,
 }: {
+  eventId: string;
   requiresAgeNotice: boolean;
   label: string;
   /** 주류 법적 기준 문구는 alcohol이 true일 때만 */
   ageNotice: { alcohol: boolean; organizerMinAge: number | null } | null;
 }) {
   const [acknowledged, setAcknowledged] = useState(false);
-  const [notice, setNotice] = useState(false);
   const checkboxId = useId();
   const ready = !requiresAgeNotice || acknowledged;
 
   return (
-    <form
-      className="flex flex-1 flex-col"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (ready) setNotice(true);
-      }}
-    >
+    <form className="flex flex-1 flex-col" action={submitApplication}>
+      <input type="hidden" name="eventId" value={eventId} />
       <div className="flex-1 px-4 lg:px-0">
         {requiresAgeNotice && (
           <section aria-labelledby="age-notice" className="rounded-card bg-lavender p-4">
@@ -55,12 +52,10 @@ export function ApplyForm({
             >
               <input
                 id={checkboxId}
+                name="ack"
                 type="checkbox"
                 checked={acknowledged}
-                onChange={(e) => {
-                  setAcknowledged(e.target.checked);
-                  setNotice(false);
-                }}
+                onChange={(e) => setAcknowledged(e.target.checked)}
                 className="peer sr-only"
               />
               <span
@@ -79,11 +74,6 @@ export function ApplyForm({
       </div>
 
       <div className="sticky bottom-0 mt-6 border-t border-line bg-surface px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:px-0">
-        {notice && (
-          <p role="status" className="mb-2.5 rounded-button bg-status-unknown-bg p-3 text-sm text-status-unknown-fg">
-            아직 로그인·신청 저장이 연동되지 않아 신청이 저장되지 않았어요. 연동 후 실제로 신청돼요.
-          </p>
-        )}
         <button
           type="submit"
           disabled={!ready}

@@ -7,9 +7,10 @@ import { CollapsedGroup } from "@/components/participant/CollapsedGroup";
 import { DeadlineSoonList } from "@/components/participant/DeadlineSoonList";
 import { EventPosterCard } from "@/components/participant/EventPosterCard";
 import { CategoryChips, RegionMenu } from "@/components/participant/HomeFilters";
-import { PersonalFilterCard } from "@/components/participant/PersonalFilterCard";
+import { FilterToggleChip, PersonalFilterCard } from "@/components/participant/PersonalFilterCard";
 import { RefreshAt } from "@/components/participant/RefreshAt";
 import { homeHref, parseHomeQuery } from "@/lib/participant/home/build-home";
+import { showsDemoNotice } from "@/lib/participant/api/live-mode";
 import { loadHome } from "@/lib/participant/home/load-home";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default function HomePage({ searchParams }: PageProps<"/home">) {
 
 async function HomeContent({ searchParams }: Pick<PageProps<"/home">, "searchParams">) {
   const query = parseHomeQuery(await searchParams);
-  const { view, ad } = await loadHome(query);
+  const { view, ad, canFilter, summary } = await loadHome(query);
 
   return (
     <div className="flex flex-col gap-3.5 lg:flex-row lg:gap-8">
@@ -37,12 +38,17 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/home">, "searchPar
       <div className="flex min-w-0 flex-1 flex-col gap-3.5 lg:gap-4">
         {ad && <AdBanner ad={ad} />}
 
-        <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <div>
             <p className="font-display text-[10px] font-bold tracking-[0.12em] text-brand-purple lg:text-xs">MOIT MAGAZINE</p>
-            <h1 className="mt-0.5 text-[22px] font-bold lg:text-[28px]">이번 주, 놓치지 마.</h1>
+            <h1 className="mt-0.5 text-[22px] font-bold whitespace-nowrap lg:text-[28px]">이번 주, 놓치지 마.</h1>
           </div>
-          <RegionMenu query={query} />
+          <div className="flex items-center gap-1.5">
+            <span className="lg:hidden">
+              <FilterToggleChip query={query} basePath="/home" canFilter={canFilter} filterOn={view.filterOn} />
+            </span>
+            <RegionMenu query={query} />
+          </div>
         </div>
 
         <CategoryChips query={query} />
@@ -76,6 +82,8 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/home">, "searchPar
           )}
         </section>
 
+        <CollapsedGroup title="확인 필요" events={view.checkNeeded} />
+        <CollapsedGroup title="인증 시 참여 가능" events={view.verification} />
         <CollapsedGroup title="선택 조건 확인 필요" events={view.directUnknown} />
         <CollapsedGroup title="참여할 수 없는 행사" events={view.ineligible} />
       </div>
@@ -84,10 +92,10 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/home">, "searchPar
         <div className="lg:rounded-card lg:border lg:border-line lg:p-4">
           <DeadlineSoonList items={view.deadlineSoon} />
         </div>
-        <PersonalFilterCard />
+        <PersonalFilterCard query={query} basePath="/home" canFilter={canFilter} filterOn={view.filterOn} summary={summary} />
         <p className="text-xs leading-relaxed text-text-subtle">
-          ‘홍보’는 참여 조건을 충족하는 행사에만 붙어요. ‘광고’는 행사와 별개인 제휴 배너예요. ‘시연용’ 표시는 실제 행사가
-          아닌 예시 데이터예요.
+          ‘홍보’는 참여 조건을 충족하는 행사에만 붙어요. ‘광고’는 행사와 별개인 제휴 배너예요.
+          {showsDemoNotice() ? " ‘시연용’ 표시는 실제 행사가 아닌 가상 예시 데이터예요." : null}
         </p>
       </aside>
     </div>
