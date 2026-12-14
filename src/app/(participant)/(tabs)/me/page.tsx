@@ -2,7 +2,7 @@ import { isLiveData, loginHref, organizerPagesAvailable, showsDemoNotice } from 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { Ban, CalendarDays, ChevronRight, ClipboardList, Heart, LayoutDashboard, MessageSquare, UserRound, type LucideIcon } from "lucide-react";
+import { Ban, CalendarDays, ChevronRight, ClipboardList, Heart, LayoutDashboard, LogOut, MessageSquare, UserRound, type LucideIcon } from "lucide-react";
 import { DemoBadge } from "@/components/participant/badges";
 import { EventPoster } from "@/components/participant/EventPoster";
 import type { ApplicationItemView, MeView } from "@/lib/participant/me/build-me";
@@ -210,6 +210,14 @@ function MemberMe({
           </Link>
         </li>
       </ul>
+      {isLiveData() && (
+        <form action="/auth/logout" method="post" className="flex justify-center">
+          <button type="submit" className="inline-flex h-11 items-center gap-1.5 px-3 text-sm font-semibold text-text-muted">
+            <LogOut aria-hidden size={16} />
+            로그아웃
+          </button>
+        </form>
+      )}
       {showsDemoNotice() && <p className="text-xs text-text-subtle">‘시연용’ 이용자의 정보와 신청 내역은 예시 데이터예요.</p>}
     </div>
   );
